@@ -3,7 +3,7 @@
 import Script from "next/script";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { googleSignIn, type GoogleConfig } from "../lib/google-browser";
-import { estimatedMax, exercises, type Day, type LoggedSet, type Prescription, type Unit } from "../lib/training";
+import { chartReps, estimatedMax, exercises, weightFor, type Day, type LoggedSet, type Prescription, type Unit } from "../lib/training";
 
 type Account = { id: string; name: string; email: string; role: "coach" | "client" };
 type Client = Pick<Account, "id" | "name" | "email">;
@@ -34,9 +34,14 @@ async function api<T>(path: string, body?: object): Promise<T> {
 }
 
 const date = (value: string) => new Date(value).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
-const estimate = (weight: number, reps: number, rpe: number | null) =>
-  estimatedMax(weight, reps, rpe).toLocaleString(undefined, { maximumFractionDigits: 1 });
-const setEstimate = (set: LoggedSet) => set.weight > 0 ? `${estimate(set.weight, set.reps, set.rpe)} ${set.unit}` : "—";
+const estimate = (weight: number, reps: number, rpe: number | null) => {
+  const max = estimatedMax(weight, reps, rpe);
+  return max == null ? null : Math.round(max).toLocaleString();
+};
+const setEstimate = (set: LoggedSet) => {
+  const value = set.weight > 0 ? estimate(set.weight, set.reps, set.rpe) : null;
+  return value == null ? "—" : `${value} ${set.unit}`;
+};
 
 function useAction() {
   const [pending, setPending] = useState(false);
@@ -368,28 +373,51 @@ function Library({ client, showHistory }: { client?: string; showHistory: boolea
   </section>;
 }
 
+const tableRpes = [10, 9.5, 9, 8.5, 8, 7.5, 7, 6.5, 6];
+const tableReps = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+
 function Calculator() {
   const [weight, setWeight] = useState("");
   const [reps, setReps] = useState("");
   const [rpe, setRpe] = useState("");
-  const [unit, setUnit] = useState<Unit>("lb");
-  const valid = weight !== "" && +weight >= 0 && +weight <= 2000 &&
-    Number.isInteger(+reps) && +reps >= 1 && +reps <= 100 && (!rpe || (+rpe >= 1 && +rpe <= 10));
-  return <section className="stack">
-    <h1>Estimated one-rep max</h1>
-    <div className="panel stack">
-      <div className="input-grid">
-        <label>Weight<input type="number" inputMode="decimal" min="0" max="2000" step="any" value={weight}
-          onChange={(event) => setWeight(event.target.value)} /></label>
-        <label>Unit<select value={unit} onChange={(event) => setUnit(event.target.value as Unit)}>
-          <option value="lb">lb</option><option value="kg">kg</option>
-        </select></label>
-        <label>Reps<input type="number" inputMode="numeric" min="1" max="100" value={reps} onChange={(event) => setReps(event.target.value)} /></label>
-        <label>RPE (optional)<input type="number" inputMode="decimal" min="1" max="10" step="any" value={rpe}
-          onChange={(event) => setRpe(event.target.value)} /></label>
-      </div>
-      <output className="estimate" aria-live="polite">{valid ? `${estimate(+weight, +reps, rpe ? +rpe : null)} ${unit}` : "—"}</output>
-      <p className="muted">Uses the Epley formula. Enter RPE to account for estimated reps in reserve.</p>
+  const filled = weight !== "" && reps !== "" && rpe !== "";
+  const valid = filled && +weight > 0 && +weight <= 2000 &&
+    Number.isInteger(+reps) && +reps >= chartReps.min && +reps <= chartReps.max &&
+    +rpe >= 0 && +rpe <= 10 && Number.isInteger(+rpe * 2);
+  const max = valid ? estimatedMax(+weight, +reps, +rpe) : null;
+  function clear() { setWeight(""); setReps(""); setRpe(""); }
+  return <section className="stack calculator">
+    <h1>Calculator</h1>
+    <div className="calc-inputs">
+      <label>Weight<span className="weight-input"><input type="number" inputMode="decimal" min="0" max="2000" step="any"
+ value={weight} onChange={(event) => setWeight(event.target.value)} /><span>lb</span></span></label>
+      <span className="calc-sep" aria-hidden="true">×</span>
+      <label>Reps<input type="number" inputMode="numeric" min={chartReps.min} max={chartReps.max} step="1"
+ value={reps} onChange={(event) => setReps(event.target.value)} /></label>
+      <span className="calc-sep" aria-hidden="true">@</span>
+      <label>RPE<input type="number" inputMode="decimal" min="0" max="10" step="0.5"
+ value={rpe} onChange={(event) => setRpe(event.target.value)} /></label>
+    </div>
+    <div className="calc-result" aria-live="polite">
+      <span>Estimated 1-rep max</span>
+      {max != null ? <output className="calc-max">{Math.round(max).toLocaleString()} lb</output>
+        : <p className="muted">{filled ? `Use reps from ${chartReps.min} to ${chartReps.max} and an RPE from 0 to 10 in half steps.`
+          : "Enter weight, reps and RPE to fill in the table."}</p>}
+      {(weight || reps || rpe) && <button type="button" className="text-button" onClick={clear}>Clear</button>}
+    </div>
+    <div className="table-wrap calc-table-wrap">
+      <table className="calc-table">
+        <caption className="muted">Weight in lb for each rep count (across) at each RPE (down)</caption>
+        <thead><tr><th scope="col"><abbr title="RPE (down) by reps (across)">RPE</abbr></th>{tableReps.map((n) => <th scope="col" key={n}>{n}</th>)}</tr></thead>
+        <tbody>{tableRpes.map((r) => <tr key={r}>
+          <th scope="row">{r}</th>
+          {tableReps.map((n) => {
+            const value = max == null ? null : weightFor(max, n, r);
+            const current = max != null && n === +reps && r === +rpe;
+            return <td key={n} className={current ? "current" : undefined}>{value ?? ""}</td>;
+          })}
+        </tr>)}</tbody>
+      </table>
     </div>
   </section>;
 }
