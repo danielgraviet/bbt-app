@@ -19,6 +19,28 @@ export function googleWebConfig() {
   };
 }
 
+export async function exchangeGoogleCredential(credential: string, requestOrigin: string): Promise<string | undefined> {
+  const config = googleWebConfig();
+  if (!config?.googleClientId) return undefined;
+
+  const url = new URL("https://identitytoolkit.googleapis.com/v1/accounts:signInWithIdp");
+  url.searchParams.set("key", config.apiKey);
+  const response = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      postBody: new URLSearchParams({ id_token: credential, providerId: "google.com" }).toString(),
+      requestUri: requestOrigin,
+      returnSecureToken: true,
+    }),
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (response.status >= 500) throw new Error(`Firebase Google credential exchange failed (${response.status}).`);
+  if (!response.ok) return undefined;
+  const { idToken } = await response.json();
+  return typeof idToken === "string" ? idToken : undefined;
+}
+
 export async function verifiedGoogleIdentity(idToken: string): Promise<GoogleIdentity | undefined> {
   const auth = getAuth(firebaseAdminApp());
   try {

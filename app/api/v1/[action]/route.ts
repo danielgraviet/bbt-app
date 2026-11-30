@@ -1,7 +1,7 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { googleWebConfig, verifiedGoogleIdentity } from "../../../../lib/google-auth";
+import { exchangeGoogleCredential, googleWebConfig, verifiedGoogleIdentity } from "../../../../lib/google-auth";
 import { getStore, type Account, type Store } from "../../../../lib/store";
 import { exercises, units, type LoggedSet } from "../../../../lib/training";
 
@@ -55,16 +55,47 @@ async function currentAccount(db: Store, request: NextRequest) {
   return db.accountForSession(digest(secret));
 }
 
-async function signIn(db: Store, accountId: string, request: NextRequest) {
+function returnToApp(location: "/" | "/?sign-in=failed") {
+  return new NextResponse(null, { status: 303, headers: { Location: location, "Cache-Control": "no-store" } });
+}
+
+async function signIn(db: Store, request: NextRequest, idToken: string, redirect = false) {
+  const identity = await verifiedGoogleIdentity(idToken);
+  if (!identity) throw new ApiError(401, "Sign in with a verified Google account.");
+  const account = await db.googleAccount(identity, randomUUID());
+  if (!account) throw new ApiError(409, "This Google account is already linked to a different profile.");
+
   const secret = token();
-  await db.createSession(digest(secret), accountId);
-  const native = request.headers.get("x-bbt-auth") === "token" && !request.headers.has("origin");
-  const response = NextResponse.json(native ? { token: secret } : { ok: true });
+  await db.createSession(digest(secret), account.id);
+  const native = !redirect && request.headers.get("x-bbt-auth") === "token" && !request.headers.has("origin");
+  const response = redirect ? returnToApp("/") : NextResponse.json(native ? { token: secret } : { ok: true });
   if (!native) response.cookies.set(cookie, secret, {
     httpOnly: true, sameSite: "lax", secure: process.env.VERCEL === "1" || request.nextUrl.protocol === "https:",
     path: "/", maxAge: sessionAge,
   });
   return response;
+}
+
+async function googleCallback(request: NextRequest) {
+  try {
+    const csrfCookie = request.cookies.get("g_csrf_token")?.value;
+    const contentType = request.headers.get("content-type")?.split(";", 1)[0].trim();
+    if (!csrfCookie || contentType !== "application/x-www-form-urlencoded") return returnToApp("/?sign-in=failed");
+
+    const raw = await request.text();
+    if (raw.length > 24_000) return returnToApp("/?sign-in=failed");
+    const form = new URLSearchParams(raw);
+    const credential = form.get("credential");
+    if (form.get("g_csrf_token") !== csrfCookie || !credential || credential.length > 16_000) {
+      return returnToApp("/?sign-in=failed");
+    }
+
+    const idToken = await exchangeGoogleCredential(credential, request.nextUrl.origin);
+    if (idToken) return await signIn(await getStore(), request, idToken, true);
+  } catch (error) {
+    if (!(error instanceof ApiError)) console.error("Google sign-in callback failed", error instanceof Error ? error.message : error);
+  }
+  return returnToApp("/?sign-in=failed");
 }
 
 async function clientScope(db: Store, account: Account, client: string | null) {
@@ -120,11 +151,7 @@ async function post(db: Store, request: NextRequest, action: string) {
 
   if (action === "login") {
     const { idToken } = z.object({ idToken: z.string().min(1).max(16_000) }).parse(body);
-    const identity = await verifiedGoogleIdentity(idToken);
-    if (!identity) throw new ApiError(401, "Sign in with a verified Google account.");
-    const account = await db.googleAccount(identity, randomUUID());
-    if (!account) throw new ApiError(409, "This Google account is already linked to a different profile.");
-    return signIn(db, account.id, request);
+    return signIn(db, request, idToken);
   }
 
   const account = await currentAccount(db, request);
@@ -225,6 +252,7 @@ async function post(db: Store, request: NextRequest, action: string) {
 async function handle(request: NextRequest, context: Context) {
   try {
     const { action } = await context.params;
+    if (request.method === "POST" && action === "google-callback") return googleCallback(request);
     const db = await getStore();
     const response = await (request.method === "GET" ? get : post)(db, request, action);
     response.headers.set("Cache-Control", "no-store");

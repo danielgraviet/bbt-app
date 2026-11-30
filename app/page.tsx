@@ -61,8 +61,8 @@ function ErrorText({ error }: { error: string }) {
 type GoogleIdentity = {
   initialize(options: {
     client_id: string;
-    callback: (response: { credential: string }) => void;
-    use_fedcm_for_button: boolean;
+    ux_mode: "redirect";
+    login_uri: string;
   }): void;
   renderButton(container: HTMLElement, options: { theme: "outline"; size: "large"; text: "continue_with" }): void;
 };
@@ -71,13 +71,23 @@ function Auth({ google, refresh }: { google: GoogleConfig | null; refresh: () =>
   const action = useAction();
   const googleButton = useRef<HTMLDivElement>(null);
   const [googleScriptFailed, setGoogleScriptFailed] = useState(false);
+  const [redirectFailed, setRedirectFailed] = useState(false);
 
-  function signIn(googleIdToken?: string) {
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("sign-in") !== "failed") return;
+    setRedirectFailed(true);
+    url.searchParams.delete("sign-in");
+    window.history.replaceState(window.history.state, "", url);
+  }, []);
+
+  function signIn() {
     if (!google) return;
+    setRedirectFailed(false);
     void action.run(async () => {
       let idToken: string;
       try {
-        idToken = await googleSignIn(google, googleIdToken);
+        idToken = await googleSignIn(google);
       } catch (error) {
         const code = (error as { code?: string }).code;
         if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") return;
@@ -90,9 +100,6 @@ function Auth({ google, refresh }: { google: GoogleConfig | null; refresh: () =>
     });
   }
 
-  const handleCredential = useRef(signIn);
-  useEffect(() => { handleCredential.current = signIn; });
-
   function renderGoogleButton() {
     const identity = (window as Window & { google?: { accounts?: { id?: GoogleIdentity } } }).google?.accounts?.id;
     const container = googleButton.current;
@@ -103,8 +110,8 @@ function Auth({ google, refresh }: { google: GoogleConfig | null; refresh: () =>
     }
     identity.initialize({
       client_id: clientId,
-      use_fedcm_for_button: true,
-      callback: ({ credential }) => { if (credential && googleButton.current) handleCredential.current(credential); },
+      ux_mode: "redirect",
+      login_uri: new URL("/api/v1/google-callback", window.location.origin).href,
     });
     container.replaceChildren();
     identity.renderButton(container, { theme: "outline", size: "large", text: "continue_with" });
@@ -114,13 +121,12 @@ function Auth({ google, refresh }: { google: GoogleConfig | null; refresh: () =>
     <h1>Sign in</h1>
     <div className="panel stack">
       <p>Use your Google account to get started or return to your training.</p>
-      <ErrorText error={action.error} />
+      <ErrorText error={action.error || (redirectFailed ? "Google sign-in couldn’t finish. Try again." : "")} />
       {!google ? <p className="error" role="alert">Google sign-in is unavailable. Contact the site owner.</p>
         : google.googleClientId && !googleScriptFailed ? <>
           <Script src="https://accounts.google.com/gsi/client" onReady={renderGoogleButton}
             onError={() => setGoogleScriptFailed(true)} />
-          <div ref={googleButton} inert={action.pending} />
-          {action.pending && <p role="status">Signing in…</p>}
+          <div ref={googleButton} />
         </> : <button className="primary" disabled={action.pending} onClick={() => signIn()}>
           {action.pending ? "Signing in…" : "Continue with Google"}
         </button>}

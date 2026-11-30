@@ -17,7 +17,7 @@ A user can log workouts immediately. To receive programs and send check-ins, the
 
 The browser can see the Firebase web configuration. The service account and coach allowlist stay on the server. Password and setup-key sessions from older versions are retired. Embedded demo data remains in the local `.bbt-data/` directory.
 
-To avoid Firebase's browser callback and its “missing initial state” error, set `FIREBASE_GOOGLE_CLIENT_ID` to the Firebase project's Google **web OAuth client ID**. In Google Cloud, add the production site origin to that client's **Authorized JavaScript origins**, then redeploy. If you enable this locally, also add your local origin. The Google button sends a credential directly to the app, where Firebase exchanges it for a Firebase ID token. [Firebase setup guide](https://firebase.google.com/docs/auth/web/google-signin#advanced-handle-the-sign-in-flow-manually)
+Set `FIREBASE_GOOGLE_CLIENT_ID` to the Firebase project's Google **web OAuth client ID** to use full-page Google sign-in. In Google Cloud, add the site origin to **Authorized JavaScript origins** and the site's absolute `/api/v1/google-callback` URL to **Authorized redirect URIs**, then redeploy. Register both URLs for each origin where you enable this mode. Google posts the credential to the app, which exchanges it with Firebase and returns the user to the dashboard. [Google sign-in setup guide](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid)
 
 ## Firebase emulator
 
