@@ -1,0 +1,11 @@
+node_modules/
+.next/
+.next-demo/
+out/
+.bbt-data/
+.env*
+!.env.example
+next-env.d.ts
+*.tsbuildinfo
+.firebase/
+*-debug.log
