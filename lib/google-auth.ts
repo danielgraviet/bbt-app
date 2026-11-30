@@ -12,7 +12,11 @@ export function googleWebConfig() {
   const emulatorHost = process.env.NODE_ENV === "development" && !process.env.VERCEL
     ? process.env.FIREBASE_AUTH_EMULATOR_HOST
     : undefined;
-  return { apiKey, authDomain, projectId, appId, ...(emulatorHost ? { emulatorHost } : {}) };
+  const googleClientId = !emulatorHost && process.env.FIREBASE_GOOGLE_CLIENT_ID?.trim();
+  return { apiKey, authDomain, projectId, appId,
+    ...(emulatorHost ? { emulatorHost } : {}),
+    ...(googleClientId ? { googleClientId } : {}),
+  };
 }
 
 export async function verifiedGoogleIdentity(idToken: string): Promise<GoogleIdentity | undefined> {

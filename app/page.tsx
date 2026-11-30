@@ -1,5 +1,6 @@
 "use client";
 
+import Script from "next/script";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { googleSignIn, type GoogleConfig } from "../lib/google-browser";
 import { estimatedMax, exercises, type Day, type LoggedSet, type Prescription, type Unit } from "../lib/training";
@@ -57,27 +58,72 @@ function ErrorText({ error }: { error: string }) {
   return error ? <p className="error" role="alert">{error}</p> : null;
 }
 
+type GoogleIdentity = {
+  initialize(options: {
+    client_id: string;
+    callback: (response: { credential: string }) => void;
+    use_fedcm_for_button: boolean;
+  }): void;
+  renderButton(container: HTMLElement, options: { theme: "outline"; size: "large"; text: "continue_with" }): void;
+};
+
 function Auth({ google, refresh }: { google: GoogleConfig | null; refresh: () => Promise<void> }) {
   const action = useAction();
+  const googleButton = useRef<HTMLDivElement>(null);
+  const [googleScriptFailed, setGoogleScriptFailed] = useState(false);
+
+  function signIn(googleIdToken?: string) {
+    if (!google) return;
+    void action.run(async () => {
+      let idToken: string;
+      try {
+        idToken = await googleSignIn(google, googleIdToken);
+      } catch (error) {
+        const code = (error as { code?: string }).code;
+        if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") return;
+        if (code === "auth/popup-blocked") throw new Error("Allow pop-ups for this site and try again.");
+        if (code === "auth/web-storage-unsupported") throw new Error("Open this site directly in Safari or Chrome and try again.");
+        throw new Error("Google sign-in couldn’t finish. Try again.");
+      }
+      await api("login", { idToken });
+      await refresh();
+    });
+  }
+
+  const handleCredential = useRef(signIn);
+  useEffect(() => { handleCredential.current = signIn; });
+
+  function renderGoogleButton() {
+    const identity = (window as Window & { google?: { accounts?: { id?: GoogleIdentity } } }).google?.accounts?.id;
+    const container = googleButton.current;
+    const clientId = google?.googleClientId;
+    if (!identity || !container || !clientId) {
+      setGoogleScriptFailed(true);
+      return;
+    }
+    identity.initialize({
+      client_id: clientId,
+      use_fedcm_for_button: true,
+      callback: ({ credential }) => { if (credential && googleButton.current) handleCredential.current(credential); },
+    });
+    container.replaceChildren();
+    identity.renderButton(container, { theme: "outline", size: "large", text: "continue_with" });
+  }
+
   return <section className="auth">
     <h1>Sign in</h1>
     <div className="panel stack">
       <p>Use your Google account to get started or return to your training.</p>
       <ErrorText error={action.error} />
       {!google ? <p className="error" role="alert">Google sign-in is unavailable. Contact the site owner.</p>
-        : <button className="primary" disabled={action.pending} onClick={() => void action.run(async () => {
-          let idToken: string;
-          try {
-            idToken = await googleSignIn(google);
-          } catch (error) {
-            const code = (error as { code?: string }).code;
-            if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") return;
-            if (code === "auth/popup-blocked") throw new Error("Allow pop-ups for this site and try again.");
-            throw new Error("Google sign-in couldn’t finish. Try again.");
-          }
-          await api("login", { idToken });
-          await refresh();
-        })}>{action.pending ? "Signing in…" : "Continue with Google"}</button>}
+        : google.googleClientId && !googleScriptFailed ? <>
+          <Script src="https://accounts.google.com/gsi/client" onReady={renderGoogleButton}
+            onError={() => setGoogleScriptFailed(true)} />
+          <div ref={googleButton} inert={action.pending} />
+          {action.pending && <p role="status">Signing in…</p>}
+        </> : <button className="primary" disabled={action.pending} onClick={() => signIn()}>
+          {action.pending ? "Signing in…" : "Continue with Google"}
+        </button>}
     </div>
   </section>;
 }

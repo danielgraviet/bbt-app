@@ -17,6 +17,8 @@ A user can log workouts immediately. To receive programs and send check-ins, the
 
 The browser can see the Firebase web configuration. The service account and coach allowlist stay on the server. Password and setup-key sessions from older versions are retired. Embedded demo data remains in the local `.bbt-data/` directory.
 
+To avoid Firebase's browser callback and its “missing initial state” error, set `FIREBASE_GOOGLE_CLIENT_ID` to the Firebase project's Google **web OAuth client ID**. In Google Cloud, add the production site origin to that client's **Authorized JavaScript origins**, then redeploy. If you enable this locally, also add your local origin. The Google button sends a credential directly to the app, where Firebase exchanges it for a Firebase ID token. [Firebase setup guide](https://firebase.google.com/docs/auth/web/google-signin#advanced-handle-the-sign-in-flow-manually)
+
 ## Firebase emulator
 
 Run `firebase emulators:start --only auth,firestore --project demo-bbt`. In a separate terminal, set `FIREBASE_PROJECT_ID=demo-bbt`, `FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099`, and `FIRESTORE_EMULATOR_HOST=127.0.0.1:8080` before running the dev server. Use test web-config values and a test coach allowlist.
