@@ -1,7 +1,7 @@
 "use client";
 
 import Script from "next/script";
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { googleSignIn, type GoogleConfig } from "../lib/google-browser";
 import { chartReps, estimatedMax, exerciseGroupLabel, exerciseGroups, exercises, weightFor, type Day, type LoggedSet, type Prescription, type Unit } from "../lib/training";
 
@@ -171,13 +171,87 @@ function CoachConnection({ coach, coaches, refresh }: { coach: Coach | null; coa
 const newLift = (): Prescription => ({ exercise: exercises[0], sets: 3, reps: 5, rpe: 7 });
 const newDay = (number: number): Day => ({ name: `Day ${number}`, lifts: [newLift()] });
 
+function searchExercises(query: string) {
+  const words = query.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  return exerciseGroups.map((group) => {
+    const label = exerciseGroupLabel(group);
+    const matches = group.exercises.filter((name) => {
+      // Each typed word must start a word of the name or group ("lat" finds Lat Pulldown, not Unilateral).
+      const tokens = `${name} ${label}`.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+      const starts = [...tokens, ...tokens.slice(1).map((token, i) => tokens[i] + token)];
+      return words.every((word) => starts.some((start) => start.startsWith(word)));
+    });
+    return { label, matches };
+  }).filter((group) => group.matches.length);
+}
+
 function ExerciseSelect({ value, onChange }: { value: string; onChange: (value: string) => void }) {
-  return <select aria-label="Exercise" value={value} onChange={(event) => onChange(event.target.value)}>
-    {!(exercises as readonly string[]).includes(value) && <option value={value}>{value} (retired)</option>}
-    {exerciseGroups.map((group) => <optgroup key={exerciseGroupLabel(group)} label={exerciseGroupLabel(group)}>
-      {group.exercises.map((name) => <option key={name}>{name}</option>)}
-    </optgroup>)}
-  </select>;
+  const listId = useId();
+  const list = useRef<HTMLUListElement>(null);
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState<string | null>(null);
+  const [active, setActive] = useState(0);
+  const groups = searchExercises(query ?? "");
+  const options: string[] = groups.flatMap((group) => group.matches);
+  const retired = !(exercises as readonly string[]).includes(value);
+
+  useEffect(() => {
+    list.current?.querySelector<HTMLElement>(`[data-index="${active}"]`)?.scrollIntoView({ block: "nearest" });
+  }, [active, open]);
+
+  function close() {
+    setOpen(false);
+    setQuery(null);
+  }
+  function pick(name: string) {
+    onChange(name);
+    close();
+  }
+  function show() {
+    setOpen(true);
+    setActive(Math.max(0, options.indexOf(value)));
+  }
+
+  return <div className="combo">
+    <input role="combobox" aria-label="Exercise" aria-expanded={open} aria-controls={listId} aria-autocomplete="list"
+      aria-activedescendant={open && options.length ? `${listId}-${active}` : undefined}
+      autoComplete="off" spellCheck={false} placeholder="Search exercises"
+      value={query ?? (retired ? `${value} (retired)` : value)}
+      onFocus={(event) => { event.target.select(); show(); }}
+      onClick={() => { if (!open) show(); }}
+      onBlur={close}
+      onChange={(event) => {
+        setQuery(event.target.value); setOpen(true); setActive(0);
+        if (list.current) list.current.scrollTop = 0;
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+          event.preventDefault();
+          if (!open) return show();
+          if (!options.length) return;
+          const step = event.key === "ArrowDown" ? 1 : -1;
+          setActive((current) => (current + step + options.length) % options.length);
+        } else if (event.key === "Enter") {
+          if (open && options[active]) { event.preventDefault(); pick(options[active]); }
+        } else if (event.key === "Escape") {
+          if (open) { event.preventDefault(); close(); }
+        } else if (event.key === "Tab" && open && query && options[active]) {
+          pick(options[active]);
+        }
+      }} />
+    {open && <ul className="combo-list" id={listId} role="listbox" ref={list} aria-label="Exercises">
+      {groups.length ? groups.map((group) => <li key={group.label} role="presentation">
+        <div className="combo-group" aria-hidden="true">{group.label}</div>
+        <ul role="group" aria-label={group.label}>{group.matches.map((name) => {
+          const index = options.indexOf(name);
+          return <li key={name} id={`${listId}-${index}`} role="option" data-index={index}
+            aria-selected={index === active} className={name === value ? "current" : undefined}
+            onMouseDown={(event) => { event.preventDefault(); pick(name); }}
+            onMouseMove={() => setActive(index)}>{name}</li>;
+        })}</ul>
+      </li>) : <li className="combo-empty" role="presentation">No exercise matches “{query}”</li>}
+    </ul>}
+  </div>;
 }
 
 function ProgramBuilder({ initial, client, singleWorkout, onSaved, onCancel }: {
