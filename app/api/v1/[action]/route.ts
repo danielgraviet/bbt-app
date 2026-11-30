@@ -1,21 +1,15 @@
-import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from "node:crypto";
-import { promisify } from "node:util";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { demoClientEmail, isDemoClient } from "../../../../lib/demo-client";
-import { getStore, usesEmbeddedStore, type Account, type Store } from "../../../../lib/store";
+import { googleWebConfig, verifiedGoogleIdentity } from "../../../../lib/google-auth";
+import { getStore, type Account, type Store } from "../../../../lib/store";
 import { exercises, units, type LoggedSet } from "../../../../lib/training";
 
-const derive = promisify(scrypt);
 const token = () => randomBytes(32).toString("hex");
 const digest = (value: string) => createHash("sha256").update(value).digest("hex");
-const cookie = process.env.NODE_ENV === "development" && process.env.BBT_DEMO_MODE === "1"
-  ? "bbt_demo_session"
-  : "bbt_session";
+const cookie = "bbt_google_session";
 const sessionAge = 60 * 60 * 24 * 30;
 const id = z.uuid();
-const email = z.string().trim().email().max(254).transform((value) => value.toLowerCase());
-const password = z.string().min(10).max(128);
 const label = z.string().trim().min(1).max(80);
 const rpe = z.number().min(1).max(10);
 const volume = z.number().int().min(1).max(100);
@@ -55,13 +49,6 @@ function sessionToken(request: NextRequest) {
     ?? request.cookies.get(cookie)?.value;
 }
 
-function localAdminEnabled(request: NextRequest) {
-  const host = request.headers.get("host") ?? "";
-  return process.env.NODE_ENV === "development"
-    && usesEmbeddedStore()
-    && /^(localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/.test(host);
-}
-
 async function currentAccount(db: Store, request: NextRequest) {
   const secret = sessionToken(request);
   if (!secret) return undefined;
@@ -80,12 +67,6 @@ async function signIn(db: Store, accountId: string, request: NextRequest) {
   return response;
 }
 
-async function switchDemoAccount(db: Store, accountId: string, request: NextRequest) {
-  const response = await signIn(db, accountId, request);
-  await db.revokeSession(digest(sessionToken(request)!));
-  return response;
-}
-
 async function clientScope(db: Store, account: Account, client: string | null) {
   if (account.role === "client") return account.id;
   if (!client) return undefined;
@@ -97,9 +78,7 @@ async function get(db: Store, request: NextRequest, action: string) {
   const account = await currentAccount(db, request);
   if (!account) {
     if (action !== "state") throw new ApiError(401, "Sign in to continue.");
-    return NextResponse.json({
-      account: null, needsSetup: !await db.coach(), localAdmin: localAdminEnabled(request),
-    });
+    return NextResponse.json({ account: null, google: googleWebConfig() });
   }
 
   const scope = await clientScope(db, account, request.nextUrl.searchParams.get("client"));
@@ -110,14 +89,18 @@ async function get(db: Store, request: NextRequest, action: string) {
   }
   if (action !== "state") throw new ApiError(404, "Endpoint not found.");
 
-  const [clients, programs, assignments, workouts, messages] = await Promise.all([
+  const coach = account.role === "client" && account.coach_id ? await db.coachProfile(account.coach_id) : undefined;
+  const threadCoach = account.role === "coach" ? account.id : coach?.id;
+  const [clients, programs, assignments, workouts, messages, coaches] = await Promise.all([
     account.role === "coach" ? db.clients(account.id) : [],
     account.role === "coach" ? db.programs(account.id) : [],
     scope ? db.assignments(scope) : [],
     scope ? db.workouts(scope) : [],
-    scope ? db.messages(scope) : [],
+    scope && threadCoach ? db.messages(scope, threadCoach) : [],
+    account.role === "client" && !coach ? db.coaches() : [],
   ]);
-  return NextResponse.json({ account, clients, programs, assignments, workouts, messages, localAdmin: localAdminEnabled(request) });
+  return NextResponse.json({ account, clients, programs, assignments, workouts, messages, coach: coach ? { id: coach.id, name: coach.name } : null,
+    coaches: coaches.map(({ id, name }) => ({ id, name })) });
 }
 
 async function post(db: Store, request: NextRequest, action: string) {
@@ -135,45 +118,13 @@ async function post(db: Store, request: NextRequest, action: string) {
   let body: unknown;
   try { body = JSON.parse(raw); } catch { throw new ApiError(400, "Invalid JSON."); }
 
-  if (action === "login" && localAdminEnabled(request)
-    && z.object({ username: z.literal("admin") }).safeParse(body).success) {
-    await db.createCoach({
-      id: randomUUID(), name: "Admin", email: "admin@bbt.local", role: "coach", coach_id: null,
-      password: `${token()}:${randomBytes(64).toString("hex")}`,
-    });
-    const coach = requireValue(await db.coach(), "Unable to initialize the local coach account.");
-    return signIn(db, coach, request);
-  }
-
-  if (action === "login" || action === "register") {
-    const input = z.object({ email, password, name: label.optional(), code: z.string().min(1).max(256).optional() }).parse(body);
-    const existing = await db.credentials(input.email);
-    if (action === "login") {
-      const [salt, hash] = existing?.password.split(":") ?? ["unregistered", "0".repeat(128)];
-      const actual = await derive(input.password, salt, 64) as Buffer;
-      if (!timingSafeEqual(actual, Buffer.from(hash, "hex")) || !existing) {
-        throw new ApiError(401, "Email or password is incorrect.");
-      }
-      return signIn(db, existing.id, request);
-    }
-    if (!input.name || !input.code) throw new ApiError(400, "Enter your name and setup or invitation code.");
-    if (existing) throw new ApiError(409, "An account already exists for that email.");
-    const accountId = randomUUID();
-    const salt = token();
-    const hash = (await derive(input.password, salt, 64) as Buffer).toString("hex");
-    const credentials = {
-      id: accountId, name: input.name, email: input.email, password: `${salt}:${hash}`,
-      coach_id: null,
-    };
-    const setupKey = process.env.BBT_SETUP_KEY;
-    if (setupKey && timingSafeEqual(Buffer.from(digest(setupKey)), Buffer.from(digest(input.code)))) {
-      if (!await db.createCoach({ ...credentials, role: "coach" })) {
-        throw new ApiError(409, "A coach account already exists.");
-      }
-    } else if (!await db.createClient({ ...credentials, role: "client" }, digest(input.code))) {
-      throw new ApiError(400, "The invitation code is invalid or expired.");
-    }
-    return signIn(db, accountId, request);
+  if (action === "login") {
+    const { idToken } = z.object({ idToken: z.string().min(1).max(16_000) }).parse(body);
+    const identity = await verifiedGoogleIdentity(idToken);
+    if (!identity) throw new ApiError(401, "Sign in with a verified Google account.");
+    const account = await db.googleAccount(identity, randomUUID());
+    if (!account) throw new ApiError(409, "This Google account is already linked to a different profile.");
+    return signIn(db, account.id, request);
   }
 
   const account = await currentAccount(db, request);
@@ -186,42 +137,13 @@ async function post(db: Store, request: NextRequest, action: string) {
       response.cookies.delete(cookie);
       return response;
     }
-    case "demo-client": {
-      coachOnly(account);
-      if (!localAdminEnabled(request)) throw new ApiError(404, "Endpoint not found.");
-      const { name } = z.object({ name: label }).parse(body);
-      const clientId = randomUUID();
-      const { addLocalClient } = await import("../../../../lib/db");
-      await addLocalClient({
-        id: clientId, name, email: demoClientEmail(clientId), role: "client", coach_id: account.id,
-        password: `${token()}:${randomBytes(64).toString("hex")}`,
-      });
-      return NextResponse.json({ id: clientId }, { status: 201 });
-    }
-    case "demo-client-view": {
-      coachOnly(account);
-      if (!localAdminEnabled(request)) throw new ApiError(404, "Endpoint not found.");
-      const { client } = z.object({ client: id }).parse(body);
-      const demo = (await db.clients(account.id)).find((person) => person.id === client && isDemoClient(person));
-      if (!demo) throw new ApiError(404, "Demo client not found.");
-      return switchDemoAccount(db, demo.id, request);
-    }
-    case "demo-coach-view": {
-      if (!localAdminEnabled(request)) throw new ApiError(404, "Endpoint not found.");
-      if (account.role !== "client" || !isDemoClient(account) || !account.coach_id) {
-        throw new ApiError(403, "This action requires a demo client account.");
+    case "connect-coach": {
+      if (account.role !== "client") throw new ApiError(403, "Only users can connect with a coach.");
+      const input = z.object({ coach: id }).parse(body);
+      if (!await db.connectCoach(account.id, input.coach)) {
+        throw new ApiError(409, "That coach is unavailable or you’re already connected to a coach.");
       }
-      return switchDemoAccount(db, account.coach_id, request);
-    }
-    case "invite": {
-      coachOnly(account);
-      const input = z.object({ email }).parse(body);
-      if (await db.credentials(input.email)) {
-        throw new ApiError(409, "An account already exists for that email.");
-      }
-      const secret = token();
-      await db.invite(digest(secret), account.id, input.email);
-      return NextResponse.json({ code: secret }, { status: 201 });
+      break;
     }
     case "program": {
       coachOnly(account);
@@ -245,7 +167,7 @@ async function post(db: Store, request: NextRequest, action: string) {
       return NextResponse.json({ id: assignmentId }, { status: 201 });
     }
     case "personal-workout": {
-      if (account.role !== "client" || !account.coach_id) {
+      if (account.role !== "client") {
         throw new ApiError(403, "Only clients can log their workouts.");
       }
       const input = z.object({
@@ -259,7 +181,7 @@ async function post(db: Store, request: NextRequest, action: string) {
         ...set, exercise: lift.exercise, lift: index, set: position,
       })));
       const workout = { id: input.id, name: input.name, days: [{ name: input.name, lifts }] };
-      if (!await db.savePersonalWorkout(account.id, account.coach_id, workout, sets)) {
+      if (!await db.savePersonalWorkout(account.id, workout, sets)) {
         throw new ApiError(404, "Workout not found.");
       }
       return NextResponse.json({ id: workout.id });
@@ -285,10 +207,13 @@ async function post(db: Store, request: NextRequest, action: string) {
       break;
     }
     case "message": {
+      const coach = account.role === "coach" ? account.id
+        : account.coach_id ? (await db.coachProfile(account.coach_id))?.id : undefined;
+      if (!coach) throw new ApiError(409, "Connect with a coach before sending a check-in.");
       const input = z.object({ client: id.optional(), body: z.string().trim().min(1).max(3000) }).parse(body);
       const scope = await clientScope(db, account, input.client ?? null);
       if (!scope) throw new ApiError(400, "Select a client first.");
-      await db.send(scope, { id: randomUUID(), sender_id: account.id, sender: account.name, body: input.body });
+      await db.send(scope, coach, { id: randomUUID(), sender_id: account.id, sender: account.name, body: input.body });
       break;
     }
     default:

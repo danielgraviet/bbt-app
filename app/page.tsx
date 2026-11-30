@@ -1,11 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { isDemoClient } from "../lib/demo-client";
+import { googleSignIn, type GoogleConfig } from "../lib/google-browser";
 import { estimatedMax, exercises, type Day, type LoggedSet, type Prescription, type Unit } from "../lib/training";
 
 type Account = { id: string; name: string; email: string; role: "coach" | "client" };
 type Client = Pick<Account, "id" | "name" | "email">;
+type Coach = Pick<Account, "id" | "name">;
 type Program = { id: string; name: string; days: Day[] };
 type Assignment = Program & { personal?: boolean };
 type Workout = { assignment_id: string; day: number; sets: LoggedSet[]; completed_at: string };
@@ -13,13 +14,14 @@ type Message = { id: string; sender_id: string; sender: string; created_at: stri
 type HistoryRow = { completed_at: string; day_name: string; logged_set: LoggedSet };
 type State = {
   account: Account;
-  localAdmin: boolean;
+  coach: Coach | null;
+  coaches: Coach[];
   clients: Client[];
   programs: Program[];
   assignments: Assignment[];
   workouts: Workout[];
   messages: Message[];
-} | { account: null; needsSetup: boolean; localAdmin: boolean };
+} | { account: null; google: GoogleConfig | null };
 
 async function api<T>(path: string, body?: object): Promise<T> {
   const response = await fetch(`/api/v1/${path}`, body ? {
@@ -55,59 +57,58 @@ function ErrorText({ error }: { error: string }) {
   return error ? <p className="error" role="alert">{error}</p> : null;
 }
 
-function Auth({ needsSetup, localAdmin, refresh }: {
-  needsSetup: boolean; localAdmin: boolean; refresh: () => Promise<void>;
-}) {
-  const [register, setRegister] = useState(needsSetup && !localAdmin);
-  const [username, setUsername] = useState("");
-  const [inviteCode, setInviteCode] = useState("");
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.hash.slice(1));
-    const code = params.get("invite");
-    if (!code || needsSetup) return;
-    setRegister(true);
-    setUsername(params.get("email") ?? "");
-    setInviteCode(code);
-  }, [needsSetup]);
-  const isLocalAdmin = localAdmin && !register && username.trim().toLowerCase() === "admin";
+function Auth({ google, refresh }: { google: GoogleConfig | null; refresh: () => Promise<void> }) {
   const action = useAction();
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = Object.fromEntries(new FormData(event.currentTarget));
-    void action.run(async () => {
-      await api(register ? "register" : "login", isLocalAdmin ? { username: "admin" } : form);
-      if (new URLSearchParams(window.location.hash.slice(1)).has("invite")) {
-        window.history.replaceState(null, "", window.location.pathname + window.location.search);
-      }
-      await refresh();
-    });
-  }
   return <section className="auth">
-    <h1>{register ? (needsSetup ? "Set up your coach account" : "Create your account") : "Sign in"}</h1>
-    <form className="panel stack" onSubmit={submit}>
-      {register && <label>Name<input name="name" autoComplete="name" required maxLength={80} /></label>}
-      <label>{localAdmin && !register ? "Username or email" : "Email"}
-        <input name="email" type={localAdmin && !register ? "text" : "email"} autoComplete="username"
-          value={username} onChange={(event) => setUsername(event.target.value)} required maxLength={254} />
-      </label>
-      {localAdmin && !register && <p className="muted">Enter admin to open the local coach dashboard.</p>}
-      {!isLocalAdmin && <label>Password<input name="password" type="password" autoComplete={register ? "new-password" : "current-password"}
-        minLength={register ? 10 : undefined} maxLength={128} required /></label>}
-      {register && <label>{needsSetup ? "Coach setup key" : "Invitation code"}
-        <input name="code" type="password" autoComplete="off" value={inviteCode}
-          onChange={(event) => setInviteCode(event.target.value)} required maxLength={256} />
-      </label>}
+    <h1>Sign in</h1>
+    <div className="panel stack">
+      <p>Use your Google account to get started or return to your training.</p>
       <ErrorText error={action.error} />
-      <button className="primary" disabled={action.pending}>{register ? "Create account" : "Sign in"}</button>
-    </form>
-    {(!needsSetup || localAdmin) && <button className="text-button" onClick={() => {
-      setUsername("");
-      setInviteCode("");
-      setRegister(!register);
-    }}>
-      {register ? "Back to sign in" : needsSetup ? "Set up a coach account" : "Join with an invitation"}
-    </button>}
+      {!google ? <p className="error" role="alert">Google sign-in is unavailable. Contact the site owner.</p>
+        : <button className="primary" disabled={action.pending} onClick={() => void action.run(async () => {
+          let idToken: string;
+          try {
+            idToken = await googleSignIn(google);
+          } catch (error) {
+            const code = (error as { code?: string }).code;
+            if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") return;
+            if (code === "auth/popup-blocked") throw new Error("Allow pop-ups for this site and try again.");
+            throw new Error("Google sign-in couldn’t finish. Try again.");
+          }
+          await api("login", { idToken });
+          await refresh();
+        })}>{action.pending ? "Signing in…" : "Continue with Google"}</button>}
+    </div>
   </section>;
+}
+
+function CoachConnection({ coach, coaches, refresh }: { coach: Coach | null; coaches: Coach[]; refresh: () => Promise<void> }) {
+  const action = useAction();
+  if (coach) return <p className="muted">Coach: {coach.name}</p>;
+  return <details className="panel">
+    <summary>Connect with a coach</summary>
+    <div className="stack details-body">
+      <p>Connect to receive workouts and send check-ins. Your coach will be able to see your training log.</p>
+      {coaches.length ? <form className="stack" onSubmit={(event) => {
+        event.preventDefault();
+        const coach = new FormData(event.currentTarget).get("coach");
+        void action.run(async () => {
+          await api("connect-coach", { coach });
+          await refresh();
+        });
+      }}>
+        <label>Coach<select name="coach" defaultValue="" required>
+          <option value="" disabled>Choose your coach</option>
+          {coaches.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+        </select></label>
+        <button className="primary" disabled={action.pending}>Connect</button>
+      </form> : <>
+        <p className="muted">No coaches are available yet. You can log your workouts while you wait.</p>
+        <button disabled={action.pending} onClick={() => void action.run(refresh)}>Refresh coaches</button>
+      </>}
+      <ErrorText error={action.error} />
+    </div>
+  </details>;
 }
 
 const newLift = (): Prescription => ({ exercise: exercises[0], sets: 3, reps: 5, rpe: 7 });
@@ -201,60 +202,6 @@ function Programs({ programs, refresh }: { programs: Program[]; refresh: () => P
       <button type="button" className="details-body" onClick={() => setEditor(program)}>Edit program</button>
     </details>)}
   </section>;
-}
-
-function AddDemoClient({ onAdded }: { onAdded: (client: string) => void }) {
-  const action = useAction();
-  const [open, setOpen] = useState(false);
-  if (!open) return <button className="primary" onClick={() => setOpen(true)}>Add client manually</button>;
-  return <form className="panel stack" onSubmit={(event) => {
-    event.preventDefault();
-    const name = new FormData(event.currentTarget).get("name");
-    void action.run(async () => {
-      const result = await api<{ id: string }>("demo-client", { name });
-      onAdded(result.id);
-      setOpen(false);
-    });
-  }}>
-    <label>Client name<input name="name" required maxLength={80} autoFocus /></label>
-    <ErrorText error={action.error} />
-    <div className="actions">
-      <button className="primary" disabled={action.pending}>Add client</button>
-      <button type="button" disabled={action.pending} onClick={() => setOpen(false)}>Cancel</button>
-    </div>
-  </form>;
-}
-
-function Invite() {
-  const action = useAction();
-  const [invite, setInvite] = useState<{ email: string; link: string }>();
-  const [copied, setCopied] = useState(false);
-  return <details className="panel">
-    <summary>Invite a client</summary>
-    <form className="stack details-body" onSubmit={(event) => {
-      event.preventDefault();
-      const email = String(new FormData(event.currentTarget).get("email"));
-      void action.run(async () => {
-        const result = await api<{ code: string }>("invite", { email });
-        setCopied(false);
-        const link = new URL(window.location.pathname, window.location.origin);
-        link.hash = new URLSearchParams({ invite: result.code, email: email.trim().toLowerCase() }).toString();
-        setInvite({ email, link: link.toString() });
-      });
-    }}>
-      <label>Client email<input name="email" type="email" required maxLength={254} /></label>
-      <button disabled={action.pending}>Create invitation</button>
-      <ErrorText error={action.error} />
-      {invite && <div className="stack">
-        <p>Share this link with {invite.email}. It expires in seven days.</p>
-        <label>Invitation link<input readOnly value={invite.link} onFocus={(event) => event.currentTarget.select()} /></label>
-        <button type="button" onClick={() => void action.run(async () => {
-          await navigator.clipboard.writeText(invite.link);
-          setCopied(true);
-        })}>{copied ? "Copied" : "Copy link"}</button>
-      </div>}
-    </form>
-  </details>;
 }
 
 function Assign({ client, programs, refresh }: { client: string; programs: Program[]; refresh: () => Promise<void> }) {
@@ -709,7 +656,6 @@ export default function Home() {
   const activeTab = tabs.includes(tab) ? tab : tabs[0];
 
   const selectedClient = state?.account ? state.clients.find((person) => person.id === client) : undefined;
-  const demoClient = state?.localAdmin && selectedClient && isDemoClient(selectedClient);
 
   function selectClient(id: string) {
     requestVersion.current++;
@@ -721,15 +667,15 @@ export default function Home() {
       : previous);
   }
 
-  async function showAccount(clientId = "") {
+  async function resetAfterSignOut() {
     requestVersion.current++;
-    currentClient.current = clientId;
+    currentClient.current = "";
     setState(undefined);
-    setClient(clientId);
+    setClient("");
     setClientPane("Training");
     setTab("");
     try {
-      setState(await api<State>(clientId ? `state?client=${encodeURIComponent(clientId)}` : "state"));
+      setState(await api<State>("state"));
       setLoadingError("");
     } catch (error) {
       setLoadingError(error instanceof Error ? error.message : "Unable to load account.");
@@ -741,14 +687,9 @@ export default function Home() {
       <div className="brand"><img src="/bbt.svg" alt="" width="30" height="30" />Barbell Therapy</div>
       {account && <div className="account">
         <span>{account.name}</span>
-        {state?.localAdmin && account.role === "client" && isDemoClient(account) &&
-          <button disabled={action.pending} onClick={() => void action.run(async () => {
-            await api("demo-coach-view", {});
-            await showAccount(account.id);
-          })}>Back to coach view</button>}
         <button disabled={action.pending} onClick={() => void action.run(async () => {
           await api("logout", {});
-          await showAccount();
+          await resetAfterSignOut();
         })}>Sign out</button>
       </div>}
     </div></header>
@@ -756,7 +697,7 @@ export default function Home() {
       <ErrorText error={action.error || loadingError} />
       {loadingError && <button onClick={() => void action.run(refresh)}>Retry</button>}
       {!state && !loadingError && <p className="muted" role="status">Loading…</p>}
-      {state?.account === null && <Auth needsSetup={state.needsSetup} localAdmin={state.localAdmin} refresh={refresh} />}
+      {state?.account === null && <Auth google={state.google} refresh={refresh} />}
       {state?.account && <>
         <nav aria-label="Main" className="tabs">
           {tabs.map((item) => <button type="button" key={item} aria-current={activeTab === item ? "page" : undefined}
@@ -767,31 +708,30 @@ export default function Home() {
           <div className="section-heading"><h1>Training</h1>
             <button disabled={action.pending} onClick={() => void action.run(refresh)}>Refresh training</button>
           </div>
+          <CoachConnection coach={state.coach} coaches={state.coaches} refresh={refresh} />
           <Training assignments={state.assignments} workouts={state.workouts} refresh={refresh} />
         </section>}
         {activeTab === "Calculator" && <Calculator />}
         {activeTab === "Exercises" && <Library showHistory={!coach || Boolean(client)} client={client || undefined} />}
-        {activeTab === "Check-ins" && <CheckIns account={state.account} messages={state.messages} refresh={refresh} />}
+        {activeTab === "Check-ins" && (state.coach
+          ? <CheckIns account={state.account} messages={state.messages} refresh={refresh} />
+          : <section className="stack"><h1>Check-ins</h1>
+            <CoachConnection coach={state.coach} coaches={state.coaches} refresh={refresh} />
+          </section>)}
         {activeTab === "Clients" && <section className="stack">
           <div className="section-heading"><h1>Clients</h1>
             <button onClick={() => void action.run(refresh)} disabled={action.pending}>Refresh clients</button>
           </div>
-          {state.localAdmin && <AddDemoClient onAdded={selectClient} />}
-          <Invite />
           {state.clients.length > 0 ? <div className="section-heading">
             <label className="client-picker">Client
               <select value={client} onChange={(event) => selectClient(event.target.value)}>
                 <option value="">Select a client</option>
                 {state.clients.map((person) => <option key={person.id} value={person.id}>
-                  {isDemoClient(person) ? person.name : `${person.name} (${person.email})`}
+                  {person.name} ({person.email})
                 </option>)}
               </select>
             </label>
-            {demoClient && <button disabled={action.pending} onClick={() => void action.run(async () => {
-              await api("demo-client-view", { client });
-              await showAccount();
-            })}>Open client view</button>}
-          </div> : <p className="muted">No clients yet.</p>}
+          </div> : <p className="panel muted">No clients yet. Share the site link with your clients and ask them to choose you under Connect with a coach.</p>}
           {selectedClient && <div className="stack client-detail" key={client}>
             <h2>{selectedClient.name}</h2>
             <nav className="tabs secondary" aria-label="Client">
