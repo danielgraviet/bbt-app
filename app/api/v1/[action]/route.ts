@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { exchangeGoogleCredential, googleWebConfig, verifiedGoogleIdentity } from "../../../../lib/google-auth";
 import { getStore, type Account, type Store } from "../../../../lib/store";
-import { exercises, units, type LoggedSet } from "../../../../lib/training";
+import { canonicalExercise, knownExercises, units, type LoggedSet } from "../../../../lib/training";
 
 const token = () => randomBytes(32).toString("hex");
 const digest = (value: string) => createHash("sha256").update(value).digest("hex");
@@ -13,7 +13,7 @@ const id = z.uuid();
 const label = z.string().trim().min(1).max(80);
 const rpe = z.number().min(1).max(10);
 const volume = z.number().int().min(1).max(100);
-const exercise = z.enum(exercises);
+const exercise = z.enum(knownExercises).transform(canonicalExercise);
 const day = z.object({
   name: label,
   lifts: z.array(z.object({ exercise, sets: volume.max(12), reps: volume, rpe })).min(1).max(20),

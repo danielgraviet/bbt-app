@@ -3,7 +3,7 @@
 import Script from "next/script";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { googleSignIn, type GoogleConfig } from "../lib/google-browser";
-import { chartReps, estimatedMax, exercises, weightFor, type Day, type LoggedSet, type Prescription, type Unit } from "../lib/training";
+import { chartReps, estimatedMax, exerciseGroupLabel, exerciseGroups, exercises, weightFor, type Day, type LoggedSet, type Prescription, type Unit } from "../lib/training";
 
 type Account = { id: string; name: string; email: string; role: "coach" | "client" };
 type Client = Pick<Account, "id" | "name" | "email">;
@@ -173,7 +173,10 @@ const newDay = (number: number): Day => ({ name: `Day ${number}`, lifts: [newLif
 
 function ExerciseSelect({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   return <select aria-label="Exercise" value={value} onChange={(event) => onChange(event.target.value)}>
-    {exercises.map((name) => <option key={name}>{name}</option>)}
+    {!(exercises as readonly string[]).includes(value) && <option value={value}>{value} (retired)</option>}
+    {exerciseGroups.map((group) => <optgroup key={exerciseGroupLabel(group)} label={exerciseGroupLabel(group)}>
+      {group.exercises.map((name) => <option key={name}>{name}</option>)}
+    </optgroup>)}
   </select>;
 }
 
@@ -375,7 +378,10 @@ function Library({ client, showHistory }: { client?: string; showHistory: boolea
       <label>Exercise<ExerciseSelect value={exercise} onChange={setExercise} /></label>
       <h2>Recent history</h2>
       <ExerciseHistory key={`${client ?? ""}:${exercise}`} exercise={exercise} client={client} />
-    </div> : <ul className="panel exercise-list">{exercises.map((name) => <li key={name}>{name}</li>)}</ul>}
+    </div> : <div className="panel stack">{exerciseGroups.map((group) => <div className="exercise-group" key={exerciseGroupLabel(group)}>
+      <h2>{exerciseGroupLabel(group)}</h2>
+      <ul className="exercise-list">{group.exercises.map((name) => <li key={name}>{name}</li>)}</ul>
+    </div>)}</div>}
   </section>;
 }
 

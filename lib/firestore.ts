@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { applicationDefault, cert, getApps, initializeApp } from "firebase-admin/app";
 import { FieldValue, getFirestore, type DocumentSnapshot } from "firebase-admin/firestore";
 import { coachEmails, isCoachEmail } from "./coach-allowlist";
+import { canonicalExercise, storedNamesFor, type Day, type LoggedSet } from "./training";
 import type { Account, Assignment as AssignmentData, Message, Program, Store, Workout } from "./store";
 
 const DAY = 86_400_000;
@@ -28,8 +29,12 @@ function profile({ id, name, email }: StoredAccount) {
   return { id, name, email };
 }
 
+const canonicalDays = (days: Day[]) =>
+  days.map((day) => ({ ...day, lifts: day.lifts.map((lift) => ({ ...lift, exercise: canonicalExercise(lift.exercise) })) }));
+const canonicalSets = (sets: LoggedSet[]) => sets.map((set) => ({ ...set, exercise: canonicalExercise(set.exercise) }));
+
 function programData({ id, name, days }: Program): Program {
-  return { id, name, days };
+  return { id, name, days: canonicalDays(days) };
 }
 
 function assignmentData(assignment: Assignment): AssignmentData {
@@ -211,7 +216,7 @@ export function firestoreStore(): Store {
       const snapshot = await workouts.where("client", "==", client).get();
       return snapshot.docs.map((doc) => {
         const { assignment_id, day, sets, completed_at } = read<StoredWorkout>(doc)!;
-        return { assignment_id, day, sets, completed_at };
+        return { assignment_id, day, sets: canonicalSets(sets), completed_at };
       }).sort(recentWorkouts);
     },
     async log(client, assignment, day, dayName, sets) {
@@ -227,9 +232,9 @@ export function firestoreStore(): Store {
     },
     async history(client, exercise) {
       const snapshot = await workouts.where("client", "==", client)
-        .where("exercises", "array-contains", exercise).get();
+        .where("exercises", "array-contains-any", storedNamesFor(exercise)).get();
       return snapshot.docs.map((doc) => read<StoredWorkout>(doc)!).sort(recentWorkouts)
-        .flatMap(({ completed_at, day_name, sets }) => sets.filter((set) => set.exercise === exercise)
+        .flatMap(({ completed_at, day_name, sets }) => canonicalSets(sets).filter((set) => set.exercise === exercise)
           .map((logged_set) => ({ completed_at, day_name, logged_set }))).slice(0, 24);
     },
     async messages(client, coach) {

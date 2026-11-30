@@ -1,8 +1,62 @@
-export const exercises = [
-  "Back Squat", "Bench Press", "Deadlift", "Overhead Press", "Front Squat",
-  "Romanian Deadlift", "Paused Bench Press", "Barbell Row", "Lat Pulldown",
-  "Dumbbell Bench Press", "Leg Press", "Split Squat", "Pull-Up", "Hip Thrust",
+// Jake's exercise library from the Barbell Therapy spec, grouped by muscle.
+export const exerciseGroups = [
+  { area: "Legs", group: "General", exercises: ["Squat", "Deadlift"] },
+  { area: "Legs", group: "Glutes", exercises: ["Lunges", "Bulgarian Split Squats", "Glute Bridges", "Reverse Hack Squat"] },
+  { area: "Legs", group: "Hamstrings", exercises: ["RDL", "Hamstring Curl", "B Stance RDL"] },
+  { area: "Legs", group: "Quads", exercises: ["Leg Extensions", "Hack Squat", "Front Squat"] },
+  { area: "Upper Back", group: "Rows", exercises: [
+    "Seated Cable Row", "Seated Cable Row (Unilateral)", "Dumbbell Row", "Barbell Row", "Landmine T-Bar Row",
+    "Chest Supported Row", "Chest Supported Row (Unilateral)",
+  ] },
+  { area: "Upper Back", group: "Lats", exercises: [
+    "Lat Pulldown", "Machine Lat Pulldown", "Pull-Ups (Assisted)", "Single Arm Cable Pulldown",
+    "Single Arm Machine Pulldown", "Narrow Grip Cable Pulldown", "Elevated Seated Row", "Dumbbell Lat Row",
+  ] },
+  { area: "Upper Back", group: "Low Back", exercises: ["Back Extensions"] },
+  { area: "Chest", group: null, exercises: [
+    "Bench", "Dumbbell Bench", "Incline Smith", "Incline Barbell", "Incline Dumbbell", "Pec Fly Machine",
+  ] },
+  { area: "Biceps", group: null, exercises: ["Preacher Curl Machine", "Incline DB Curl", "DB Curl Arnold Press Combo"] },
+  { area: "Triceps", group: null, exercises: [
+    "Press Downs / Rope Splits", "Overhead Extensions", "Cable Kickbacks", "Skull Crushers / DB Rollbacks", "Narrow Grip Bench",
+  ] },
+  { area: "Shoulders", group: null, exercises: [
+    "DB Arnold Press", "Smith Machine Seated Overhead Press", "Machine Press", "Standing Barbell Press",
+    "Landmine Unilateral Press", "Push Press", "DB Lateral Raise", "Cable Lateral Raise",
+  ] },
 ] as const;
+
+export const exercises = exerciseGroups.flatMap((group) => group.exercises);
+
+export const exerciseGroupLabel = (group: typeof exerciseGroups[number]) =>
+  group.group ? `${group.area} · ${group.group}` : group.area;
+
+// Names from the first starter list. Saved programs and logged sets may still use them,
+// so they are read as the matching name on Jake's list.
+const renamedExercises: Record<string, string> = {
+  "Back Squat": "Squat",
+  "Bench Press": "Bench",
+  "Romanian Deadlift": "RDL",
+  "Dumbbell Bench Press": "Dumbbell Bench",
+  "Overhead Press": "Standing Barbell Press",
+};
+
+// Old names with no match on Jake's list. Not offered for new work, but old programs
+// and history that use them keep working.
+export const retiredExercises = ["Paused Bench Press", "Leg Press", "Split Squat", "Pull-Up", "Hip Thrust"];
+
+/** Every name the API accepts: the current library, renamed names and retired names. */
+export const knownExercises = [...exercises, ...Object.keys(renamedExercises), ...retiredExercises] as [string, ...string[]];
+
+/** The current library name for a stored exercise name. */
+export function canonicalExercise(name: string): string {
+  return renamedExercises[name] ?? name;
+}
+
+/** Stored names that read as `name` (itself plus any old names renamed to it). */
+export function storedNamesFor(name: string): string[] {
+  return [name, ...Object.keys(renamedExercises).filter((old) => renamedExercises[old] === name)];
+}
 
 export const units = ["lb", "kg"] as const;
 export type Unit = typeof units[number];
