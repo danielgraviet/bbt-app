@@ -10,15 +10,15 @@ export const exerciseGroups = [
   ] },
   { area: "Upper Back", group: "Lats", exercises: [
     "Lat Pulldown", "Machine Lat Pulldown", "Pull-Ups (Assisted)", "Single Arm Cable Pulldown",
-    "Single Arm Machine Pulldown", "Narrow Grip Cable Pulldown", "Elevated Seated Row", "Dumbbell Lat Row",
+    "Single Arm Machine Pulldown", "Single Arm Pulldown (Any)", "Narrow Grip Cable Pulldown", "Elevated Seated Row", "Dumbbell Lat Row",
   ] },
   { area: "Upper Back", group: "Low Back", exercises: ["Back Extensions"] },
   { area: "Chest", group: null, exercises: [
     "Bench", "Dumbbell Bench", "Incline Smith", "Incline Barbell", "Incline Dumbbell", "Pec Fly Machine",
   ] },
-  { area: "Biceps", group: null, exercises: ["Preacher Curl Machine", "Incline DB Curl", "DB Curl Arnold Press Combo"] },
+  { area: "Biceps", group: null, exercises: ["Preacher Curl Machine", "Incline DB Curl", "DB Curl Arnold Press Combo", "Biceps (Any)"] },
   { area: "Triceps", group: null, exercises: [
-    "Press Downs / Rope Splits", "Overhead Extensions", "Cable Kickbacks", "Skull Crushers / DB Rollbacks", "Narrow Grip Bench",
+    "Press Downs / Rope Splits", "Overhead Extensions", "Cable Kickbacks", "Skull Crushers / DB Rollbacks", "Narrow Grip Bench", "Triceps (Any)",
   ] },
   { area: "Shoulders", group: null, exercises: [
     "DB Arnold Press", "Smith Machine Seated Overhead Press", "Machine Press", "Standing Barbell Press",
