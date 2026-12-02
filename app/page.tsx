@@ -3,6 +3,7 @@
 import Script from "next/script";
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { googleSignIn, type GoogleConfig } from "../lib/google-browser";
+import { programTemplates } from "../lib/program-templates";
 import { chartReps, estimatedMax, exerciseGroupLabel, formatPrescription, exerciseGroups, exercises, weightFor, type Day, type LoggedSet, type Prescription, type Unit } from "../lib/training";
 
 type Account = { id: string; name: string; email: string; role: "coach" | "client" };
@@ -401,6 +402,7 @@ function Programs({ programs, refresh }: { programs: Program[]; refresh: () => P
       initial={editor === "new" ? undefined : editor}
       onCancel={() => setEditor(undefined)}
       onSaved={async () => { await refresh(); setEditor(undefined); }} />}
+    {!editor && <ProgramTemplates programs={programs} refresh={refresh} />}
     {!programs.length && !editor && <p className="panel muted">No programs yet. Create a reusable plan here or assign a workout from a client’s page.</p>}
     {programs.map((program) => <details className="panel" key={program.id}>
       <summary>{program.name} <span className="muted">· {program.days.length} {program.days.length === 1 ? "workout" : "workouts"}</span></summary>
@@ -411,6 +413,23 @@ function Programs({ programs, refresh }: { programs: Program[]; refresh: () => P
       <button type="button" className="details-body" onClick={() => setEditor(program)}>Edit program</button>
     </details>)}
   </section>;
+}
+
+function ProgramTemplates({ programs, refresh }: { programs: Program[]; refresh: () => Promise<void> }) {
+  const action = useAction();
+  const waiting = programTemplates.filter((template) => !programs.some((program) => program.name === template.name));
+  if (!waiting.length) return null;
+  return <div className="panel stack">
+    <h2>Ready to add</h2>
+    <ul className="workout-list">{waiting.map((template) => <li key={template.name}>
+      <div><strong>{template.name}</strong><small>{template.days.length} workouts</small></div>
+      <button className="primary" disabled={action.pending} onClick={() => void action.run(async () => {
+        await api("program", { name: template.name, days: template.days });
+        await refresh();
+      })}>Add to my programs</button>
+    </li>)}</ul>
+    <ErrorText error={action.error} />
+  </div>;
 }
 
 function Assign({ client, programs, refresh }: { client: string; programs: Program[]; refresh: () => Promise<void> }) {

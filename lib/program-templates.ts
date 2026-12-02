@@ -1,0 +1,817 @@
+import type { Day } from "./training";
+
+// Ready-made programs a coach can copy into their Programs list with one tap.
+export type ProgramTemplate = { name: string; days: Day[] };
+
+export const programTemplates: ProgramTemplate[] = [
+{
+  "name": "Becky \u00b7 5-week strength",
+  "days": [
+    {
+      "name": "Week 1 \u00b7 Day 1 Upper",
+      "lifts": [
+        {
+          "exercise": "Bench",
+          "sets": 2,
+          "reps": 5,
+          "rpe": 7,
+          "rpeMax": 8
+        },
+        {
+          "exercise": "Bench",
+          "sets": 2,
+          "reps": 3,
+          "rpe": 7
+        },
+        {
+          "exercise": "Bench",
+          "sets": 1,
+          "reps": 1,
+          "rpe": 8
+        },
+        {
+          "exercise": "Chest Supported Row",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9
+        },
+        {
+          "exercise": "Single Arm Pulldown (Any)",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "note": "Her choice of variation"
+        },
+        {
+          "exercise": "Triceps (Any)",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "note": "Her choice of variation"
+        },
+        {
+          "exercise": "Biceps (Any)",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "note": "Her choice of variation"
+        },
+        {
+          "exercise": "Cable Lateral Raise",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9
+        }
+      ]
+    },
+    {
+      "name": "Week 1 \u00b7 Day 3 Lower",
+      "lifts": [
+        {
+          "exercise": "Squat",
+          "sets": 1,
+          "reps": 5,
+          "rpe": 6
+        },
+        {
+          "exercise": "Squat",
+          "sets": 2,
+          "reps": 5,
+          "rpe": 7
+        },
+        {
+          "exercise": "Squat",
+          "sets": 1,
+          "reps": 5,
+          "rpe": 8
+        },
+        {
+          "exercise": "Bulgarian Split Squats",
+          "sets": 2,
+          "reps": 8,
+          "rpe": null,
+          "note": "BW"
+        },
+        {
+          "exercise": "RDL",
+          "sets": 4,
+          "reps": 8,
+          "rpe": 7,
+          "rpeMax": 8
+        },
+        {
+          "exercise": "Leg Extensions",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9
+        },
+        {
+          "exercise": "Back Extensions",
+          "sets": 3,
+          "reps": 10,
+          "rpe": null,
+          "note": "Optional"
+        }
+      ]
+    },
+    {
+      "name": "Week 1 \u00b7 Day 5 Full",
+      "lifts": [
+        {
+          "exercise": "Hack Squat",
+          "sets": 3,
+          "reps": 8,
+          "rpe": 7,
+          "repsMax": 10,
+          "rpeMax": 8
+        },
+        {
+          "exercise": "Narrow Grip Bench",
+          "sets": 4,
+          "reps": 8,
+          "rpe": 7,
+          "rpeMax": 8
+        },
+        {
+          "exercise": "Deadlift",
+          "sets": 4,
+          "reps": 5,
+          "rpe": 6,
+          "rpeMax": 7
+        },
+        {
+          "exercise": "Lat Pulldown",
+          "sets": 4,
+          "reps": 5,
+          "rpe": 8,
+          "rpeMax": 9
+        },
+        {
+          "exercise": "Seated Cable Row",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9
+        },
+        {
+          "exercise": "Machine Press",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9
+        }
+      ]
+    },
+    {
+      "name": "Week 2 \u00b7 Day 1 Upper",
+      "lifts": [
+        {
+          "exercise": "Bench",
+          "sets": 2,
+          "reps": 5,
+          "rpe": 7,
+          "rpeMax": 8
+        },
+        {
+          "exercise": "Bench",
+          "sets": 2,
+          "reps": 3,
+          "rpe": 7
+        },
+        {
+          "exercise": "Bench",
+          "sets": 1,
+          "reps": 1,
+          "rpe": 8
+        },
+        {
+          "exercise": "Chest Supported Row",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9
+        },
+        {
+          "exercise": "Single Arm Pulldown (Any)",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "note": "Her choice of variation"
+        },
+        {
+          "exercise": "Triceps (Any)",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "note": "Her choice of variation"
+        },
+        {
+          "exercise": "Biceps (Any)",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "note": "Her choice of variation"
+        },
+        {
+          "exercise": "Cable Lateral Raise",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9
+        }
+      ]
+    },
+    {
+      "name": "Week 2 \u00b7 Day 3 Lower",
+      "lifts": [
+        {
+          "exercise": "Squat",
+          "sets": 1,
+          "reps": 5,
+          "rpe": 6
+        },
+        {
+          "exercise": "Squat",
+          "sets": 2,
+          "reps": 5,
+          "rpe": 7
+        },
+        {
+          "exercise": "Squat",
+          "sets": 1,
+          "reps": 5,
+          "rpe": 8
+        },
+        {
+          "exercise": "Bulgarian Split Squats",
+          "sets": 2,
+          "reps": 8,
+          "rpe": null,
+          "note": "BW"
+        },
+        {
+          "exercise": "RDL",
+          "sets": 4,
+          "reps": 8,
+          "rpe": 7,
+          "rpeMax": 8
+        },
+        {
+          "exercise": "Leg Extensions",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9
+        },
+        {
+          "exercise": "Back Extensions",
+          "sets": 3,
+          "reps": 10,
+          "rpe": null,
+          "note": "Optional"
+        }
+      ]
+    },
+    {
+      "name": "Week 2 \u00b7 Day 5 Full",
+      "lifts": [
+        {
+          "exercise": "Hack Squat",
+          "sets": 3,
+          "reps": 8,
+          "rpe": 7,
+          "repsMax": 10,
+          "rpeMax": 8
+        },
+        {
+          "exercise": "Narrow Grip Bench",
+          "sets": 4,
+          "reps": 8,
+          "rpe": 7,
+          "rpeMax": 8
+        },
+        {
+          "exercise": "Deadlift",
+          "sets": 4,
+          "reps": 5,
+          "rpe": 6,
+          "rpeMax": 7
+        },
+        {
+          "exercise": "Lat Pulldown",
+          "sets": 4,
+          "reps": 5,
+          "rpe": 8,
+          "rpeMax": 9
+        },
+        {
+          "exercise": "Seated Cable Row",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9
+        },
+        {
+          "exercise": "Machine Press",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9
+        }
+      ]
+    },
+    {
+      "name": "Week 3 \u00b7 Day 1 Upper",
+      "lifts": [
+        {
+          "exercise": "Bench",
+          "sets": 2,
+          "reps": 5,
+          "rpe": 7,
+          "rpeMax": 8
+        },
+        {
+          "exercise": "Bench",
+          "sets": 2,
+          "reps": 3,
+          "rpe": 7
+        },
+        {
+          "exercise": "Bench",
+          "sets": 1,
+          "reps": 1,
+          "rpe": 8
+        },
+        {
+          "exercise": "Chest Supported Row",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9
+        },
+        {
+          "exercise": "Single Arm Pulldown (Any)",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "note": "Her choice of variation"
+        },
+        {
+          "exercise": "Triceps (Any)",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "note": "Her choice of variation"
+        },
+        {
+          "exercise": "Biceps (Any)",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "note": "Her choice of variation"
+        },
+        {
+          "exercise": "Cable Lateral Raise",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9
+        }
+      ]
+    },
+    {
+      "name": "Week 3 \u00b7 Day 3 Lower",
+      "lifts": [
+        {
+          "exercise": "Squat",
+          "sets": 1,
+          "reps": 5,
+          "rpe": 6
+        },
+        {
+          "exercise": "Squat",
+          "sets": 2,
+          "reps": 5,
+          "rpe": 7
+        },
+        {
+          "exercise": "Squat",
+          "sets": 1,
+          "reps": 5,
+          "rpe": 8
+        },
+        {
+          "exercise": "Bulgarian Split Squats",
+          "sets": 3,
+          "reps": 8,
+          "rpe": null,
+          "note": "BW"
+        },
+        {
+          "exercise": "RDL",
+          "sets": 4,
+          "reps": 8,
+          "rpe": 7,
+          "rpeMax": 8
+        },
+        {
+          "exercise": "Leg Extensions",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9
+        },
+        {
+          "exercise": "Back Extensions",
+          "sets": 3,
+          "reps": 10,
+          "rpe": null,
+          "note": "Optional"
+        }
+      ]
+    },
+    {
+      "name": "Week 3 \u00b7 Day 5 Full",
+      "lifts": [
+        {
+          "exercise": "Hack Squat",
+          "sets": 3,
+          "reps": 8,
+          "rpe": 7,
+          "repsMax": 10,
+          "rpeMax": 8
+        },
+        {
+          "exercise": "Narrow Grip Bench",
+          "sets": 4,
+          "reps": 8,
+          "rpe": 7,
+          "rpeMax": 8
+        },
+        {
+          "exercise": "Deadlift",
+          "sets": 4,
+          "reps": 5,
+          "rpe": 6,
+          "rpeMax": 7
+        },
+        {
+          "exercise": "Lat Pulldown",
+          "sets": 4,
+          "reps": 5,
+          "rpe": 8,
+          "rpeMax": 9
+        },
+        {
+          "exercise": "Seated Cable Row",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9
+        },
+        {
+          "exercise": "Machine Press",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9
+        }
+      ]
+    },
+    {
+      "name": "Week 4 \u00b7 Day 1 Upper",
+      "lifts": [
+        {
+          "exercise": "Bench",
+          "sets": 2,
+          "reps": 5,
+          "rpe": 7,
+          "rpeMax": 8
+        },
+        {
+          "exercise": "Bench",
+          "sets": 2,
+          "reps": 3,
+          "rpe": 7
+        },
+        {
+          "exercise": "Bench",
+          "sets": 1,
+          "reps": 1,
+          "rpe": 8
+        },
+        {
+          "exercise": "Chest Supported Row",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9
+        },
+        {
+          "exercise": "Single Arm Pulldown (Any)",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "note": "Her choice of variation"
+        },
+        {
+          "exercise": "Triceps (Any)",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "note": "Her choice of variation"
+        },
+        {
+          "exercise": "Biceps (Any)",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "note": "Her choice of variation"
+        },
+        {
+          "exercise": "Cable Lateral Raise",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9
+        }
+      ]
+    },
+    {
+      "name": "Week 4 \u00b7 Day 3 Lower",
+      "lifts": [
+        {
+          "exercise": "Squat",
+          "sets": 1,
+          "reps": 5,
+          "rpe": 6
+        },
+        {
+          "exercise": "Squat",
+          "sets": 2,
+          "reps": 5,
+          "rpe": 7
+        },
+        {
+          "exercise": "Squat",
+          "sets": 1,
+          "reps": 5,
+          "rpe": 8
+        },
+        {
+          "exercise": "Bulgarian Split Squats",
+          "sets": 3,
+          "reps": 8,
+          "rpe": null,
+          "note": "SSB"
+        },
+        {
+          "exercise": "RDL",
+          "sets": 4,
+          "reps": 8,
+          "rpe": 7,
+          "rpeMax": 8
+        },
+        {
+          "exercise": "Leg Extensions",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9
+        },
+        {
+          "exercise": "Back Extensions",
+          "sets": 3,
+          "reps": 10,
+          "rpe": null,
+          "note": "Optional"
+        }
+      ]
+    },
+    {
+      "name": "Week 4 \u00b7 Day 5 Full",
+      "lifts": [
+        {
+          "exercise": "Hack Squat",
+          "sets": 3,
+          "reps": 8,
+          "rpe": 7,
+          "repsMax": 10,
+          "rpeMax": 8
+        },
+        {
+          "exercise": "Narrow Grip Bench",
+          "sets": 4,
+          "reps": 8,
+          "rpe": 7,
+          "rpeMax": 8
+        },
+        {
+          "exercise": "Deadlift",
+          "sets": 4,
+          "reps": 5,
+          "rpe": 6,
+          "rpeMax": 7
+        },
+        {
+          "exercise": "Lat Pulldown",
+          "sets": 4,
+          "reps": 5,
+          "rpe": 8,
+          "rpeMax": 9
+        },
+        {
+          "exercise": "Seated Cable Row",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9
+        },
+        {
+          "exercise": "Machine Press",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9
+        }
+      ]
+    },
+    {
+      "name": "Week 5 \u00b7 Day 1 Upper",
+      "lifts": [
+        {
+          "exercise": "Bench",
+          "sets": 2,
+          "reps": 5,
+          "rpe": 7,
+          "rpeMax": 8
+        },
+        {
+          "exercise": "Bench",
+          "sets": 2,
+          "reps": 3,
+          "rpe": 7
+        },
+        {
+          "exercise": "Bench",
+          "sets": 1,
+          "reps": 1,
+          "rpe": 8
+        },
+        {
+          "exercise": "Chest Supported Row",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9
+        },
+        {
+          "exercise": "Single Arm Pulldown (Any)",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "note": "Her choice of variation"
+        },
+        {
+          "exercise": "Triceps (Any)",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "note": "Her choice of variation"
+        },
+        {
+          "exercise": "Biceps (Any)",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "note": "Her choice of variation"
+        },
+        {
+          "exercise": "Cable Lateral Raise",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9
+        }
+      ]
+    },
+    {
+      "name": "Week 5 \u00b7 Day 3 Lower",
+      "lifts": [
+        {
+          "exercise": "Squat",
+          "sets": 1,
+          "reps": 5,
+          "rpe": 6
+        },
+        {
+          "exercise": "Squat",
+          "sets": 2,
+          "reps": 5,
+          "rpe": 7
+        },
+        {
+          "exercise": "Squat",
+          "sets": 1,
+          "reps": 5,
+          "rpe": 8
+        },
+        {
+          "exercise": "Bulgarian Split Squats",
+          "sets": 3,
+          "reps": 8,
+          "rpe": null,
+          "note": "SSB"
+        },
+        {
+          "exercise": "RDL",
+          "sets": 4,
+          "reps": 8,
+          "rpe": 7,
+          "rpeMax": 8
+        },
+        {
+          "exercise": "Leg Extensions",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9
+        },
+        {
+          "exercise": "Back Extensions",
+          "sets": 3,
+          "reps": 10,
+          "rpe": null,
+          "note": "Optional"
+        }
+      ]
+    },
+    {
+      "name": "Week 5 \u00b7 Day 5 Full",
+      "lifts": [
+        {
+          "exercise": "Hack Squat",
+          "sets": 3,
+          "reps": 8,
+          "rpe": 7,
+          "repsMax": 10,
+          "rpeMax": 8
+        },
+        {
+          "exercise": "Narrow Grip Bench",
+          "sets": 4,
+          "reps": 8,
+          "rpe": 7,
+          "rpeMax": 8
+        },
+        {
+          "exercise": "Deadlift",
+          "sets": 4,
+          "reps": 5,
+          "rpe": 6,
+          "rpeMax": 7
+        },
+        {
+          "exercise": "Lat Pulldown",
+          "sets": 4,
+          "reps": 5,
+          "rpe": 8,
+          "rpeMax": 9
+        },
+        {
+          "exercise": "Seated Cable Row",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9
+        },
+        {
+          "exercise": "Machine Press",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9
+        }
+      ]
+    }
+  ]
+},
+];
