@@ -64,9 +64,23 @@ export type Unit = typeof units[number];
 export type Prescription = {
   exercise: string;
   sets: number;
+  /** Reps, or the low end of a rep range when `repsMax` is set. */
   reps: number;
-  rpe: number;
+  repsMax?: number;
+  /** Target RPE, or the low end of an RPE range when `rpeMax` is set. Null when the coach gives no RPE. */
+  rpe: number | null;
+  rpeMax?: number;
+  /** Short coach note, e.g. "BW", "SSB" or "Optional". */
+  note?: string;
 };
+
+const range = (low: number, high?: number) => high != null && high !== low ? `${low}–${high}` : `${low}`;
+
+/** "3 × 8–10 @ RPE 7–8 · BW" */
+export function formatPrescription(lift: Prescription): string {
+  const rpe = lift.rpe == null ? "" : ` @ RPE ${range(lift.rpe, lift.rpeMax)}`;
+  return `${lift.sets} × ${range(lift.reps, lift.repsMax)}${rpe}${lift.note ? ` · ${lift.note}` : ""}`;
+}
 
 export type Day = { name: string; lifts: Prescription[] };
 

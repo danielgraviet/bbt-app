@@ -17,7 +17,15 @@ const volume = z.number().int().min(1).max(100);
 const exercise = z.enum(knownExercises).transform(canonicalExercise);
 const day = z.object({
   name: label,
-  lifts: z.array(z.object({ exercise, sets: volume.max(12), reps: volume, rpe })).min(1).max(20),
+  lifts: z.array(z.object({
+    exercise, sets: volume.max(12), reps: volume, repsMax: volume.optional(),
+    rpe: rpe.nullable(), rpeMax: rpe.optional(), note: z.string().trim().max(60).optional(),
+  }).transform(({ repsMax, rpeMax, note, ...lift }) => ({
+    ...lift,
+    ...(repsMax != null && repsMax > lift.reps ? { repsMax } : {}),
+    ...(rpeMax != null && lift.rpe != null && rpeMax > lift.rpe ? { rpeMax } : {}),
+    ...(note ? { note } : {}),
+  }))).min(1).max(20),
 });
 const setValues = z.object({
   weight: z.number().min(0).max(2000),

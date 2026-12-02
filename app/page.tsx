@@ -3,7 +3,7 @@
 import Script from "next/script";
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { googleSignIn, type GoogleConfig } from "../lib/google-browser";
-import { chartReps, estimatedMax, exerciseGroupLabel, exerciseGroups, exercises, weightFor, type Day, type LoggedSet, type Prescription, type Unit } from "../lib/training";
+import { chartReps, estimatedMax, exerciseGroupLabel, formatPrescription, exerciseGroups, exercises, weightFor, type Day, type LoggedSet, type Prescription, type Unit } from "../lib/training";
 
 type Account = { id: string; name: string; email: string; role: "coach" | "client" };
 type Client = Pick<Account, "id" | "name" | "email">;
@@ -364,8 +364,15 @@ function ProgramBuilder({ initial, client, singleWorkout, onSaved, onCancel }: {
               onChange={(event) => edit({ sets: +event.target.value })} /></label>
             <label>Reps<input type="number" min="1" max="100" required value={lift.reps || ""}
               onChange={(event) => edit({ reps: +event.target.value })} /></label>
-            <label>RPE<input type="number" min="1" max="10" step="any" required value={lift.rpe || ""}
-              onChange={(event) => edit({ rpe: +event.target.value })} /></label>
+            <label>to<input type="number" min={lift.reps || 1} max="100" placeholder="—" aria-label="Top of rep range (optional)"
+              value={lift.repsMax ?? ""} onChange={(event) => edit({ repsMax: event.target.value ? +event.target.value : undefined })} /></label>
+            <label>RPE<input type="number" min="1" max="10" step="any" placeholder="—" value={lift.rpe ?? ""}
+              onChange={(event) => edit({ rpe: event.target.value ? +event.target.value : null })} /></label>
+            <label>to<input type="number" min={lift.rpe ?? 1} max="10" step="any" placeholder="—" aria-label="Top of RPE range (optional)"
+              disabled={lift.rpe == null} value={lift.rpeMax ?? ""}
+              onChange={(event) => edit({ rpeMax: event.target.value ? +event.target.value : undefined })} /></label>
+            <label className="lift-note">Note<input maxLength={60} placeholder="e.g. BW, optional" value={lift.note ?? ""}
+              onChange={(event) => edit({ note: event.target.value || undefined })} /></label>
             {day.lifts.length > 1 && <button type="button" aria-label={`Remove exercise ${liftIndex + 1}`}
               onClick={() => updateDay(index, { lifts: day.lifts.filter((_, i) => i !== liftIndex) })}>Remove</button>}
           </div>;
@@ -399,7 +406,7 @@ function Programs({ programs, refresh }: { programs: Program[]; refresh: () => P
       <summary>{program.name} <span className="muted">· {program.days.length} {program.days.length === 1 ? "workout" : "workouts"}</span></summary>
       {program.days.map((day, index) => <div className="program-preview" key={index}>
         <h3>{day.name}</h3>
-        <ul>{day.lifts.map((lift, i) => <li key={i}>{lift.exercise} · {lift.sets} × {lift.reps} @ RPE {lift.rpe}</li>)}</ul>
+        <ul>{day.lifts.map((lift, i) => <li key={i}>{lift.exercise} · {formatPrescription(lift)}</li>)}</ul>
       </div>)}
       <button type="button" className="details-body" onClick={() => setEditor(program)}>Edit program</button>
     </details>)}
@@ -621,7 +628,7 @@ function WorkoutForm({ assignment, dayIndex, workout, refresh }: {
     <p className="muted">Log the sets you completed. Enter 0 for an unweighted set. RPE is optional (1–10).</p>
     {day.lifts.map((lift, liftIndex) => <div className="panel stack" key={liftIndex}>
       <div className="section-heading">
-        <div><h3>{lift.exercise}</h3><p className="muted">{lift.sets} × {lift.reps} @ RPE {lift.rpe}</p></div>
+        <div><h3>{lift.exercise}</h3><p className="muted">{formatPrescription(lift)}</p></div>
         <button type="button" aria-expanded={openHistory === liftIndex}
           onClick={() => setOpenHistory(openHistory === liftIndex ? undefined : liftIndex)}>Recent history</button>
       </div>
@@ -804,7 +811,7 @@ function Training({ assignments, workouts, refresh, readOnly = false }: {
         ? <div className="panel stack">
           <h3>{day.name}</h3>
           {!assignment.personal && <ul className="prescription-list">{day.lifts.map((lift, i) =>
-            <li key={i}>{lift.exercise} · {lift.sets} × {lift.reps} at RPE {lift.rpe}</li>)}</ul>}
+            <li key={i}>{lift.exercise} · {formatPrescription(lift)}</li>)}</ul>}
           <WorkoutLog workout={workout} />
         </div>
         : <WorkoutForm key={`${assignment.id}:${dayIndex}`} assignment={assignment} dayIndex={dayIndex}
