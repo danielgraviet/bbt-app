@@ -8,6 +8,8 @@ Everyone uses **Continue with Google**. The server uses the verified Google emai
 
 A user can log workouts immediately. To receive programs and send check-ins, they choose a coach in **Training → Connect with a coach**. Each coach sees the clients who have connected to them. Coaches appear in the picker after their first Google sign-in.
 
+A coach can also add a client under **Clients → Add a client** with a name and email. If that email already has an account with no coach, the client is linked right away. Otherwise the invite waits in `clientInvites` (keyed by a hash of the email) and the client is linked to that coach the first time they sign in with Google using that email. The app does not send email itself: the coach sends the invite from their own email app or copies the invite text.
+
 ## Run locally or deploy
 
 1. Enable **Google** in Firebase Authentication and add the deployment’s domain and `localhost` to the authorized domains. Create a default Cloud Firestore database in Production mode. Use the repo’s Firestore rules and indexes. They keep direct database access private.
