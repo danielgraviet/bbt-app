@@ -4,12 +4,13 @@ import { applicationDefault, cert, getApps, initializeApp } from "firebase-admin
 import { FieldValue, getFirestore, type DocumentSnapshot } from "firebase-admin/firestore";
 import { coachEmails, isCoachEmail } from "./coach-allowlist";
 import { canonicalExercise, storedNamesFor, type Day, type LoggedSet } from "./training";
-import type { Account, Assignment as AssignmentData, Message, Program, Store, Workout } from "./store";
+import type { Account, Assignment as AssignmentData, Invite, Message, Program, Store, Workout } from "./store";
 
 const DAY = 86_400_000;
 const isoNow = () => new Date().toISOString();
 const keyForEmail = (email: string) => createHash("sha256").update(email).digest("hex");
 
+type StoredInvite = Invite & { coach: string };
 type Session = { account: string; expires: number };
 type StoredAccount = Account & { google_uid?: string; coach_connected_at?: string };
 type StoredMessage = Message & { coach?: string };
@@ -72,15 +73,18 @@ export function firestoreStore(): Store {
   const assignments = db.collection("assignments");
   const workouts = db.collection("workouts");
   const messages = db.collection("messages");
+  const invites = db.collection("clientInvites");
 
   return {
     googleAccount(identity, newId) {
       const identityRef = identities.doc(identity.uid);
       const emailRef = emails.doc(keyForEmail(identity.email));
+      const inviteRef = invites.doc(keyForEmail(identity.email));
       return db.runTransaction(async (transaction) => {
-        const [providerIndex, emailIndex] = await transaction.getAll(identityRef, emailRef);
+        const [providerIndex, emailIndex, inviteDoc] = await transaction.getAll(identityRef, emailRef, inviteRef);
         const provider = read<{ id: string }>(providerIndex);
         const byEmail = read<{ id: string }>(emailIndex);
+        const invite = read<StoredInvite>(inviteDoc);
         if (provider && byEmail && provider.id !== byEmail.id) return undefined;
         const id = provider?.id ?? byEmail?.id ?? newId;
         const accountRef = accounts.doc(id);
@@ -91,8 +95,14 @@ export function firestoreStore(): Store {
           role: "client", coach_id: old?.coach_id ?? null,
         });
         if (account.role === "coach") account.coach_id = null;
+        const joinsInvitingCoach = Boolean(invite && account.role === "client" && !account.coach_id);
+        if (joinsInvitingCoach) account.coach_id = invite!.coach;
+        if (invite) transaction.delete(inviteRef);
         if (old && old.email !== account.email) transaction.delete(emails.doc(keyForEmail(old.email)));
-        transaction.set(accountRef, { ...account, google_uid: identity.uid, password: FieldValue.delete() }, { merge: true });
+        transaction.set(accountRef, {
+          ...account, google_uid: identity.uid, password: FieldValue.delete(),
+          ...(joinsInvitingCoach ? { coach_connected_at: isoNow() } : {}),
+        }, { merge: true });
         transaction.set(identityRef, { id });
         transaction.set(emailRef, { id });
         return account;
@@ -149,6 +159,45 @@ export function firestoreStore(): Store {
       return snapshot.docs.map((doc) => read<StoredAccount>(doc)!)
         .filter((account) => !isCoachEmail(account.email)).map(profile)
         .sort((a, b) => a.name.localeCompare(b.name) || a.email.localeCompare(b.email));
+    },
+    addClient(coach, name, email) {
+      const key = keyForEmail(email);
+      const inviteRef = invites.doc(key);
+      return db.runTransaction(async (transaction) => {
+        if (isCoachEmail(email)) return "is-coach" as const;
+        const [emailIndex, existingInvite] = await transaction.getAll(emails.doc(key), inviteRef);
+        const entry = read<{ id: string }>(emailIndex);
+        const accountRef = entry ? accounts.doc(entry.id) : undefined;
+        const user = accountRef ? read<StoredAccount>(await transaction.get(accountRef)) : undefined;
+        if (accountRef && user?.google_uid) {
+          if (user.coach_id === coach) return "linked" as const;
+          if (user.coach_id) {
+            const current = read<StoredAccount>(await transaction.get(accounts.doc(user.coach_id)));
+            if (current && isCoachEmail(current.email)) return "has-coach" as const;
+          }
+          transaction.update(accountRef, { coach_id: coach, coach_connected_at: isoNow() });
+          if (existingInvite.exists) transaction.delete(inviteRef);
+          return "linked" as const;
+        }
+        const pending = read<StoredInvite>(existingInvite);
+        if (pending && pending.coach !== coach) return "has-coach" as const;
+        transaction.set(inviteRef, { name, email, coach, created_at: pending?.created_at ?? isoNow() });
+        return "invited" as const;
+      });
+    },
+    async invites(coach) {
+      const snapshot = await invites.where("coach", "==", coach).get();
+      return snapshot.docs.map((doc) => {
+        const { name, email, created_at } = read<StoredInvite>(doc)!;
+        return { name, email, created_at };
+      }).sort((a, b) => a.name.localeCompare(b.name) || a.email.localeCompare(b.email));
+    },
+    async cancelInvite(coach, email) {
+      const ref = invites.doc(keyForEmail(email));
+      await db.runTransaction(async (transaction) => {
+        const invite = read<StoredInvite>(await transaction.get(ref));
+        if (invite?.coach === coach) transaction.delete(ref);
+      });
     },
     async ownsClient(coach, client) {
       const account = read<StoredAccount>(await accounts.doc(client).get());

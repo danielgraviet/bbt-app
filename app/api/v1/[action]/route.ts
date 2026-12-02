@@ -11,6 +11,7 @@ const cookie = "bbt_google_session";
 const sessionAge = 60 * 60 * 24 * 30;
 const id = z.uuid();
 const label = z.string().trim().min(1).max(80);
+const emailAddress = z.string().trim().toLowerCase().max(254).pipe(z.email());
 const rpe = z.number().min(1).max(10);
 const volume = z.number().int().min(1).max(100);
 const exercise = z.enum(knownExercises).transform(canonicalExercise);
@@ -122,15 +123,16 @@ async function get(db: Store, request: NextRequest, action: string) {
 
   const coach = account.role === "client" && account.coach_id ? await db.coachProfile(account.coach_id) : undefined;
   const threadCoach = account.role === "coach" ? account.id : coach?.id;
-  const [clients, programs, assignments, workouts, messages, coaches] = await Promise.all([
+  const [clients, invites, programs, assignments, workouts, messages, coaches] = await Promise.all([
     account.role === "coach" ? db.clients(account.id) : [],
+    account.role === "coach" ? db.invites(account.id) : [],
     account.role === "coach" ? db.programs(account.id) : [],
     scope ? db.assignments(scope) : [],
     scope ? db.workouts(scope) : [],
     scope && threadCoach ? db.messages(scope, threadCoach) : [],
     account.role === "client" && !coach ? db.coaches() : [],
   ]);
-  return NextResponse.json({ account, clients, programs, assignments, workouts, messages, coach: coach ? { id: coach.id, name: coach.name } : null,
+  return NextResponse.json({ account, clients, invites, programs, assignments, workouts, messages, coach: coach ? { id: coach.id, name: coach.name } : null,
     coaches: coaches.map(({ id, name }) => ({ id, name })) });
 }
 
@@ -170,6 +172,20 @@ async function post(db: Store, request: NextRequest, action: string) {
       if (!await db.connectCoach(account.id, input.coach)) {
         throw new ApiError(409, "That coach is unavailable or you’re already connected to a coach.");
       }
+      break;
+    }
+    case "add-client": {
+      coachOnly(account);
+      const input = z.object({ name: label, email: emailAddress }).parse(body);
+      const result = await db.addClient(account.id, input.name, input.email);
+      if (result === "is-coach") throw new ApiError(409, "That email belongs to a coach account.");
+      if (result === "has-coach") throw new ApiError(409, "That person is already connected to another coach.");
+      return NextResponse.json({ result }, { status: 201 });
+    }
+    case "cancel-invite": {
+      coachOnly(account);
+      const input = z.object({ email: emailAddress }).parse(body);
+      await db.cancelInvite(account.id, input.email);
       break;
     }
     case "program": {

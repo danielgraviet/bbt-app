@@ -11,6 +11,7 @@ type Coach = Pick<Account, "id" | "name">;
 type Program = { id: string; name: string; days: Day[] };
 type Assignment = Program & { personal?: boolean };
 type Workout = { assignment_id: string; day: number; sets: LoggedSet[]; completed_at: string };
+type Invite = { name: string; email: string; created_at: string };
 type Message = { id: string; sender_id: string; sender: string; created_at: string; body: string };
 type HistoryRow = { completed_at: string; day_name: string; logged_set: LoggedSet };
 type State = {
@@ -18,6 +19,7 @@ type State = {
   coach: Coach | null;
   coaches: Coach[];
   clients: Client[];
+  invites: Invite[];
   programs: Program[];
   assignments: Assignment[];
   workouts: Workout[];
@@ -166,6 +168,72 @@ function CoachConnection({ coach, coaches, refresh }: { coach: Coach | null; coa
       <ErrorText error={action.error} />
     </div>
   </details>;
+}
+
+function inviteText(name: string, email: string) {
+  const site = window.location.origin;
+  return `Hi ${name.split(" ")[0]}, I've set you up on Barbell Therapy. Go to ${site} and tap Continue with Google, using ${email}. Your training will be waiting for you there.`;
+}
+
+function InviteShare({ name, email }: { name: string; email: string }) {
+  const [copied, setCopied] = useState(false);
+  const text = inviteText(name, email);
+  const mail = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent("Your Barbell Therapy account")}&body=${encodeURIComponent(text)}`;
+  return <div className="actions">
+    <a className="button" href={mail}>Email invite</a>
+    <button type="button" onClick={() => void navigator.clipboard.writeText(text).then(() => setCopied(true), () => setCopied(false))}>
+      {copied ? "Copied" : "Copy invite text"}
+    </button>
+  </div>;
+}
+
+function AddClient({ invites, refresh }: { invites: Invite[]; refresh: () => Promise<void> }) {
+  const action = useAction();
+  const [added, setAdded] = useState<{ name: string; email: string; result: "linked" | "invited" }>();
+  return <section className="panel stack">
+    <h2>Add a client</h2>
+    <form className="add-client" onSubmit={(event) => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const data = new FormData(form);
+      const name = String(data.get("name")).trim();
+      const email = String(data.get("email")).trim().toLowerCase();
+      setAdded(undefined);
+      void action.run(async () => {
+        const { result } = await api<{ result: "linked" | "invited" }>("add-client", { name, email });
+        form.reset();
+        setAdded({ name, email, result });
+        await refresh();
+      });
+    }}>
+      <label>Name<input name="name" required maxLength={80} autoComplete="off" /></label>
+      <label>Email<input name="email" type="email" required maxLength={254} autoComplete="off" /></label>
+      <button className="primary" disabled={action.pending}>Add client</button>
+    </form>
+    <p className="muted">Use the email they sign in to Google with. When they sign in, they land on your client list.</p>
+    <ErrorText error={action.error} />
+    {added?.result === "linked" && <p role="status">{added.name} already had an account and is now on your client list.</p>}
+    {added?.result === "invited" && <div className="stack" role="status">
+      <p>{added.name} is added. Send them the invite so they know to sign in.</p>
+      <InviteShare name={added.name} email={added.email} />
+    </div>}
+    {invites.length > 0 && <div className="stack">
+      <h3>Waiting to sign in</h3>
+      <ul className="invite-list">
+        {invites.map((invite) => <li key={invite.email}>
+          <div><strong>{invite.name}</strong> <span className="muted">{invite.email} · added {date(invite.created_at)}</span></div>
+          <div className="actions">
+            <InviteShare name={invite.name} email={invite.email} />
+            <button type="button" disabled={action.pending} onClick={() => void action.run(async () => {
+              await api("cancel-invite", { email: invite.email });
+              if (added?.email === invite.email) setAdded(undefined);
+              await refresh();
+            })}>Remove</button>
+          </div>
+        </li>)}
+      </ul>
+    </div>}
+  </section>;
 }
 
 const newLift = (): Prescription => ({ exercise: exercises[0], sets: 3, reps: 5, rpe: 7 });
@@ -891,7 +959,7 @@ export default function Home() {
                 </option>)}
               </select>
             </label>
-          </div> : <p className="panel muted">No clients yet. Share the site link with your clients and ask them to choose you under Connect with a coach.</p>}
+          </div> : <p className="panel muted">No clients yet. Add one below. Clients who sign up on their own can also choose you under Connect with a coach.</p>}
           {selectedClient && <div className="stack client-detail" key={client}>
             <h2>{selectedClient.name}</h2>
             <nav className="tabs secondary" aria-label="Client">
@@ -904,6 +972,7 @@ export default function Home() {
               <Training assignments={state.assignments} workouts={state.workouts} refresh={refresh} readOnly />
             </> : <CheckIns account={state.account} messages={state.messages} client={client} refresh={refresh} />}
           </div>}
+          {!selectedClient && <AddClient invites={state.invites ?? []} refresh={refresh} />}
         </section>}
       </>}
     </main>

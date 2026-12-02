@@ -14,6 +14,8 @@ export type Program = { id: string; name: string; days: Day[] };
 export type Assignment = Program & { personal?: boolean };
 export type Workout = { assignment_id: string; day: number; sets: LoggedSet[]; completed_at: string };
 export type History = { completed_at: string; day_name: string; logged_set: LoggedSet };
+export type Invite = { name: string; email: string; created_at: string };
+export type AddClientResult = "linked" | "invited" | "has-coach" | "is-coach";
 export type Message = { id: string; sender_id: string; sender: string; body: string; created_at: string };
 
 export interface Store {
@@ -25,6 +27,9 @@ export interface Store {
   createSession(token: string, account: string): Promise<void>;
   revokeSession(token: string): Promise<void>;
   clients(coach: string): Promise<Profile[]>;
+  addClient(coach: string, name: string, email: string): Promise<AddClientResult>;
+  invites(coach: string): Promise<Invite[]>;
+  cancelInvite(coach: string, email: string): Promise<void>;
   ownsClient(coach: string, client: string): Promise<boolean>;
   programs(coach: string): Promise<Program[]>;
   createProgram(coach: string, program: Program): Promise<void>;
