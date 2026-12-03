@@ -1,5 +1,5 @@
 import "server-only";
-import type { Day, LoggedSet } from "./training";
+import type { Day, LiftNote, LoggedSet } from "./training";
 
 export type Account = {
   id: string;
@@ -12,7 +12,7 @@ export type Profile = Pick<Account, "id" | "name" | "email">;
 export type GoogleIdentity = { uid: string; name: string; email: string };
 export type Program = { id: string; name: string; days: Day[] };
 export type Assignment = Program & { personal?: boolean };
-export type Workout = { assignment_id: string; day: number; sets: LoggedSet[]; completed_at: string };
+export type Workout = { assignment_id: string; day: number; sets: LoggedSet[]; notes: LiftNote[]; completed_at: string };
 export type History = { completed_at: string; day_name: string; logged_set: LoggedSet };
 export type Invite = { name: string; email: string; created_at: string };
 export type AddClientResult = "linked" | "invited" | "has-coach" | "is-coach";
@@ -37,9 +37,9 @@ export interface Store {
   assign(coach: string, client: string, program: string, assignment: string): Promise<boolean>;
   assignments(client: string): Promise<Assignment[]>;
   assignment(client: string, id: string): Promise<Assignment | undefined>;
-  savePersonalWorkout(client: string, workout: Program, sets: LoggedSet[]): Promise<boolean>;
+  savePersonalWorkout(client: string, workout: Program, sets: LoggedSet[], notes: LiftNote[]): Promise<boolean>;
   workouts(client: string): Promise<Workout[]>;
-  log(client: string, assignment: string, day: number, dayName: string, sets: LoggedSet[]): Promise<void>;
+  log(client: string, assignment: string, day: number, dayName: string, sets: LoggedSet[], notes: LiftNote[]): Promise<void>;
   history(client: string, exercise: string): Promise<History[]>;
   messages(client: string, coach: string): Promise<Message[]>;
   send(client: string, coach: string, message: Omit<Message, "created_at">): Promise<void>;

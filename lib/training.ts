@@ -94,6 +94,10 @@ export type LoggedSet = {
   unit: Unit;
 };
 
+/** A client's short note on one exercise in one logged session, e.g. "left knee felt off". */
+export type LiftNote = { lift: number; text: string };
+export const liftNoteMax = 200;
+
 // Barbell Therapy RPE chart: percent of 1RM by reps to failure (reps + reps in reserve).
 // One chart for everyone. Index 0 is 1 rep to failure (RPE 10 single).
 const chartPercent = [

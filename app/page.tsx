@@ -4,14 +4,14 @@ import Script from "next/script";
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { googleSignIn, type GoogleConfig } from "../lib/google-browser";
 import { programTemplates } from "../lib/program-templates";
-import { chartReps, estimatedMax, exerciseGroupLabel, formatPrescription, exerciseGroups, exercises, weightFor, type Day, type LoggedSet, type Prescription, type Unit } from "../lib/training";
+import { chartReps, estimatedMax, exerciseGroupLabel, formatPrescription, exerciseGroups, exercises, liftNoteMax, weightFor, type Day, type LiftNote, type LoggedSet, type Prescription, type Unit } from "../lib/training";
 
 type Account = { id: string; name: string; email: string; role: "coach" | "client" };
 type Client = Pick<Account, "id" | "name" | "email">;
 type Coach = Pick<Account, "id" | "name">;
 type Program = { id: string; name: string; days: Day[] };
 type Assignment = Program & { personal?: boolean };
-type Workout = { assignment_id: string; day: number; sets: LoggedSet[]; completed_at: string };
+type Workout = { assignment_id: string; day: number; sets: LoggedSet[]; notes: LiftNote[]; completed_at: string };
 type Invite = { name: string; email: string; created_at: string };
 type Message = { id: string; sender_id: string; sender: string; created_at: string; body: string };
 type HistoryRow = { completed_at: string; day_name: string; logged_set: LoggedSet };
@@ -604,6 +604,11 @@ function Calculator() {
 
 type DraftSet = { weight: string; reps: string; rpe: string; unit: Unit };
 
+function NoteInput({ exercise, value, onChange }: { exercise: string; value: string; onChange: (value: string) => void }) {
+  return <textarea className="lift-note" aria-label={`${exercise}, notes`} rows={2} maxLength={liftNoteMax}
+    placeholder="Notes (optional), e.g. left knee felt off" value={value} onChange={(event) => onChange(event.target.value)} />;
+}
+
 function WorkoutForm({ assignment, dayIndex, workout, refresh }: {
   assignment: Program; dayIndex: number; workout?: Workout; refresh: () => Promise<void>;
 }) {
@@ -613,6 +618,9 @@ function WorkoutForm({ assignment, dayIndex, workout, refresh }: {
   const [revision, setRevision] = useState(0);
   const [openHistory, setOpenHistory] = useState<number>();
   const [unit, setUnit] = useState<Unit>(workout?.sets[0]?.unit ?? "lb");
+  const [notes, setNotes] = useState<Record<number, string>>(() => Object.fromEntries(
+    (workout?.notes ?? []).map((note) => [note.lift, note.text]),
+  ));
   const [draft, setDraft] = useState<Record<string, DraftSet>>(() => Object.fromEntries(
     (workout?.sets ?? []).map((set) => [`${set.lift}:${set.set}`, {
       weight: String(set.weight), reps: String(set.reps), rpe: set.rpe == null ? "" : String(set.rpe),
@@ -630,8 +638,12 @@ function WorkoutForm({ assignment, dayIndex, workout, refresh }: {
       if (Object.values(draft).some((set) => set.weight === "" && set.rpe !== "")) {
         throw new Error("Enter a weight (or 0) for each set with an RPE before saving.");
       }
-      if (!sets.length) throw new Error("Enter a weight for at least one set. Use zero for an unweighted set.");
-      await api("workout", { assignment: assignment.id, day: dayIndex, sets });
+      const liftNotes = Object.entries(notes).map(([lift, text]) => ({ lift: +lift, text: text.trim() }))
+        .filter((note) => note.text);
+      if (!sets.length && !liftNotes.length) {
+        throw new Error("Enter a weight for at least one set (use zero for an unweighted set), or add a note.");
+      }
+      await api("workout", { assignment: assignment.id, day: dayIndex, sets, notes: liftNotes });
       setSaved(true);
       setRevision((value) => value + 1);
       await refresh();
@@ -677,6 +689,10 @@ function WorkoutForm({ assignment, dayIndex, workout, refresh }: {
           </div>;
         })}
       </div>
+      <NoteInput exercise={lift.exercise} value={notes[liftIndex] ?? ""} onChange={(value) => {
+        setSaved(false);
+        setNotes((previous) => ({ ...previous, [liftIndex]: value }));
+      }} />
     </div>)}
     <div className="actions">
       <button className="primary" disabled={action.pending}>Save workout</button>
@@ -686,18 +702,25 @@ function WorkoutForm({ assignment, dayIndex, workout, refresh }: {
   </form>;
 }
 
-function WorkoutLog({ workout }: { workout?: Workout }) {
+function WorkoutLog({ workout, exerciseNames }: { workout?: Workout; exerciseNames: string[] }) {
   if (!workout) return <p className="muted">No sets logged yet.</p>;
-  return <div className="table-wrap"><table>
+  const notes = workout.notes ?? [];
+  return <>{workout.sets.length > 0 && <div className="table-wrap"><table>
     <thead><tr><th>Exercise</th><th>Set</th><th>Weight</th><th>Reps</th><th>RPE</th><th>Est. 1RM</th></tr></thead>
     <tbody>{workout.sets.map((set) => <tr key={`${set.lift}:${set.set}`}>
       <td>{set.exercise}</td><td>{set.set + 1}</td><td>{set.weight} {set.unit}</td>
       <td>{set.reps}</td><td>{set.rpe ?? "—"}</td><td>{setEstimate(set)}</td>
     </tr>)}</tbody>
-  </table></div>;
+  </table></div>}
+  {notes.length > 0 && <div className="stack">
+    <h4>Client notes</h4>
+    <ul className="lift-notes">{notes.map((note) => <li key={note.lift}>
+      <strong>{exerciseNames[note.lift] ?? "Exercise"}:</strong> {note.text}
+    </li>)}</ul>
+  </div>}</>;
 }
 
-type PersonalLift = { exercise: string; sets: DraftSet[] };
+type PersonalLift = { exercise: string; sets: DraftSet[]; note: string };
 
 function PersonalWorkout({ assignment, workout, refresh, onClose, onSaved }: {
   assignment?: Assignment; workout?: Workout; refresh: () => Promise<void>; onClose: () => void; onSaved: () => void;
@@ -711,7 +734,8 @@ function PersonalWorkout({ assignment, workout, refresh, onClose, onSaved }: {
     sets: (workout?.sets.filter((set) => set.lift === i) ?? []).map((set) => ({
       weight: String(set.weight), reps: String(set.reps), rpe: set.rpe == null ? "" : String(set.rpe), unit: set.unit,
     })),
-  })) ?? [{ exercise: exercises[0], sets: [emptySet()] }]);
+    note: workout?.notes?.find((note) => note.lift === i)?.text ?? "",
+  })) ?? [{ exercise: exercises[0], sets: [emptySet()], note: "" }]);
   const [history, setHistory] = useState<number>();
   const action = useAction();
 
@@ -729,6 +753,7 @@ function PersonalWorkout({ assignment, workout, refresh, onClose, onSaved }: {
           sets: lift.sets.map((set) => ({
             weight: +set.weight, reps: +set.reps, rpe: set.rpe ? +set.rpe : null, unit: set.unit,
           })),
+          ...(lift.note.trim() ? { note: lift.note.trim() } : {}),
         })),
       });
       await refresh();
@@ -789,13 +814,14 @@ function PersonalWorkout({ assignment, workout, refresh, onClose, onSaved }: {
       </div>
       <button type="button" disabled={lift.sets.length >= 12}
         onClick={() => editLift(index, { ...lift, sets: [...lift.sets, emptySet()] })}>Add set</button>
+      <NoteInput exercise={lift.exercise} value={lift.note} onChange={(note) => editLift(index, { ...lift, note })} />
     </div>)}
     <ErrorText error={action.error} />
     <div className="actions">
       <button type="button" disabled={lifts.length >= 20}
         onClick={() => setLifts([...lifts, {
           exercise: exercises.find((exercise) => !lifts.some((lift) => lift.exercise === exercise)) ?? exercises[0],
-          sets: [emptySet()],
+          sets: [emptySet()], note: "",
         }])}>Add exercise</button>
       <button className="primary" disabled={action.pending}>Save workout</button>
     </div>
@@ -831,7 +857,7 @@ function Training({ assignments, workouts, refresh, readOnly = false }: {
           <h3>{day.name}</h3>
           {!assignment.personal && <ul className="prescription-list">{day.lifts.map((lift, i) =>
             <li key={i}>{lift.exercise} · {formatPrescription(lift)}</li>)}</ul>}
-          <WorkoutLog workout={workout} />
+          <WorkoutLog workout={workout} exerciseNames={day.lifts.map((lift) => lift.exercise)} />
         </div>
         : <WorkoutForm key={`${assignment.id}:${dayIndex}`} assignment={assignment} dayIndex={dayIndex}
           workout={workout} refresh={refresh} />}

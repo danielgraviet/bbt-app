@@ -16,7 +16,7 @@ type StoredAccount = Account & { google_uid?: string; coach_connected_at?: strin
 type StoredMessage = Message & { coach?: string };
 type StoredProgram = Program & { coach: string };
 type Assignment = AssignmentData & { client: string; created_at: string; program_id?: string };
-type StoredWorkout = Workout & { client: string; day_name: string; exercises: string[] };
+type StoredWorkout = Omit<Workout, "notes"> & { notes?: Workout["notes"]; client: string; day_name: string; exercises: string[] };
 
 function read<T>(document: DocumentSnapshot) {
   return document.data() as T | undefined;
@@ -42,7 +42,7 @@ function assignmentData(assignment: Assignment): AssignmentData {
   return { ...programData(assignment), personal: assignment.personal === true };
 }
 
-function recentWorkouts(a: Workout, b: Workout) {
+function recentWorkouts(a: Pick<Workout, "completed_at" | "assignment_id" | "day">, b: Pick<Workout, "completed_at" | "assignment_id" | "day">) {
   return b.completed_at.localeCompare(a.completed_at) || a.assignment_id.localeCompare(b.assignment_id) || a.day - b.day;
 }
 
@@ -244,7 +244,7 @@ export function firestoreStore(): Store {
       const assignment = read<Assignment>(await assignments.doc(id).get());
       return assignment?.client === client ? assignmentData(assignment) : undefined;
     },
-    savePersonalWorkout(client, workout, sets) {
+    savePersonalWorkout(client, workout, sets, notes) {
       const assignment = assignments.doc(workout.id);
       const log = workouts.doc(`${workout.id}-0`);
       return db.runTransaction(async (transaction) => {
@@ -254,7 +254,7 @@ export function firestoreStore(): Store {
         const now = isoNow();
         transaction.set(assignment, { ...workout, personal: true, client, created_at: data?.created_at ?? now });
         transaction.set(log, {
-          client, assignment_id: workout.id, day: 0, day_name: workout.days[0].name, sets,
+          client, assignment_id: workout.id, day: 0, day_name: workout.days[0].name, sets, notes,
           exercises: [...new Set(sets.map((set) => set.exercise))],
           completed_at: read<StoredWorkout>(previous)?.completed_at ?? now,
         });
@@ -264,16 +264,16 @@ export function firestoreStore(): Store {
     async workouts(client) {
       const snapshot = await workouts.where("client", "==", client).get();
       return snapshot.docs.map((doc) => {
-        const { assignment_id, day, sets, completed_at } = read<StoredWorkout>(doc)!;
-        return { assignment_id, day, sets: canonicalSets(sets), completed_at };
+        const { assignment_id, day, sets, notes, completed_at } = read<StoredWorkout>(doc)!;
+        return { assignment_id, day, sets: canonicalSets(sets), notes: notes ?? [], completed_at };
       }).sort(recentWorkouts);
     },
-    async log(client, assignment, day, dayName, sets) {
+    async log(client, assignment, day, dayName, sets, notes) {
       const ref = workouts.doc(`${assignment}-${day}`);
       await db.runTransaction(async (transaction) => {
         const previous = read<StoredWorkout>(await transaction.get(ref));
         transaction.set(ref, {
-          client, assignment_id: assignment, day, day_name: dayName, sets,
+          client, assignment_id: assignment, day, day_name: dayName, sets, notes,
           exercises: [...new Set(sets.map((set) => set.exercise))],
           completed_at: previous?.completed_at ?? isoNow(),
         });
