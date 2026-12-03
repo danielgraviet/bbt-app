@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { exchangeGoogleCredential, googleWebConfig, verifiedGoogleIdentity } from "../../../../lib/google-auth";
 import { getStore, type Account, type Store } from "../../../../lib/store";
-import { canonicalExercise, knownExercises, units, type LoggedSet } from "../../../../lib/training";
+import { canonicalExercise, knownExercises, supersetColors, units, type LoggedSet } from "../../../../lib/training";
 
 const token = () => randomBytes(32).toString("hex");
 const digest = (value: string) => createHash("sha256").update(value).digest("hex");
@@ -20,11 +20,13 @@ const day = z.object({
   lifts: z.array(z.object({
     exercise, sets: volume.max(12), reps: volume, repsMax: volume.optional(),
     rpe: rpe.nullable(), rpeMax: rpe.optional(), note: z.string().trim().max(60).optional(),
-  }).transform(({ repsMax, rpeMax, note, ...lift }) => ({
+    color: z.enum(supersetColors).optional(),
+  }).transform(({ repsMax, rpeMax, note, color, ...lift }) => ({
     ...lift,
     ...(repsMax != null && repsMax > lift.reps ? { repsMax } : {}),
     ...(rpeMax != null && lift.rpe != null && rpeMax > lift.rpe ? { rpeMax } : {}),
     ...(note ? { note } : {}),
+    ...(color ? { color } : {}),
   }))).min(1).max(20),
 });
 const setValues = z.object({

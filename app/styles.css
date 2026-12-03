@@ -71,7 +71,7 @@ details summary { cursor: pointer; font-weight: 600; }
 .program-day { margin: 0; padding: .8rem; border: 1px solid var(--line); border-radius: .375rem; }
 .program-day legend { font-weight: 600; padding-inline: .25rem; }
 .input-grid { display: grid; gap: .75rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.lift-editor { display: grid; gap: .5rem; align-items: end; grid-template-columns: minmax(9rem, 2fr) repeat(5, minmax(3.5rem, 1fr)) minmax(6rem, 1.5fr) auto; }
+.lift-editor { display: grid; gap: .5rem; align-items: end; grid-template-columns: minmax(9rem, 2fr) repeat(5, minmax(3.5rem, 1fr)) minmax(6rem, 1.5fr) minmax(6rem, 1fr) auto; }
 .actions { justify-content: flex-start; }
 .client-picker { max-width: 26rem; }
 .add-client { display: grid; gap: .75rem; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto; align-items: end; }
@@ -105,7 +105,9 @@ tbody tr:last-child td { border-bottom: 0; }
   .account span { display: none; }
   .panel { padding: .75rem; }
   .lift-editor { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-  .lift-editor label:first-child, .lift-editor .lift-note { grid-column: 1 / -1; }
+  .lift-editor label:first-child { grid-column: 1 / -1; }
+  .lift-editor .lift-note { grid-column: 1 / 4; }
+  .lift-editor .lift-note + label { grid-column: 4 / -1; }
   .lift-editor button { grid-column: 1 / -1; }
   .set-grid input { padding-left: .4rem; }
 }
@@ -169,3 +171,15 @@ tbody tr:last-child td { border-bottom: 0; }
 .combo-list [role="option"][aria-selected="true"] { background: #ededeb; }
 .combo-list [role="option"].current { font-weight: 650; }
 .combo-empty { padding: .5rem .7rem; color: var(--muted); }
+
+/* Superset colors: same color in a day = superset, like Jake's spreadsheet highlights. */
+.superset-yellow { --superset: #d9a900; --superset-tint: #fdf4d3; }
+.superset-red { --superset: #c44545; --superset-tint: #fbe3e3; }
+.superset-green { --superset: #3f8a3a; --superset-tint: #e2f0de; }
+.superset-blue { --superset: #3156a4; --superset-tint: #e3e9f6; }
+.superset-purple { --superset: #7a4bb0; --superset-tint: #eee5f8; }
+.panel[class*="superset-"] { border-left: 6px solid var(--superset); background: var(--superset-tint); }
+.lift-editor[class*="superset-"] { border-left: 6px solid var(--superset); background: var(--superset-tint); padding: .5rem; border-radius: .375rem; }
+.superset-tag { display: inline-block; margin-top: .25rem; padding: .05rem .5rem; border-radius: 999px; font-size: .75rem; font-weight: 600; color: #fff; background: var(--superset); }
+.superset-yellow.superset-tag { color: #2a2200; }
+.superset-hint { padding: .6rem .8rem; border-radius: .375rem; background: var(--surface); border: 1px solid var(--line); font-size: .875rem; }

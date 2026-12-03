@@ -15,26 +15,30 @@ export const programTemplates: ProgramTemplate[] = [
           "sets": 2,
           "reps": 5,
           "rpe": 7,
-          "rpeMax": 8
+          "rpeMax": 8,
+          "color": "yellow"
         },
         {
           "exercise": "Bench",
           "sets": 2,
           "reps": 3,
-          "rpe": 7
+          "rpe": 7,
+          "color": "yellow"
         },
         {
           "exercise": "Bench",
           "sets": 1,
           "reps": 1,
-          "rpe": 8
+          "rpe": 8,
+          "color": "yellow"
         },
         {
           "exercise": "Chest Supported Row",
           "sets": 3,
           "reps": 10,
           "rpe": 8,
-          "rpeMax": 9
+          "rpeMax": 9,
+          "color": "yellow"
         },
         {
           "exercise": "Single Arm Pulldown (Any)",
@@ -42,7 +46,8 @@ export const programTemplates: ProgramTemplate[] = [
           "reps": 10,
           "rpe": 8,
           "rpeMax": 9,
-          "note": "Her choice of variation"
+          "note": "Her choice of variation",
+          "color": "red"
         },
         {
           "exercise": "Triceps (Any)",
@@ -50,7 +55,8 @@ export const programTemplates: ProgramTemplate[] = [
           "reps": 10,
           "rpe": 8,
           "rpeMax": 9,
-          "note": "Her choice of variation"
+          "note": "Her choice of variation",
+          "color": "red"
         },
         {
           "exercise": "Biceps (Any)",
@@ -58,14 +64,16 @@ export const programTemplates: ProgramTemplate[] = [
           "reps": 10,
           "rpe": 8,
           "rpeMax": 9,
-          "note": "Her choice of variation"
+          "note": "Her choice of variation",
+          "color": "green"
         },
         {
           "exercise": "Cable Lateral Raise",
           "sets": 3,
           "reps": 10,
           "rpe": 8,
-          "rpeMax": 9
+          "rpeMax": 9,
+          "color": "green"
         }
       ]
     },
@@ -102,14 +110,16 @@ export const programTemplates: ProgramTemplate[] = [
           "sets": 4,
           "reps": 8,
           "rpe": 7,
-          "rpeMax": 8
+          "rpeMax": 8,
+          "color": "red"
         },
         {
           "exercise": "Leg Extensions",
           "sets": 3,
           "reps": 10,
           "rpe": 8,
-          "rpeMax": 9
+          "rpeMax": 9,
+          "color": "red"
         },
         {
           "exercise": "Back Extensions",
@@ -150,21 +160,24 @@ export const programTemplates: ProgramTemplate[] = [
           "sets": 4,
           "reps": 5,
           "rpe": 8,
-          "rpeMax": 9
+          "rpeMax": 9,
+          "color": "red"
         },
         {
           "exercise": "Seated Cable Row",
           "sets": 3,
           "reps": 10,
           "rpe": 8,
-          "rpeMax": 9
+          "rpeMax": 9,
+          "color": "red"
         },
         {
           "exercise": "Machine Press",
           "sets": 3,
           "reps": 10,
           "rpe": 8,
-          "rpeMax": 9
+          "rpeMax": 9,
+          "color": "red"
         }
       ]
     },
@@ -176,26 +189,30 @@ export const programTemplates: ProgramTemplate[] = [
           "sets": 2,
           "reps": 5,
           "rpe": 7,
-          "rpeMax": 8
+          "rpeMax": 8,
+          "color": "yellow"
         },
         {
           "exercise": "Bench",
           "sets": 2,
           "reps": 3,
-          "rpe": 7
+          "rpe": 7,
+          "color": "yellow"
         },
         {
           "exercise": "Bench",
           "sets": 1,
           "reps": 1,
-          "rpe": 8
+          "rpe": 8,
+          "color": "yellow"
         },
         {
           "exercise": "Chest Supported Row",
           "sets": 3,
           "reps": 10,
           "rpe": 8,
-          "rpeMax": 9
+          "rpeMax": 9,
+          "color": "yellow"
         },
         {
           "exercise": "Single Arm Pulldown (Any)",
@@ -203,7 +220,8 @@ export const programTemplates: ProgramTemplate[] = [
           "reps": 10,
           "rpe": 8,
           "rpeMax": 9,
-          "note": "Her choice of variation"
+          "note": "Her choice of variation",
+          "color": "red"
         },
         {
           "exercise": "Triceps (Any)",
@@ -211,7 +229,8 @@ export const programTemplates: ProgramTemplate[] = [
           "reps": 10,
           "rpe": 8,
           "rpeMax": 9,
-          "note": "Her choice of variation"
+          "note": "Her choice of variation",
+          "color": "red"
         },
         {
           "exercise": "Biceps (Any)",
@@ -219,14 +238,16 @@ export const programTemplates: ProgramTemplate[] = [
           "reps": 10,
           "rpe": 8,
           "rpeMax": 9,
-          "note": "Her choice of variation"
+          "note": "Her choice of variation",
+          "color": "green"
         },
         {
           "exercise": "Cable Lateral Raise",
           "sets": 3,
           "reps": 10,
           "rpe": 8,
-          "rpeMax": 9
+          "rpeMax": 9,
+          "color": "green"
         }
       ]
     },
@@ -263,14 +284,16 @@ export const programTemplates: ProgramTemplate[] = [
           "sets": 4,
           "reps": 8,
           "rpe": 7,
-          "rpeMax": 8
+          "rpeMax": 8,
+          "color": "red"
         },
         {
           "exercise": "Leg Extensions",
           "sets": 3,
           "reps": 10,
           "rpe": 8,
-          "rpeMax": 9
+          "rpeMax": 9,
+          "color": "red"
         },
         {
           "exercise": "Back Extensions",
@@ -311,21 +334,24 @@ export const programTemplates: ProgramTemplate[] = [
           "sets": 4,
           "reps": 5,
           "rpe": 8,
-          "rpeMax": 9
+          "rpeMax": 9,
+          "color": "red"
         },
         {
           "exercise": "Seated Cable Row",
           "sets": 3,
           "reps": 10,
           "rpe": 8,
-          "rpeMax": 9
+          "rpeMax": 9,
+          "color": "red"
         },
         {
           "exercise": "Machine Press",
           "sets": 3,
           "reps": 10,
           "rpe": 8,
-          "rpeMax": 9
+          "rpeMax": 9,
+          "color": "red"
         }
       ]
     },
@@ -337,26 +363,30 @@ export const programTemplates: ProgramTemplate[] = [
           "sets": 2,
           "reps": 5,
           "rpe": 7,
-          "rpeMax": 8
+          "rpeMax": 8,
+          "color": "yellow"
         },
         {
           "exercise": "Bench",
           "sets": 2,
           "reps": 3,
-          "rpe": 7
+          "rpe": 7,
+          "color": "yellow"
         },
         {
           "exercise": "Bench",
           "sets": 1,
           "reps": 1,
-          "rpe": 8
+          "rpe": 8,
+          "color": "yellow"
         },
         {
           "exercise": "Chest Supported Row",
           "sets": 3,
           "reps": 10,
           "rpe": 8,
-          "rpeMax": 9
+          "rpeMax": 9,
+          "color": "yellow"
         },
         {
           "exercise": "Single Arm Pulldown (Any)",
@@ -364,7 +394,8 @@ export const programTemplates: ProgramTemplate[] = [
           "reps": 10,
           "rpe": 8,
           "rpeMax": 9,
-          "note": "Her choice of variation"
+          "note": "Her choice of variation",
+          "color": "red"
         },
         {
           "exercise": "Triceps (Any)",
@@ -372,7 +403,8 @@ export const programTemplates: ProgramTemplate[] = [
           "reps": 10,
           "rpe": 8,
           "rpeMax": 9,
-          "note": "Her choice of variation"
+          "note": "Her choice of variation",
+          "color": "red"
         },
         {
           "exercise": "Biceps (Any)",
@@ -380,14 +412,16 @@ export const programTemplates: ProgramTemplate[] = [
           "reps": 10,
           "rpe": 8,
           "rpeMax": 9,
-          "note": "Her choice of variation"
+          "note": "Her choice of variation",
+          "color": "green"
         },
         {
           "exercise": "Cable Lateral Raise",
           "sets": 3,
           "reps": 10,
           "rpe": 8,
-          "rpeMax": 9
+          "rpeMax": 9,
+          "color": "green"
         }
       ]
     },
@@ -424,14 +458,16 @@ export const programTemplates: ProgramTemplate[] = [
           "sets": 4,
           "reps": 8,
           "rpe": 7,
-          "rpeMax": 8
+          "rpeMax": 8,
+          "color": "red"
         },
         {
           "exercise": "Leg Extensions",
           "sets": 3,
           "reps": 10,
           "rpe": 8,
-          "rpeMax": 9
+          "rpeMax": 9,
+          "color": "red"
         },
         {
           "exercise": "Back Extensions",
@@ -472,21 +508,24 @@ export const programTemplates: ProgramTemplate[] = [
           "sets": 4,
           "reps": 5,
           "rpe": 8,
-          "rpeMax": 9
+          "rpeMax": 9,
+          "color": "red"
         },
         {
           "exercise": "Seated Cable Row",
           "sets": 3,
           "reps": 10,
           "rpe": 8,
-          "rpeMax": 9
+          "rpeMax": 9,
+          "color": "red"
         },
         {
           "exercise": "Machine Press",
           "sets": 3,
           "reps": 10,
           "rpe": 8,
-          "rpeMax": 9
+          "rpeMax": 9,
+          "color": "red"
         }
       ]
     },
@@ -498,26 +537,30 @@ export const programTemplates: ProgramTemplate[] = [
           "sets": 2,
           "reps": 5,
           "rpe": 7,
-          "rpeMax": 8
+          "rpeMax": 8,
+          "color": "yellow"
         },
         {
           "exercise": "Bench",
           "sets": 2,
           "reps": 3,
-          "rpe": 7
+          "rpe": 7,
+          "color": "yellow"
         },
         {
           "exercise": "Bench",
           "sets": 1,
           "reps": 1,
-          "rpe": 8
+          "rpe": 8,
+          "color": "yellow"
         },
         {
           "exercise": "Chest Supported Row",
           "sets": 3,
           "reps": 10,
           "rpe": 8,
-          "rpeMax": 9
+          "rpeMax": 9,
+          "color": "yellow"
         },
         {
           "exercise": "Single Arm Pulldown (Any)",
@@ -525,7 +568,8 @@ export const programTemplates: ProgramTemplate[] = [
           "reps": 10,
           "rpe": 8,
           "rpeMax": 9,
-          "note": "Her choice of variation"
+          "note": "Her choice of variation",
+          "color": "red"
         },
         {
           "exercise": "Triceps (Any)",
@@ -533,7 +577,8 @@ export const programTemplates: ProgramTemplate[] = [
           "reps": 10,
           "rpe": 8,
           "rpeMax": 9,
-          "note": "Her choice of variation"
+          "note": "Her choice of variation",
+          "color": "red"
         },
         {
           "exercise": "Biceps (Any)",
@@ -541,14 +586,16 @@ export const programTemplates: ProgramTemplate[] = [
           "reps": 10,
           "rpe": 8,
           "rpeMax": 9,
-          "note": "Her choice of variation"
+          "note": "Her choice of variation",
+          "color": "green"
         },
         {
           "exercise": "Cable Lateral Raise",
           "sets": 3,
           "reps": 10,
           "rpe": 8,
-          "rpeMax": 9
+          "rpeMax": 9,
+          "color": "green"
         }
       ]
     },
@@ -585,14 +632,16 @@ export const programTemplates: ProgramTemplate[] = [
           "sets": 4,
           "reps": 8,
           "rpe": 7,
-          "rpeMax": 8
+          "rpeMax": 8,
+          "color": "red"
         },
         {
           "exercise": "Leg Extensions",
           "sets": 3,
           "reps": 10,
           "rpe": 8,
-          "rpeMax": 9
+          "rpeMax": 9,
+          "color": "red"
         },
         {
           "exercise": "Back Extensions",
@@ -633,21 +682,24 @@ export const programTemplates: ProgramTemplate[] = [
           "sets": 4,
           "reps": 5,
           "rpe": 8,
-          "rpeMax": 9
+          "rpeMax": 9,
+          "color": "red"
         },
         {
           "exercise": "Seated Cable Row",
           "sets": 3,
           "reps": 10,
           "rpe": 8,
-          "rpeMax": 9
+          "rpeMax": 9,
+          "color": "red"
         },
         {
           "exercise": "Machine Press",
           "sets": 3,
           "reps": 10,
           "rpe": 8,
-          "rpeMax": 9
+          "rpeMax": 9,
+          "color": "red"
         }
       ]
     },
@@ -659,26 +711,30 @@ export const programTemplates: ProgramTemplate[] = [
           "sets": 2,
           "reps": 5,
           "rpe": 7,
-          "rpeMax": 8
+          "rpeMax": 8,
+          "color": "yellow"
         },
         {
           "exercise": "Bench",
           "sets": 2,
           "reps": 3,
-          "rpe": 7
+          "rpe": 7,
+          "color": "yellow"
         },
         {
           "exercise": "Bench",
           "sets": 1,
           "reps": 1,
-          "rpe": 8
+          "rpe": 8,
+          "color": "yellow"
         },
         {
           "exercise": "Chest Supported Row",
           "sets": 3,
           "reps": 10,
           "rpe": 8,
-          "rpeMax": 9
+          "rpeMax": 9,
+          "color": "yellow"
         },
         {
           "exercise": "Single Arm Pulldown (Any)",
@@ -686,7 +742,8 @@ export const programTemplates: ProgramTemplate[] = [
           "reps": 10,
           "rpe": 8,
           "rpeMax": 9,
-          "note": "Her choice of variation"
+          "note": "Her choice of variation",
+          "color": "red"
         },
         {
           "exercise": "Triceps (Any)",
@@ -694,7 +751,8 @@ export const programTemplates: ProgramTemplate[] = [
           "reps": 10,
           "rpe": 8,
           "rpeMax": 9,
-          "note": "Her choice of variation"
+          "note": "Her choice of variation",
+          "color": "red"
         },
         {
           "exercise": "Biceps (Any)",
@@ -702,14 +760,16 @@ export const programTemplates: ProgramTemplate[] = [
           "reps": 10,
           "rpe": 8,
           "rpeMax": 9,
-          "note": "Her choice of variation"
+          "note": "Her choice of variation",
+          "color": "green"
         },
         {
           "exercise": "Cable Lateral Raise",
           "sets": 3,
           "reps": 10,
           "rpe": 8,
-          "rpeMax": 9
+          "rpeMax": 9,
+          "color": "green"
         }
       ]
     },
@@ -746,14 +806,16 @@ export const programTemplates: ProgramTemplate[] = [
           "sets": 4,
           "reps": 8,
           "rpe": 7,
-          "rpeMax": 8
+          "rpeMax": 8,
+          "color": "red"
         },
         {
           "exercise": "Leg Extensions",
           "sets": 3,
           "reps": 10,
           "rpe": 8,
-          "rpeMax": 9
+          "rpeMax": 9,
+          "color": "red"
         },
         {
           "exercise": "Back Extensions",
@@ -794,21 +856,24 @@ export const programTemplates: ProgramTemplate[] = [
           "sets": 4,
           "reps": 5,
           "rpe": 8,
-          "rpeMax": 9
+          "rpeMax": 9,
+          "color": "red"
         },
         {
           "exercise": "Seated Cable Row",
           "sets": 3,
           "reps": 10,
           "rpe": 8,
-          "rpeMax": 9
+          "rpeMax": 9,
+          "color": "red"
         },
         {
           "exercise": "Machine Press",
           "sets": 3,
           "reps": 10,
           "rpe": 8,
-          "rpeMax": 9
+          "rpeMax": 9,
+          "color": "red"
         }
       ]
     }

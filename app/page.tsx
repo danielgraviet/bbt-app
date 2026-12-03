@@ -4,7 +4,7 @@ import Script from "next/script";
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { googleSignIn, type GoogleConfig } from "../lib/google-browser";
 import { programTemplates } from "../lib/program-templates";
-import { chartReps, estimatedMax, exerciseGroupLabel, formatPrescription, exerciseGroups, exercises, weightFor, type Day, type LoggedSet, type Prescription, type Unit } from "../lib/training";
+import { chartReps, estimatedMax, exerciseGroupLabel, formatPrescription, exerciseGroups, exercises, supersetColorName, supersetColors, weightFor, type Day, type LoggedSet, type Prescription, type SupersetColor, type Unit } from "../lib/training";
 
 type Account = { id: string; name: string; email: string; role: "coach" | "client" };
 type Client = Pick<Account, "id" | "name" | "email">;
@@ -237,6 +237,13 @@ function AddClient({ invites, refresh }: { invites: Invite[]; refresh: () => Pro
   </section>;
 }
 
+function SupersetTag({ color }: { color?: SupersetColor }) {
+  return color ? <span className={`superset-tag superset-${color}`}>{supersetColorName(color)} superset</span> : null;
+}
+
+const supersetHint = "Exercises with the same color are a superset: do one set of each back to back, then rest.";
+const hasSupersets = (day: Day) => day.lifts.some((lift) => lift.color);
+
 const newLift = (): Prescription => ({ exercise: exercises[0], sets: 3, reps: 5, rpe: 7 });
 const newDay = (number: number): Day => ({ name: `Day ${number}`, lifts: [newLift()] });
 
@@ -359,7 +366,7 @@ function ProgramBuilder({ initial, client, singleWorkout, onSaved, onCancel }: {
         {day.lifts.map((lift, liftIndex) => {
           const edit = (changes: Partial<Prescription>) =>
             updateDay(index, { lifts: day.lifts.map((item, i) => i === liftIndex ? { ...item, ...changes } : item) });
-          return <div className="lift-editor" key={liftIndex}>
+          return <div className={`lift-editor${lift.color ? ` superset-${lift.color}` : ""}`} key={liftIndex}>
             <label>Exercise<ExerciseSelect value={lift.exercise} onChange={(exercise) => edit({ exercise })} /></label>
             <label>Sets<input type="number" min="1" max="12" required value={lift.sets || ""}
               onChange={(event) => edit({ sets: +event.target.value })} /></label>
@@ -374,6 +381,11 @@ function ProgramBuilder({ initial, client, singleWorkout, onSaved, onCancel }: {
               onChange={(event) => edit({ rpeMax: event.target.value ? +event.target.value : undefined })} /></label>
             <label className="lift-note">Note<input maxLength={60} placeholder="e.g. BW, optional" value={lift.note ?? ""}
               onChange={(event) => edit({ note: event.target.value || undefined })} /></label>
+            <label>Superset<select value={lift.color ?? ""}
+              onChange={(event) => edit({ color: (event.target.value || undefined) as SupersetColor | undefined })}>
+              <option value="">None</option>
+              {supersetColors.map((color) => <option key={color} value={color}>{supersetColorName(color)}</option>)}
+            </select></label>
             {day.lifts.length > 1 && <button type="button" aria-label={`Remove exercise ${liftIndex + 1}`}
               onClick={() => updateDay(index, { lifts: day.lifts.filter((_, i) => i !== liftIndex) })}>Remove</button>}
           </div>;
@@ -408,7 +420,7 @@ function Programs({ programs, refresh }: { programs: Program[]; refresh: () => P
       <summary>{program.name} <span className="muted">· {program.days.length} {program.days.length === 1 ? "workout" : "workouts"}</span></summary>
       {program.days.map((day, index) => <div className="program-preview" key={index}>
         <h3>{day.name}</h3>
-        <ul>{day.lifts.map((lift, i) => <li key={i}>{lift.exercise} · {formatPrescription(lift)}</li>)}</ul>
+        <ul>{day.lifts.map((lift, i) => <li key={i}>{lift.exercise} · {formatPrescription(lift)} <SupersetTag color={lift.color} /></li>)}</ul>
       </div>)}
       <button type="button" className="details-body" onClick={() => setEditor(program)}>Edit program</button>
     </details>)}
@@ -645,9 +657,10 @@ function WorkoutForm({ assignment, dayIndex, workout, refresh }: {
       </select></label>
     </div>
     <p className="muted">Log the sets you completed. Enter 0 for an unweighted set. RPE is optional (1–10).</p>
-    {day.lifts.map((lift, liftIndex) => <div className="panel stack" key={liftIndex}>
+    {hasSupersets(day) && <p className="superset-hint">{supersetHint}</p>}
+    {day.lifts.map((lift, liftIndex) => <div className={`panel stack${lift.color ? ` superset-${lift.color}` : ""}`} key={liftIndex}>
       <div className="section-heading">
-        <div><h3>{lift.exercise}</h3><p className="muted">{formatPrescription(lift)}</p></div>
+        <div><h3>{lift.exercise}</h3><p className="muted">{formatPrescription(lift)}</p><SupersetTag color={lift.color} /></div>
         <button type="button" aria-expanded={openHistory === liftIndex}
           onClick={() => setOpenHistory(openHistory === liftIndex ? undefined : liftIndex)}>Recent history</button>
       </div>
@@ -830,7 +843,7 @@ function Training({ assignments, workouts, refresh, readOnly = false }: {
         ? <div className="panel stack">
           <h3>{day.name}</h3>
           {!assignment.personal && <ul className="prescription-list">{day.lifts.map((lift, i) =>
-            <li key={i}>{lift.exercise} · {formatPrescription(lift)}</li>)}</ul>}
+            <li key={i}>{lift.exercise} · {formatPrescription(lift)} <SupersetTag color={lift.color} /></li>)}</ul>}
           <WorkoutLog workout={workout} />
         </div>
         : <WorkoutForm key={`${assignment.id}:${dayIndex}`} assignment={assignment} dayIndex={dayIndex}

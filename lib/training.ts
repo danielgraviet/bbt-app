@@ -61,6 +61,12 @@ export function storedNamesFor(name: string): string[] {
 export const units = ["lb", "kg"] as const;
 export type Unit = typeof units[number];
 
+/** Superset colors, like Jake's spreadsheet highlights. Exercises in a day with the same color are done as a superset. */
+export const supersetColors = ["yellow", "red", "green", "blue", "purple"] as const;
+export type SupersetColor = typeof supersetColors[number];
+
+export const supersetColorName = (color: SupersetColor) => color[0].toUpperCase() + color.slice(1);
+
 export type Prescription = {
   exercise: string;
   sets: number;
@@ -72,6 +78,8 @@ export type Prescription = {
   rpeMax?: number;
   /** Short coach note, e.g. "BW", "SSB" or "Optional". */
   note?: string;
+  /** Superset color. Exercises in the same day with the same color are a superset. */
+  color?: SupersetColor;
 };
 
 const range = (low: number, high?: number) => high != null && high !== low ? `${low}–${high}` : `${low}`;
