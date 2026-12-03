@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { applicationDefault, cert, getApps, initializeApp } from "firebase-admin/app";
 import { FieldValue, getFirestore, type DocumentSnapshot } from "firebase-admin/firestore";
 import { coachEmails, isCoachEmail } from "./coach-allowlist";
-import { canonicalExercise, storedNamesFor, type Day, type LoggedSet } from "./training";
+import { canonicalExercise, sameSupersetColors, storedNamesFor, withSupersetColors, type Day, type LoggedSet } from "./training";
 import type { Account, Assignment as AssignmentData, Invite, Message, Program, Store, Workout } from "./store";
 
 const DAY = 86_400_000;
@@ -218,6 +218,24 @@ export function firestoreStore(): Store {
         if (previous?.coach !== coach) return false;
         transaction.update(ref, { name: program.name, days: program.days });
         return true;
+      });
+    },
+    applySupersetColors(coach, program, source) {
+      const ref = programs.doc(program);
+      return db.runTransaction(async (transaction) => {
+        const stored = read<StoredProgram>(await transaction.get(ref));
+        if (stored?.coach !== coach) return false;
+        const copies = await transaction.get(assignments.where("program_id", "==", program));
+        transaction.update(ref, { days: withSupersetColors(stored.days, source) });
+        let updated = 0;
+        for (const doc of copies.docs) {
+          const copy = read<Assignment>(doc)!;
+          const days = withSupersetColors(copy.days, source);
+          if (sameSupersetColors(days, copy.days)) continue;
+          transaction.update(doc.ref, { days });
+          updated += 1;
+        }
+        return updated;
       });
     },
     assign(coach, client, program, assignment) {

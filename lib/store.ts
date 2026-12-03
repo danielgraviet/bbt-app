@@ -34,6 +34,8 @@ export interface Store {
   programs(coach: string): Promise<Program[]>;
   createProgram(coach: string, program: Program): Promise<void>;
   updateProgram(coach: string, program: Program): Promise<boolean>;
+  /** Copies superset colors onto a program and every client copy assigned from it. Returns the number of client copies updated, or false. */
+  applySupersetColors(coach: string, program: string, source: Day[]): Promise<number | false>;
   assign(coach: string, client: string, program: string, assignment: string): Promise<boolean>;
   assignments(client: string): Promise<Assignment[]>;
   assignment(client: string, id: string): Promise<Assignment | undefined>;

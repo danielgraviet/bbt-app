@@ -92,6 +92,27 @@ export function formatPrescription(lift: Prescription): string {
 
 export type Day = { name: string; lifts: Prescription[] };
 
+/**
+ * Copies superset colors from `source` onto `days`. Days are matched by name and lifts by position,
+ * and only where the exercise is the same, so nothing else in `days` changes.
+ */
+export function withSupersetColors(days: Day[], source: Day[]): Day[] {
+  return days.map((day) => {
+    const match = source.find((item) => item.name === day.name);
+    if (!match) return day;
+    return { ...day, lifts: day.lifts.map((lift, i) => {
+      const from = match.lifts[i];
+      if (!from || canonicalExercise(from.exercise) !== canonicalExercise(lift.exercise)) return lift;
+      const { color: _old, ...rest } = lift;
+      return from.color ? { ...rest, color: from.color } : rest;
+    }) };
+  });
+}
+
+export const sameSupersetColors = (a: Day[], b: Day[]) =>
+  a.length === b.length && a.every((day, d) => day.lifts.length === b[d].lifts.length &&
+    day.lifts.every((lift, i) => (lift.color ?? null) === (b[d].lifts[i].color ?? null)));
+
 export type LoggedSet = {
   lift: number;
   set: number;

@@ -4,7 +4,7 @@ import Script from "next/script";
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { googleSignIn, type GoogleConfig } from "../lib/google-browser";
 import { programTemplates } from "../lib/program-templates";
-import { chartReps, estimatedMax, exerciseGroupLabel, formatPrescription, exerciseGroups, exercises, supersetColorName, supersetColors, weightFor, type Day, type LoggedSet, type Prescription, type SupersetColor, type Unit } from "../lib/training";
+import { chartReps, estimatedMax, exerciseGroupLabel, formatPrescription, exerciseGroups, exercises, sameSupersetColors, supersetColorName, supersetColors, weightFor, withSupersetColors, type Day, type LoggedSet, type Prescription, type SupersetColor, type Unit } from "../lib/training";
 
 type Account = { id: string; name: string; email: string; role: "coach" | "client" };
 type Client = Pick<Account, "id" | "name" | "email">;
@@ -429,17 +429,31 @@ function Programs({ programs, refresh }: { programs: Program[]; refresh: () => P
 
 function ProgramTemplates({ programs, refresh }: { programs: Program[]; refresh: () => Promise<void> }) {
   const action = useAction();
+  const [notice, setNotice] = useState("");
   const waiting = programTemplates.filter((template) => !programs.some((program) => program.name === template.name));
-  if (!waiting.length) return null;
+  const outdated = programs.flatMap((program) => {
+    const template = programTemplates.find((item) => item.name === program.name);
+    return template && !sameSupersetColors(withSupersetColors(program.days, template.days), program.days) ? [program] : [];
+  });
+  if (!waiting.length && !outdated.length) return notice ? <p role="status">{notice}</p> : null;
   return <div className="panel stack">
-    <h2>Ready to add</h2>
+    <h2>{waiting.length ? "Ready to add" : "Updates ready"}</h2>
     <ul className="workout-list">{waiting.map((template) => <li key={template.name}>
       <div><strong>{template.name}</strong><small>{template.days.length} workouts</small></div>
       <button className="primary" disabled={action.pending} onClick={() => void action.run(async () => {
         await api("program", { name: template.name, days: template.days });
         await refresh();
       })}>Add to my programs</button>
+    </li>)}
+    {outdated.map((program) => <li key={program.id}>
+      <div><strong>{program.name}</strong><small>Superset colors from the spreadsheet. Also updates copies already assigned to clients; logged sets stay as they are.</small></div>
+      <button className="primary" disabled={action.pending} onClick={() => void action.run(async () => {
+        const result = await api<{ copies: number }>("template-colors", { program: program.id });
+        setNotice(`Superset colors added to ${program.name}${result.copies ? ` and ${result.copies} assigned ${result.copies === 1 ? "copy" : "copies"}` : ""}.`);
+        await refresh();
+      })}>Update superset colors</button>
     </li>)}</ul>
+    {notice && <p role="status">{notice}</p>}
     <ErrorText error={action.error} />
   </div>;
 }

@@ -2,6 +2,7 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { exchangeGoogleCredential, googleWebConfig, verifiedGoogleIdentity } from "../../../../lib/google-auth";
+import { programTemplates } from "../../../../lib/program-templates";
 import { getStore, type Account, type Store } from "../../../../lib/store";
 import { canonicalExercise, knownExercises, supersetColors, units, type LoggedSet } from "../../../../lib/training";
 
@@ -208,6 +209,16 @@ async function post(db: Store, request: NextRequest, action: string) {
         await db.createProgram(account.id, program);
       }
       return NextResponse.json({ id: program.id }, { status: input.id ? 200 : 201 });
+    }
+    case "template-colors": {
+      coachOnly(account);
+      const input = z.object({ program: id }).parse(body);
+      const program = (await db.programs(account.id)).find((item) => item.id === input.program);
+      const template = program && programTemplates.find((item) => item.name === program.name);
+      if (!template) throw new ApiError(404, "Program not found.");
+      const copies = await db.applySupersetColors(account.id, input.program, template.days);
+      if (copies === false) throw new ApiError(404, "Program not found.");
+      return NextResponse.json({ copies });
     }
     case "assign": {
       coachOnly(account);
