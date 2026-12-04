@@ -18,7 +18,7 @@ export const exerciseGroups = [
   ] },
   { area: "Biceps", group: null, exercises: ["Preacher Curl Machine", "Incline DB Curl", "DB Curl Arnold Press Combo", "Biceps (Any)"] },
   { area: "Triceps", group: null, exercises: [
-    "Press Downs / Rope Splits", "Overhead Extensions", "Cable Kickbacks", "Skull Crushers / DB Rollbacks", "Narrow Grip Bench", "Triceps (Any)",
+    "Press Downs / Rope Splits", "Overhead Extensions", "Cable Kickbacks", "Skull Crushers / DB Rollbacks", "Narrow Grip Bench", "Tricep Press Downs", "Triceps (Any)",
   ] },
   { area: "Shoulders", group: null, exercises: [
     "DB Arnold Press", "Smith Machine Seated Overhead Press", "Machine Press", "Standing Barbell Press",

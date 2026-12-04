@@ -2036,7 +2036,7 @@ export const programTemplates: ProgramTemplate[] = [
           "color": "red"
         },
         {
-          "exercise": "Press Downs / Rope Splits",
+          "exercise": "Tricep Press Downs",
           "sets": 3,
           "reps": 8,
           "rpe": 8,
@@ -2231,7 +2231,7 @@ export const programTemplates: ProgramTemplate[] = [
           "color": "red"
         },
         {
-          "exercise": "Press Downs / Rope Splits",
+          "exercise": "Tricep Press Downs",
           "sets": 3,
           "reps": 8,
           "rpe": 8,
@@ -2426,7 +2426,7 @@ export const programTemplates: ProgramTemplate[] = [
           "color": "red"
         },
         {
-          "exercise": "Press Downs / Rope Splits",
+          "exercise": "Tricep Press Downs",
           "sets": 3,
           "reps": 8,
           "rpe": 8,
@@ -2621,7 +2621,7 @@ export const programTemplates: ProgramTemplate[] = [
           "color": "red"
         },
         {
-          "exercise": "Press Downs / Rope Splits",
+          "exercise": "Tricep Press Downs",
           "sets": 3,
           "reps": 8,
           "rpe": 8,
@@ -2816,7 +2816,7 @@ export const programTemplates: ProgramTemplate[] = [
           "color": "red"
         },
         {
-          "exercise": "Press Downs / Rope Splits",
+          "exercise": "Tricep Press Downs",
           "sets": 3,
           "reps": 8,
           "rpe": 8,
@@ -3011,7 +3011,7 @@ export const programTemplates: ProgramTemplate[] = [
           "color": "red"
         },
         {
-          "exercise": "Press Downs / Rope Splits",
+          "exercise": "Tricep Press Downs",
           "sets": 3,
           "reps": 8,
           "rpe": 8,
