@@ -60,6 +60,8 @@ main { padding-block: 1.25rem 3rem; }
 .tabs button { border: 0; border-radius: 0; background: transparent; border-bottom: 2px solid transparent; color: var(--muted); white-space: nowrap; }
 .tabs button[aria-current] { color: var(--ink); border-color: var(--ink); }
 .tabs.secondary { margin-bottom: 0; }
+[hidden] { display: none !important; }
+.autosave-status { color: var(--muted); font-size: .9rem; }
 .stack { display: grid; align-content: start; gap: 1rem; min-width: 0; }
 .stack > button { justify-self: start; }
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: .5rem; padding: 1rem; min-width: 0; }

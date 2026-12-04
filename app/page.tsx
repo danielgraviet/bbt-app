@@ -27,9 +27,9 @@ type State = {
   messages: Message[];
 } | { account: null; google: GoogleConfig | null };
 
-async function api<T>(path: string, body?: object): Promise<T> {
+async function api<T>(path: string, body?: object, keepalive = false): Promise<T> {
   const response = await fetch(`/api/v1/${path}`, body ? {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), keepalive,
   } : { cache: "no-store" });
   const result = await response.json();
   if (!response.ok) throw new Error(result.error || "The request failed.");
@@ -61,6 +61,105 @@ function useAction() {
     },
   };
 }
+
+type SaveStatus = "idle" | "saving" | "saved" | "error";
+const autosaveDelay = 1200;
+
+/**
+ * Saves a form in the background shortly after each edit, and right away when the form closes
+ * or the page is hidden. Every save (automatic or explicit) runs one at a time, in order.
+ * `send` builds the request from the latest entries; it returns null when there is nothing new to save.
+ */
+function useAutosave(send: (keepalive: boolean) => Promise<void> | null) {
+  const sendRef = useRef(send);
+  useEffect(() => { sendRef.current = send; });
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const queue = useRef<Promise<void>>(Promise.resolve());
+  const failures = useRef(0);
+  const [status, setStatus] = useState<SaveStatus>("idle");
+
+  const enqueue = useCallback(function enqueue(work: () => Promise<void> | null): Promise<void> {
+    const next = queue.current.catch(() => undefined).then(async () => {
+      const request = work();
+      if (!request) return;
+      setStatus("saving");
+      try {
+        await request;
+        failures.current = 0;
+        setStatus("saved");
+      } catch (error) {
+        setStatus("error");
+        throw error;
+      }
+    });
+    queue.current = next;
+    return next;
+  }, []);
+
+  const flush = useCallback(function flush(keepalive = false) {
+    if (timer.current === undefined) return;
+    clearTimeout(timer.current);
+    timer.current = undefined;
+    enqueue(() => sendRef.current(keepalive)).catch(() => {
+      // Retry a few times in case the connection dropped for a moment.
+      if (++failures.current <= 3 && timer.current === undefined) {
+        timer.current = setTimeout(() => flush(), 5000 * failures.current);
+      }
+    });
+  }, [enqueue]);
+
+  const schedule = useCallback(() => {
+    failures.current = 0;
+    if (timer.current !== undefined) clearTimeout(timer.current);
+    timer.current = setTimeout(() => flush(), autosaveDelay);
+  }, [flush]);
+
+  /** Runs an explicit save after any automatic save already underway, replacing a pending one. */
+  const exclusive = useCallback((work: () => Promise<void>) => {
+    if (timer.current !== undefined) clearTimeout(timer.current);
+    timer.current = undefined;
+    return enqueue(work);
+  }, [enqueue]);
+
+  useEffect(() => {
+    const hide = () => { if (document.visibilityState === "hidden") flush(true); };
+    const leave = () => flush(true);
+    document.addEventListener("visibilitychange", hide);
+    window.addEventListener("pagehide", leave);
+    return () => {
+      document.removeEventListener("visibilitychange", hide);
+      window.removeEventListener("pagehide", leave);
+      flush(true);
+    };
+  }, [flush]);
+
+  return { status, schedule, exclusive };
+}
+
+function AutosaveStatus({ status }: { status: SaveStatus }) {
+  if (status === "idle") return null;
+  return <span role="status" className={`autosave-status${status === "error" ? " error" : ""}`}>
+    {status === "saving" ? "Saving…" : status === "saved" ? "All entries saved"
+      : "Couldn’t save automatically. Your entries are still here. Tap Save workout to try again."}
+  </span>;
+}
+
+type SetValues = Omit<LoggedSet, "lift" | "set" | "exercise">;
+
+/** The values of a set row if they are complete and in range, otherwise null. */
+function completeSet(set: DraftSet): SetValues | null {
+  if (set.weight.trim() === "" || set.reps.trim() === "") return null;
+  const weight = +set.weight, reps = +set.reps, rpe = set.rpe.trim() === "" ? null : +set.rpe;
+  if (!Number.isFinite(weight) || weight < 0 || weight > 2000) return null;
+  if (!Number.isInteger(reps) || reps < 1 || reps > 100) return null;
+  if (rpe != null && !(rpe >= 1 && rpe <= 10)) return null;
+  return { weight, reps, rpe, unit: set.unit };
+}
+
+const draftFrom = (set: SetValues): DraftSet => ({
+  weight: String(set.weight), reps: String(set.reps), rpe: set.rpe == null ? "" : String(set.rpe), unit: set.unit,
+  saved: { weight: set.weight, reps: set.reps, rpe: set.rpe, unit: set.unit },
+});
 
 function ErrorText({ error }: { error: string }) {
   return error ? <p className="error" role="alert">{error}</p> : null;
@@ -629,40 +728,64 @@ function Calculator() {
   </section>;
 }
 
-type DraftSet = { weight: string; reps: string; rpe: string; unit: Unit };
+type DraftSet = { weight: string; reps: string; rpe: string; unit: Unit; saved?: SetValues; id?: string };
 
-function WorkoutForm({ assignment, dayIndex, workout, refresh }: {
+function WorkoutForm({ assignment, dayIndex, workout, refresh, onLogged }: {
   assignment: Program; dayIndex: number; workout?: Workout; refresh: () => Promise<void>;
+  onLogged: (sets: LoggedSet[]) => void;
 }) {
   const day = assignment.days[dayIndex];
   const action = useAction();
-  const [saved, setSaved] = useState(false);
   const [revision, setRevision] = useState(0);
   const [openHistory, setOpenHistory] = useState<number>();
   const [unit, setUnit] = useState<Unit>(workout?.sets[0]?.unit ?? "lb");
   const [draft, setDraft] = useState<Record<string, DraftSet>>(() => Object.fromEntries(
-    (workout?.sets ?? []).map((set) => [`${set.lift}:${set.set}`, {
-      weight: String(set.weight), reps: String(set.reps), rpe: set.rpe == null ? "" : String(set.rpe),
-      unit: set.unit,
-    }]),
+    (workout?.sets ?? []).map((set) => [`${set.lift}:${set.set}`, draftFrom(set)]),
   ));
+  const draftRef = useRef(draft);
+  useEffect(() => { draftRef.current = draft; }, [draft]);
+  const lastSent = useRef(JSON.stringify((workout?.sets ?? [])
+    .map(({ lift, set, weight, reps, rpe, unit }) => ({ lift, set, weight, reps, rpe, unit }))));
+
+  async function send(sets: Omit<LoggedSet, "exercise">[], keepalive: boolean) {
+    const body = JSON.stringify(sets);
+    await api("workout", { assignment: assignment.id, day: dayIndex, sets }, keepalive);
+    lastSent.current = body;
+    const byKey = new Map(sets.map(({ lift, set, ...values }) => [`${lift}:${set}`, values]));
+    setDraft((previous) => Object.fromEntries(Object.entries(previous)
+      .map(([key, set]) => [key, { ...set, saved: byKey.get(key) }])));
+    onLogged(sets.map((set) => ({ ...set, exercise: day.lifts[set.lift].exercise })));
+  }
+
+  // Background saves add and update sets but never remove one that is already logged:
+  // a logged set whose row is mid-edit (or cleared) keeps its last saved values until Save workout.
+  const autosave = useAutosave((keepalive) => {
+    const sets = Object.entries(draftRef.current).flatMap(([key, set]) => {
+      const values = completeSet(set) ?? set.saved;
+      if (!values) return [];
+      const [lift, position] = key.split(":").map(Number);
+      return [{ lift, set: position, ...values }];
+    }).sort((a, b) => a.lift - b.lift || a.set - b.set);
+    if (!sets.length || JSON.stringify(sets) === lastSent.current) return null;
+    return send(sets, keepalive);
+  });
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    void action.run(async () => {
+    void action.run(() => autosave.exclusive(async () => {
       const sets = Object.entries(draft).filter(([, set]) => set.weight !== "").map(([key, set]) => {
         const [lift, position] = key.split(":").map(Number);
         if (set.reps === "") throw new Error("Enter reps for every set with a weight.");
         return { lift, set: position, weight: +set.weight, reps: +set.reps, rpe: set.rpe === "" ? null : +set.rpe, unit: set.unit };
-      });
+      }).sort((a, b) => a.lift - b.lift || a.set - b.set);
       if (Object.values(draft).some((set) => set.weight === "" && set.rpe !== "")) {
         throw new Error("Enter a weight (or 0) for each set with an RPE before saving.");
       }
       if (!sets.length) throw new Error("Enter a weight for at least one set. Use zero for an unweighted set.");
-      await api("workout", { assignment: assignment.id, day: dayIndex, sets });
-      setSaved(true);
+      await send(sets, false);
       setRevision((value) => value + 1);
       await refresh();
-    });
+    }));
   }
   return <form className="stack workout-form" onSubmit={submit}>
     <div className="section-heading">
@@ -688,8 +811,11 @@ function WorkoutForm({ assignment, dayIndex, workout, refresh }: {
           const weightUnit = set.weight === "" ? unit : set.unit;
           const label = `${lift.exercise}, set ${index + 1}`;
           function edit(field: "weight" | "reps" | "rpe", value: string) {
-            setSaved(false);
-            setDraft((previous) => ({ ...previous, [key]: { ...set, unit: weightUnit, [field]: value } }));
+            setDraft((previous) => {
+              const current = previous[key] ?? set;
+              return { ...previous, [key]: { ...current, unit: current.weight === "" ? unit : current.unit, [field]: value } };
+            });
+            autosave.schedule();
           }
           return <div className="set-row" key={key}>
             <span>{index + 1}</span>
@@ -708,7 +834,7 @@ function WorkoutForm({ assignment, dayIndex, workout, refresh }: {
     </div>)}
     <div className="actions">
       <button className="primary" disabled={action.pending}>Save workout</button>
-      {saved && <span role="status">Workout saved.</span>}
+      <AutosaveStatus status={autosave.status} />
     </div>
     <ErrorText error={action.error} />
   </form>;
@@ -733,36 +859,79 @@ function PersonalWorkout({ assignment, workout, refresh, onClose, onSaved }: {
   const [workoutId] = useState(() => assignment?.id ?? crypto.randomUUID());
   const [name, setName] = useState(assignment?.name ?? "My workout");
   const [unit, setUnit] = useState<Unit>(workout?.sets[0]?.unit ?? "lb");
-  const emptySet = (): DraftSet => ({ weight: "", reps: "", rpe: "", unit });
+  const emptySet = (): DraftSet => ({ weight: "", reps: "", rpe: "", unit, id: crypto.randomUUID() });
   const [lifts, setLifts] = useState<PersonalLift[]>(() => assignment?.days[0].lifts.map((lift, i) => ({
     exercise: lift.exercise,
-    sets: (workout?.sets.filter((set) => set.lift === i) ?? []).map((set) => ({
-      weight: String(set.weight), reps: String(set.reps), rpe: set.rpe == null ? "" : String(set.rpe), unit: set.unit,
-    })),
+    sets: (workout?.sets.filter((set) => set.lift === i) ?? []).map((set) => ({ ...draftFrom(set), id: crypto.randomUUID() })),
   })) ?? [{ exercise: exercises[0], sets: [emptySet()] }]);
   const [history, setHistory] = useState<number>();
   const action = useAction();
+  const latest = useRef({ name, lifts });
+  useEffect(() => { latest.current = { name, lifts }; }, [name, lifts]);
+  const savedName = useRef(assignment?.name ?? "My workout");
+  const lastSent = useRef("");
 
-  function editLift(index: number, next: PersonalLift) {
-    setLifts((current) => current.map((lift, i) => i === index ? next : lift));
+  async function send(body: { id: string; name: string; lifts: { exercise: string; sets: SetValues[] }[] },
+    rows: Map<string, SetValues>, keepalive: boolean) {
+    const json = JSON.stringify(body);
+    await api("personal-workout", body, keepalive);
+    lastSent.current = json;
+    savedName.current = body.name;
+    setLifts((current) => current.map((lift) => ({
+      ...lift, sets: lift.sets.map((set) => ({ ...set, saved: set.id ? rows.get(set.id) : undefined })),
+    })));
+  }
+
+  // Background saves send complete sets only. A saved set whose row is mid-edit keeps its saved values.
+  // Exercises with no complete sets yet stay on screen and are saved once a set is filled in.
+  const autosave = useAutosave((keepalive) => {
+    const rows = new Map<string, SetValues>();
+    const sent = latest.current.lifts.map((lift) => ({
+      exercise: lift.exercise,
+      sets: lift.sets.flatMap((set) => {
+        const values = completeSet(set) ?? set.saved;
+        if (!values) return [];
+        if (set.id) rows.set(set.id, values);
+        return [values];
+      }),
+    })).filter((lift) => lift.sets.length);
+    if (!sent.length) return null;
+    const body = { id: workoutId, name: latest.current.name.trim() || savedName.current, lifts: sent };
+    if (JSON.stringify(body) === lastSent.current) return null;
+    return send(body, rows, keepalive).then(() => refresh()).catch((error) => {
+      if (lastSent.current === JSON.stringify(body)) return; // Saved; only the list refresh failed.
+      throw error;
+    });
+  });
+  const edited = useRef(false);
+  useEffect(() => {
+    if (edited.current) autosave.schedule();
+    edited.current = true;
+  }, [name, lifts, autosave.schedule]);
+
+  function editLift(index: number, update: (lift: PersonalLift) => PersonalLift) {
+    setLifts((current) => current.map((lift, i) => i === index ? update(lift) : lift));
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    void action.run(async () => {
-      await api("personal-workout", {
+    void action.run(() => autosave.exclusive(async () => {
+      const rows = new Map<string, SetValues>();
+      await send({
         id: workoutId, name,
         lifts: lifts.map((lift) => ({
           exercise: lift.exercise,
-          sets: lift.sets.map((set) => ({
-            weight: +set.weight, reps: +set.reps, rpe: set.rpe ? +set.rpe : null, unit: set.unit,
-          })),
+          sets: lift.sets.map((set) => {
+            const values = { weight: +set.weight, reps: +set.reps, rpe: set.rpe ? +set.rpe : null, unit: set.unit };
+            if (set.id) rows.set(set.id, values);
+            return values;
+          }),
         })),
-      });
+      }, rows, false);
       await refresh();
       onSaved();
       onClose();
-    });
+    }));
   }
 
   return <form className="stack workout-form" onSubmit={submit}>
@@ -784,7 +953,7 @@ function PersonalWorkout({ assignment, workout, refresh, onClose, onSaved }: {
     </div>
     {lifts.map((lift, index) => <div className="panel stack" key={index}>
       <div className="section-heading">
-        <label>Exercise<ExerciseSelect value={lift.exercise} onChange={(exercise) => editLift(index, { ...lift, exercise })} /></label>
+        <label>Exercise<ExerciseSelect value={lift.exercise} onChange={(exercise) => editLift(index, (current) => ({ ...current, exercise }))} /></label>
         <div className="actions">
           <button type="button" aria-expanded={history === index} onClick={() => setHistory(history === index ? undefined : index)}>Recent history</button>
           {lifts.length > 1 && <button type="button" onClick={() => {
@@ -799,9 +968,9 @@ function PersonalWorkout({ assignment, workout, refresh, onClose, onSaved }: {
         {lift.sets.map((set, position) => {
           const label = `${lift.exercise}, set ${position + 1}`;
           function edit(field: "weight" | "reps" | "rpe", value: string) {
-            editLift(index, { ...lift, sets: lift.sets.map((item, i) => i === position ? { ...item, [field]: value } : item) });
+            editLift(index, (current) => ({ ...current, sets: current.sets.map((item, i) => i === position ? { ...item, [field]: value } : item) }));
           }
-          return <div className="set-row" key={position}>
+          return <div className="set-row" key={set.id ?? position}>
             <span>{position + 1}</span>
             <div className="weight-input"><input aria-label={`${label}, weight in ${set.unit}`} type="number"
               inputMode="decimal" min="0" max="2000" step="any" placeholder="—" value={set.weight} required
@@ -811,12 +980,12 @@ function PersonalWorkout({ assignment, workout, refresh, onClose, onSaved }: {
             <input aria-label={`${label}, RPE`} type="number" inputMode="decimal" min="1" max="10" step="any"
               placeholder="—" value={set.rpe} onChange={(event) => edit("rpe", event.target.value)} />
             {lift.sets.length > 1 ? <button className="remove-set" type="button" aria-label={`Remove ${label}`}
-              onClick={() => editLift(index, { ...lift, sets: lift.sets.filter((_, i) => i !== position) })}>×</button> : <span />}
+              onClick={() => editLift(index, (current) => ({ ...current, sets: current.sets.filter((_, i) => i !== position) }))}>×</button> : <span />}
           </div>;
         })}
       </div>
       <button type="button" disabled={lift.sets.length >= 12}
-        onClick={() => editLift(index, { ...lift, sets: [...lift.sets, emptySet()] })}>Add set</button>
+        onClick={() => editLift(index, (current) => ({ ...current, sets: [...current.sets, emptySet()] }))}>Add set</button>
     </div>)}
     <ErrorText error={action.error} />
     <div className="actions">
@@ -826,12 +995,14 @@ function PersonalWorkout({ assignment, workout, refresh, onClose, onSaved }: {
           sets: [emptySet()],
         }])}>Add exercise</button>
       <button className="primary" disabled={action.pending}>Save workout</button>
+      <AutosaveStatus status={autosave.status} />
     </div>
   </form>;
 }
 
-function Training({ assignments, workouts, refresh, readOnly = false }: {
+function Training({ assignments, workouts, refresh, onLogged, readOnly = false }: {
   assignments: Assignment[]; workouts: Workout[]; refresh: () => Promise<void>; readOnly?: boolean;
+  onLogged?: (assignment: string, day: number, sets: LoggedSet[]) => void;
 }) {
   const [selection, setSelection] = useState<{ program: string; day: number }>();
   const [personal, setPersonal] = useState(false);
@@ -862,7 +1033,7 @@ function Training({ assignments, workouts, refresh, readOnly = false }: {
           <WorkoutLog workout={workout} />
         </div>
         : <WorkoutForm key={`${assignment.id}:${dayIndex}`} assignment={assignment} dayIndex={dayIndex}
-          workout={workout} refresh={refresh} />}
+          workout={workout} refresh={refresh} onLogged={(sets) => onLogged?.(assignment.id, dayIndex, sets)} />}
     </div>;
   }
 
@@ -939,6 +1110,17 @@ export default function Home() {
 
   const selectedClient = state?.account ? state.clients.find((person) => person.id === client) : undefined;
 
+  // Shows sets saved from an open workout in the workout list right away, without waiting for a refresh.
+  const logged = useCallback((assignment: string, day: number, sets: LoggedSet[]) => {
+    setState((previous) => {
+      if (!previous?.account) return previous;
+      const current = previous.workouts.find((item) => item.assignment_id === assignment && item.day === day);
+      const others = previous.workouts.filter((item) => item !== current);
+      const workout = { assignment_id: assignment, day, sets, completed_at: current?.completed_at ?? new Date().toISOString() };
+      return { ...previous, workouts: [workout, ...others] };
+    });
+  }, []);
+
   function selectClient(id: string) {
     requestVersion.current++;
     currentClient.current = id;
@@ -986,12 +1168,13 @@ export default function Home() {
             onClick={() => setTab(item)}>{item}</button>)}
         </nav>
         {activeTab === "Programs" && <Programs programs={state.programs} refresh={refresh} />}
-        {activeTab === "Training" && <section className="stack">
+        {/* Training stays mounted while another tab is open, so an open workout and its entries are still there on return. */}
+        {!coach && <section className="stack" hidden={activeTab !== "Training"}>
           <div className="section-heading"><h1>Training</h1>
             <button disabled={action.pending} onClick={() => void action.run(refresh)}>Refresh training</button>
           </div>
           <CoachConnection coach={state.coach} coaches={state.coaches} refresh={refresh} />
-          <Training assignments={state.assignments} workouts={state.workouts} refresh={refresh} />
+          <Training assignments={state.assignments} workouts={state.workouts} refresh={refresh} onLogged={logged} />
         </section>}
         {activeTab === "Calculator" && <Calculator />}
         {activeTab === "Exercises" && <Library showHistory={!coach || Boolean(client)} client={client || undefined} />}
