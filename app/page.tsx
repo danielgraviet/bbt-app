@@ -12,7 +12,7 @@ type Coach = Pick<Account, "id" | "name">;
 type Program = { id: string; name: string; days: Day[] };
 type Assignment = Program & { personal?: boolean };
 type Workout = { assignment_id: string; day: number; sets: LoggedSet[]; completed_at: string };
-type Invite = { name: string; email: string; created_at: string };
+type Invite = { name: string; email: string; created_at: string; program?: string };
 type Message = { id: string; sender_id: string; sender: string; created_at: string; body: string };
 type HistoryRow = { completed_at: string; day_name: string; logged_set: LoggedSet };
 type State = {
@@ -188,7 +188,7 @@ function InviteShare({ name, email }: { name: string; email: string }) {
   </div>;
 }
 
-function AddClient({ invites, refresh }: { invites: Invite[]; refresh: () => Promise<void> }) {
+function AddClient({ invites, programs = [], refresh }: { invites: Invite[]; programs?: { id: string; name: string }[]; refresh: () => Promise<void> }) {
   const action = useAction();
   const [added, setAdded] = useState<{ name: string; email: string; result: "linked" | "invited" }>();
   return <section className="panel stack">
@@ -222,7 +222,8 @@ function AddClient({ invites, refresh }: { invites: Invite[]; refresh: () => Pro
       <h3>Waiting to sign in</h3>
       <ul className="invite-list">
         {invites.map((invite) => <li key={invite.email}>
-          <div><strong>{invite.name}</strong> <span className="muted">{invite.email} · added {date(invite.created_at)}</span></div>
+          <div><strong>{invite.name}</strong> <span className="muted">{invite.email} · added {date(invite.created_at)}</span>
+            {invite.program && <small className="muted">Gets {programs.find((program) => program.id === invite.program)?.name ?? "a program"} when they sign in</small>}</div>
           <div className="actions">
             <InviteShare name={invite.name} email={invite.email} />
             <button type="button" disabled={action.pending} onClick={() => void action.run(async () => {
@@ -1025,7 +1026,7 @@ export default function Home() {
               <Training assignments={state.assignments} workouts={state.workouts} refresh={refresh} readOnly />
             </> : <CheckIns account={state.account} messages={state.messages} client={client} refresh={refresh} />}
           </div>}
-          {!selectedClient && <AddClient invites={state.invites ?? []} refresh={refresh} />}
+          {!selectedClient && <AddClient invites={state.invites ?? []} programs={state.programs ?? []} refresh={refresh} />}
         </section>}
       </>}
     </main>

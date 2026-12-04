@@ -11,6 +11,10 @@ const isoNow = () => new Date().toISOString();
 const keyForEmail = (email: string) => createHash("sha256").update(email).digest("hex");
 
 type StoredInvite = Invite & { coach: string };
+const inviteAssignmentId = (program: string, client: string) => {
+  const hex = createHash("sha256").update(`invite:${program}:${client}`).digest("hex");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-5${hex.slice(13, 16)}-a${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+};
 type Session = { account: string; expires: number };
 type StoredAccount = Account & { google_uid?: string; coach_connected_at?: string };
 type StoredMessage = Message & { coach?: string };
@@ -90,6 +94,9 @@ export function firestoreStore(): Store {
         const accountRef = accounts.doc(id);
         const old = read<StoredAccount>(await transaction.get(accountRef));
         if (old?.google_uid && old.google_uid !== identity.uid) return undefined;
+        const invitedProgram = invite?.program
+          ? read<StoredProgram>(await transaction.get(programs.doc(invite.program)))
+          : undefined;
         const account = publicAccount({
           id, email: identity.email, name: identity.name,
           role: "client", coach_id: old?.coach_id ?? null,
@@ -98,6 +105,12 @@ export function firestoreStore(): Store {
         const joinsInvitingCoach = Boolean(invite && account.role === "client" && !account.coach_id);
         if (joinsInvitingCoach) account.coach_id = invite!.coach;
         if (invite) transaction.delete(inviteRef);
+        if (joinsInvitingCoach && invitedProgram?.coach === invite!.coach) {
+          const assignment = inviteAssignmentId(invitedProgram.id, id);
+          transaction.set(assignments.doc(assignment), {
+            ...programData(invitedProgram), id: assignment, program_id: invitedProgram.id, client: id, created_at: isoNow(),
+          });
+        }
         if (old && old.email !== account.email) transaction.delete(emails.doc(keyForEmail(old.email)));
         transaction.set(accountRef, {
           ...account, google_uid: identity.uid, password: FieldValue.delete(),
@@ -188,8 +201,8 @@ export function firestoreStore(): Store {
     async invites(coach) {
       const snapshot = await invites.where("coach", "==", coach).get();
       return snapshot.docs.map((doc) => {
-        const { name, email, created_at } = read<StoredInvite>(doc)!;
-        return { name, email, created_at };
+        const { name, email, created_at, program } = read<StoredInvite>(doc)!;
+        return { name, email, created_at, ...(program ? { program } : {}) };
       }).sort((a, b) => a.name.localeCompare(b.name) || a.email.localeCompare(b.email));
     },
     async cancelInvite(coach, email) {
@@ -197,6 +210,16 @@ export function firestoreStore(): Store {
       await db.runTransaction(async (transaction) => {
         const invite = read<StoredInvite>(await transaction.get(ref));
         if (invite?.coach === coach) transaction.delete(ref);
+      });
+    },
+    setInviteProgram(coach, email, program) {
+      const ref = invites.doc(keyForEmail(email));
+      return db.runTransaction(async (transaction) => {
+        const [inviteDoc, programDoc] = await transaction.getAll(ref, programs.doc(program));
+        const invite = read<StoredInvite>(inviteDoc);
+        if (invite?.coach !== coach || read<StoredProgram>(programDoc)?.coach !== coach) return false;
+        transaction.update(ref, { program });
+        return true;
       });
     },
     async ownsClient(coach, client) {
@@ -251,6 +274,10 @@ export function firestoreStore(): Store {
         });
         return true;
       });
+    },
+    async assignedPrograms(client) {
+      const snapshot = await assignments.where("client", "==", client).select("program_id").get();
+      return snapshot.docs.flatMap((doc) => read<{ program_id?: string }>(doc)?.program_id ?? []);
     },
     async assignments(client) {
       const snapshot = await assignments.where("client", "==", client).get();

@@ -1,7 +1,9 @@
 import type { Day } from "./training";
 
 // Ready-made programs a coach can copy into their Programs list with one tap.
-export type ProgramTemplate = { name: string; days: Day[] };
+// `autoAssign` adds the program for the coach on their next visit and gives it to the client or
+// invite whose name starts with `client` (a Gmail address wins if several match). Invites get it when they first sign in.
+export type ProgramTemplate = { name: string; days: Day[]; autoAssign?: { client: string } };
 
 export const programTemplates: ProgramTemplate[] = [
 {
@@ -881,6 +883,7 @@ export const programTemplates: ProgramTemplate[] = [
 },
 {
   "name": "Brandy \u00b7 5-week strength",
+  "autoAssign": { "client": "Brandy" },
   "days": [
     {
       "name": "Week 1 \u00b7 Day 1",

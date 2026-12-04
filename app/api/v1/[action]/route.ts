@@ -2,6 +2,7 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { exchangeGoogleCredential, googleWebConfig, verifiedGoogleIdentity } from "../../../../lib/google-auth";
+import { autoAssignTemplates } from "../../../../lib/auto-assign";
 import { programTemplates } from "../../../../lib/program-templates";
 import { getStore, type Account, type Store } from "../../../../lib/store";
 import { canonicalExercise, knownExercises, supersetColors, units, type LoggedSet } from "../../../../lib/training";
@@ -132,6 +133,7 @@ async function get(db: Store, request: NextRequest, action: string) {
   }
   if (action !== "state") throw new ApiError(404, "Endpoint not found.");
 
+  if (account.role === "coach") await autoAssignTemplates(db, account.id);
   const coach = account.role === "client" && account.coach_id ? await db.coachProfile(account.coach_id) : undefined;
   const threadCoach = account.role === "coach" ? account.id : coach?.id;
   const [clients, invites, programs, assignments, workouts, messages, coaches] = await Promise.all([
