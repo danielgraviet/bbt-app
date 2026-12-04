@@ -23,6 +23,10 @@ export async function autoAssignTemplates(db: Store, coach: string) {
   const [programs, clients, invites] = await Promise.all([db.programs(coach), db.clients(coach), db.invites(coach)]);
   for (const template of templates) {
     try {
+      const client = matchByName(clients, template.autoAssign!.client);
+      const invite = client ? undefined : matchByName(invites, template.autoAssign!.client);
+      // Only the coach who has this client (or invite) gets the program; other coaches are left alone.
+      if (!client && !invite) continue;
       let program = programs.find((item) => item.name === template.name);
       if (!program) {
         program = { id: uuidFrom(`template:${coach}:${template.name}`), name: template.name, days: template.days };
@@ -32,14 +36,12 @@ export async function autoAssignTemplates(db: Store, coach: string) {
           // Created by a request running at the same time.
         }
       }
-      const client = matchByName(clients, template.autoAssign!.client);
       if (client) {
         if (!(await db.assignedPrograms(client.id)).includes(program.id)) {
           await db.assign(coach, client.id, program.id, uuidFrom(`auto:${program.id}:${client.id}`));
         }
         continue;
       }
-      const invite = matchByName(invites, template.autoAssign!.client);
       if (invite && invite.program !== program.id) await db.setInviteProgram(coach, invite.email, program.id);
     } catch (error) {
       console.error("Template auto-assign failed", error instanceof Error ? error.message : error);

@@ -1,10 +1,20 @@
 import "server-only";
+import { createHash } from "node:crypto";
 
-export function coachEmails() {
-  return [...new Set((process.env.BBT_COACH_EMAILS ?? "")
-    .split(",").map((email) => email.trim().toLowerCase()).filter(Boolean))];
+const emailKey = (email: string) => createHash("sha256").update(email.trim().toLowerCase()).digest("hex");
+
+// Coaches added in code, stored as SHA-256 of the lowercased email so addresses stay out of this public repo.
+// Coaches listed in the BBT_COACH_EMAILS environment variable are added to these.
+const builtInCoachKeys = [
+  "9c11053b784005ff40f3770a19fc5088589752a2dacd3a4e84b7de49de718fda", // Josh Parker, added 2026-12-04
+];
+
+/** Email-index keys (sha256 of the lowercased email) of every allowed coach. */
+export function coachEmailKeys() {
+  const fromEnv = (process.env.BBT_COACH_EMAILS ?? "").split(",").map((email) => email.trim()).filter(Boolean).map(emailKey);
+  return [...new Set([...fromEnv, ...builtInCoachKeys])];
 }
 
 export function isCoachEmail(email: string) {
-  return coachEmails().includes(email.toLowerCase());
+  return coachEmailKeys().includes(emailKey(email));
 }

@@ -2,7 +2,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { applicationDefault, cert, getApps, initializeApp } from "firebase-admin/app";
 import { FieldValue, getFirestore, type DocumentSnapshot } from "firebase-admin/firestore";
-import { coachEmails, isCoachEmail } from "./coach-allowlist";
+import { coachEmailKeys, isCoachEmail } from "./coach-allowlist";
 import { canonicalExercise, sameSupersetColors, storedNamesFor, withSupersetColors, type Day, type LoggedSet } from "./training";
 import type { Account, Assignment as AssignmentData, Invite, Message, Program, Store, Workout } from "./store";
 
@@ -122,9 +122,9 @@ export function firestoreStore(): Store {
       });
     },
     async coaches() {
-      const emailsAllowed = coachEmails();
-      if (!emailsAllowed.length) return [];
-      const snapshots = await db.getAll(...emailsAllowed.map((email) => emails.doc(keyForEmail(email))));
+      const keysAllowed = coachEmailKeys();
+      if (!keysAllowed.length) return [];
+      const snapshots = await db.getAll(...keysAllowed.map((key) => emails.doc(key)));
       const refs = snapshots.flatMap((doc) => {
         const entry = read<{ id: string }>(doc);
         return entry ? [accounts.doc(entry.id)] : [];

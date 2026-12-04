@@ -4,7 +4,7 @@ A mobile-friendly coaching app built with Next.js, Firebase Authentication, and 
 
 ## Accounts and coaching
 
-Everyone uses **Continue with Google**. The server uses the verified Google email to check the case-insensitive `BBT_COACH_EMAILS` allowlist. An email on the list opens the coach dashboard. All other emails open Training. A returning user gets the same account and workout history. Existing BBT records are retained when the verified Google email matches the old account email.
+Everyone uses **Continue with Google**. The server uses the verified Google email to check the case-insensitive `BBT_COACH_EMAILS` allowlist, plus coaches added in `lib/coach-allowlist.ts` (stored as SHA-256 hashes of the lowercased email). An email on either list opens the coach dashboard. All other emails open Training. A returning user gets the same account and workout history. Existing BBT records are retained when the verified Google email matches the old account email.
 
 A user can log workouts immediately. To receive programs and send check-ins, they choose a coach in **Training → Connect with a coach**. Each coach sees the clients who have connected to them. Coaches appear in the picker after their first Google sign-in.
 
