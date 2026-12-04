@@ -879,4 +879,1114 @@ export const programTemplates: ProgramTemplate[] = [
     }
   ]
 },
+{
+  "name": "Brandy \u00b7 5-week strength",
+  "days": [
+    {
+      "name": "Week 1 \u00b7 Day 1",
+      "lifts": [
+        {
+          "exercise": "Squat",
+          "sets": 1,
+          "reps": 5,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Squat",
+          "sets": 1,
+          "reps": 3,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Squat",
+          "sets": 1,
+          "reps": 1,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Squat",
+          "sets": 1,
+          "reps": 3,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Incline Barbell",
+          "sets": 4,
+          "reps": 5,
+          "rpe": 7,
+          "rpeMax": 8,
+          "note": "Narrow grip",
+          "color": "yellow"
+        },
+        {
+          "exercise": "Hack Squat Good Morning",
+          "sets": 4,
+          "reps": 8,
+          "rpe": 6,
+          "rpeMax": 8,
+          "color": "green"
+        },
+        {
+          "exercise": "Lat Pulldown",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "green"
+        },
+        {
+          "exercise": "Row (Any)",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "note": "Her choice of variation",
+          "color": "red"
+        },
+        {
+          "exercise": "Shoulder Press (Any)",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "red"
+        }
+      ]
+    },
+    {
+      "name": "Week 1 \u00b7 Day 2",
+      "lifts": [
+        {
+          "exercise": "Leg Press",
+          "sets": 4,
+          "reps": 8,
+          "rpe": 7,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Bench",
+          "sets": 2,
+          "reps": 5,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Bench",
+          "sets": 2,
+          "reps": 3,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Bench",
+          "sets": 1,
+          "reps": 1,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Deadlift",
+          "sets": 1,
+          "reps": 5,
+          "rpe": 7,
+          "rpeMax": 8
+        },
+        {
+          "exercise": "Deadlift",
+          "sets": 1,
+          "reps": 3,
+          "rpe": 7,
+          "rpeMax": 8
+        },
+        {
+          "exercise": "Deadlift",
+          "sets": 1,
+          "reps": 1,
+          "rpe": 7,
+          "rpeMax": 8
+        },
+        {
+          "exercise": "Deadlift",
+          "sets": 1,
+          "reps": 3,
+          "rpe": 7,
+          "rpeMax": 8
+        },
+        {
+          "exercise": "Single Arm Iso Row",
+          "sets": 3,
+          "reps": 8,
+          "repsMax": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "red"
+        },
+        {
+          "exercise": "DB Curl Arnold Press Combo",
+          "sets": 3,
+          "reps": 8,
+          "repsMax": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "red"
+        },
+        {
+          "exercise": "Press Downs / Rope Splits",
+          "sets": 3,
+          "reps": 8,
+          "repsMax": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "red"
+        }
+      ]
+    },
+    {
+      "name": "Week 1 \u00b7 Day 3",
+      "lifts": [
+        {
+          "exercise": "Squat",
+          "sets": 4,
+          "reps": 5,
+          "rpe": 7,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Narrow Grip Bench",
+          "sets": 4,
+          "reps": 5,
+          "rpe": 7,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Deadlift",
+          "sets": 4,
+          "reps": 5,
+          "rpe": 7,
+          "rpeMax": 8
+        },
+        {
+          "exercise": "Lat Pulldown",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "red"
+        },
+        {
+          "exercise": "Row (Any)",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "note": "Her choice of variation",
+          "color": "red"
+        },
+        {
+          "exercise": "Shoulder Press (Any)",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "red"
+        }
+      ]
+    },
+    {
+      "name": "Week 2 \u00b7 Day 1",
+      "lifts": [
+        {
+          "exercise": "Squat",
+          "sets": 1,
+          "reps": 5,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Squat",
+          "sets": 1,
+          "reps": 3,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Squat",
+          "sets": 1,
+          "reps": 1,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Squat",
+          "sets": 1,
+          "reps": 3,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Incline Barbell",
+          "sets": 4,
+          "reps": 5,
+          "rpe": 7,
+          "rpeMax": 8,
+          "note": "Narrow grip",
+          "color": "yellow"
+        },
+        {
+          "exercise": "Hack Squat Good Morning",
+          "sets": 4,
+          "reps": 8,
+          "rpe": 6,
+          "rpeMax": 8,
+          "color": "green"
+        },
+        {
+          "exercise": "Lat Pulldown",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "green"
+        },
+        {
+          "exercise": "Row (Any)",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "note": "Her choice of variation",
+          "color": "red"
+        },
+        {
+          "exercise": "Shoulder Press (Any)",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "red"
+        }
+      ]
+    },
+    {
+      "name": "Week 2 \u00b7 Day 2",
+      "lifts": [
+        {
+          "exercise": "Leg Press",
+          "sets": 4,
+          "reps": 8,
+          "rpe": 7,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Bench",
+          "sets": 2,
+          "reps": 5,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Bench",
+          "sets": 2,
+          "reps": 3,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Bench",
+          "sets": 1,
+          "reps": 1,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Deadlift",
+          "sets": 1,
+          "reps": 5,
+          "rpe": 7,
+          "rpeMax": 8
+        },
+        {
+          "exercise": "Deadlift",
+          "sets": 1,
+          "reps": 3,
+          "rpe": 7,
+          "rpeMax": 8
+        },
+        {
+          "exercise": "Deadlift",
+          "sets": 1,
+          "reps": 1,
+          "rpe": 7,
+          "rpeMax": 8
+        },
+        {
+          "exercise": "Deadlift",
+          "sets": 1,
+          "reps": 3,
+          "rpe": 7,
+          "rpeMax": 8
+        },
+        {
+          "exercise": "Single Arm Iso Row",
+          "sets": 3,
+          "reps": 8,
+          "repsMax": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "red"
+        },
+        {
+          "exercise": "DB Curl Arnold Press Combo",
+          "sets": 3,
+          "reps": 8,
+          "repsMax": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "red"
+        },
+        {
+          "exercise": "Press Downs / Rope Splits",
+          "sets": 3,
+          "reps": 8,
+          "repsMax": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "red"
+        }
+      ]
+    },
+    {
+      "name": "Week 2 \u00b7 Day 3",
+      "lifts": [
+        {
+          "exercise": "Squat",
+          "sets": 4,
+          "reps": 5,
+          "rpe": 7,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Narrow Grip Bench",
+          "sets": 4,
+          "reps": 5,
+          "rpe": 7,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Deadlift",
+          "sets": 4,
+          "reps": 5,
+          "rpe": 7,
+          "rpeMax": 8
+        },
+        {
+          "exercise": "Lat Pulldown",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "red"
+        },
+        {
+          "exercise": "Row (Any)",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "note": "Her choice of variation",
+          "color": "red"
+        },
+        {
+          "exercise": "Shoulder Press (Any)",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "red"
+        }
+      ]
+    },
+    {
+      "name": "Week 3 \u00b7 Day 1",
+      "lifts": [
+        {
+          "exercise": "Squat",
+          "sets": 1,
+          "reps": 5,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Squat",
+          "sets": 1,
+          "reps": 3,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Squat",
+          "sets": 1,
+          "reps": 1,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Squat",
+          "sets": 1,
+          "reps": 3,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Incline Barbell",
+          "sets": 4,
+          "reps": 5,
+          "rpe": 7,
+          "rpeMax": 8,
+          "note": "Narrow grip",
+          "color": "yellow"
+        },
+        {
+          "exercise": "Hack Squat Good Morning",
+          "sets": 4,
+          "reps": 8,
+          "rpe": 6,
+          "rpeMax": 8,
+          "color": "green"
+        },
+        {
+          "exercise": "Lat Pulldown",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "green"
+        },
+        {
+          "exercise": "Row (Any)",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "note": "Her choice of variation",
+          "color": "red"
+        },
+        {
+          "exercise": "Shoulder Press (Any)",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "red"
+        }
+      ]
+    },
+    {
+      "name": "Week 3 \u00b7 Day 2",
+      "lifts": [
+        {
+          "exercise": "Leg Press",
+          "sets": 4,
+          "reps": 8,
+          "rpe": 7,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Bench",
+          "sets": 2,
+          "reps": 5,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Bench",
+          "sets": 2,
+          "reps": 3,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Bench",
+          "sets": 1,
+          "reps": 1,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Deadlift",
+          "sets": 1,
+          "reps": 5,
+          "rpe": 7,
+          "rpeMax": 8
+        },
+        {
+          "exercise": "Deadlift",
+          "sets": 1,
+          "reps": 3,
+          "rpe": 7,
+          "rpeMax": 8
+        },
+        {
+          "exercise": "Deadlift",
+          "sets": 1,
+          "reps": 1,
+          "rpe": 7,
+          "rpeMax": 8
+        },
+        {
+          "exercise": "Deadlift",
+          "sets": 1,
+          "reps": 3,
+          "rpe": 7,
+          "rpeMax": 8
+        },
+        {
+          "exercise": "Single Arm Iso Row",
+          "sets": 3,
+          "reps": 8,
+          "repsMax": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "red"
+        },
+        {
+          "exercise": "DB Curl Arnold Press Combo",
+          "sets": 3,
+          "reps": 8,
+          "repsMax": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "red"
+        },
+        {
+          "exercise": "Press Downs / Rope Splits",
+          "sets": 3,
+          "reps": 8,
+          "repsMax": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "red"
+        }
+      ]
+    },
+    {
+      "name": "Week 3 \u00b7 Day 3",
+      "lifts": [
+        {
+          "exercise": "Squat",
+          "sets": 4,
+          "reps": 5,
+          "rpe": 7,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Narrow Grip Bench",
+          "sets": 4,
+          "reps": 5,
+          "rpe": 7,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Deadlift",
+          "sets": 4,
+          "reps": 5,
+          "rpe": 7,
+          "rpeMax": 8
+        },
+        {
+          "exercise": "Lat Pulldown",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "red"
+        },
+        {
+          "exercise": "Row (Any)",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "note": "Her choice of variation",
+          "color": "red"
+        },
+        {
+          "exercise": "Shoulder Press (Any)",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "red"
+        }
+      ]
+    },
+    {
+      "name": "Week 4 \u00b7 Day 1",
+      "lifts": [
+        {
+          "exercise": "Squat",
+          "sets": 1,
+          "reps": 5,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Squat",
+          "sets": 1,
+          "reps": 3,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Squat",
+          "sets": 1,
+          "reps": 1,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Squat",
+          "sets": 1,
+          "reps": 3,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Incline Barbell",
+          "sets": 4,
+          "reps": 5,
+          "rpe": 7,
+          "rpeMax": 8,
+          "note": "Narrow grip",
+          "color": "yellow"
+        },
+        {
+          "exercise": "Hack Squat Good Morning",
+          "sets": 4,
+          "reps": 8,
+          "rpe": 6,
+          "rpeMax": 8,
+          "color": "green"
+        },
+        {
+          "exercise": "Lat Pulldown",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "green"
+        },
+        {
+          "exercise": "Row (Any)",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "note": "Her choice of variation",
+          "color": "red"
+        },
+        {
+          "exercise": "Shoulder Press (Any)",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "red"
+        }
+      ]
+    },
+    {
+      "name": "Week 4 \u00b7 Day 2",
+      "lifts": [
+        {
+          "exercise": "Leg Press",
+          "sets": 4,
+          "reps": 8,
+          "rpe": 7,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Bench",
+          "sets": 2,
+          "reps": 5,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Bench",
+          "sets": 2,
+          "reps": 3,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Bench",
+          "sets": 1,
+          "reps": 1,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Deadlift",
+          "sets": 1,
+          "reps": 5,
+          "rpe": 7,
+          "rpeMax": 8
+        },
+        {
+          "exercise": "Deadlift",
+          "sets": 1,
+          "reps": 3,
+          "rpe": 7,
+          "rpeMax": 8
+        },
+        {
+          "exercise": "Deadlift",
+          "sets": 1,
+          "reps": 1,
+          "rpe": 7,
+          "rpeMax": 8
+        },
+        {
+          "exercise": "Deadlift",
+          "sets": 1,
+          "reps": 3,
+          "rpe": 7,
+          "rpeMax": 8
+        },
+        {
+          "exercise": "Single Arm Iso Row",
+          "sets": 3,
+          "reps": 8,
+          "repsMax": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "red"
+        },
+        {
+          "exercise": "DB Curl Arnold Press Combo",
+          "sets": 3,
+          "reps": 8,
+          "repsMax": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "red"
+        },
+        {
+          "exercise": "Press Downs / Rope Splits",
+          "sets": 3,
+          "reps": 8,
+          "repsMax": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "red"
+        }
+      ]
+    },
+    {
+      "name": "Week 4 \u00b7 Day 3",
+      "lifts": [
+        {
+          "exercise": "Squat",
+          "sets": 4,
+          "reps": 5,
+          "rpe": 7,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Narrow Grip Bench",
+          "sets": 4,
+          "reps": 5,
+          "rpe": 7,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Deadlift",
+          "sets": 4,
+          "reps": 5,
+          "rpe": 7,
+          "rpeMax": 8
+        },
+        {
+          "exercise": "Lat Pulldown",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "red"
+        },
+        {
+          "exercise": "Row (Any)",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "note": "Her choice of variation",
+          "color": "red"
+        },
+        {
+          "exercise": "Shoulder Press (Any)",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "red"
+        }
+      ]
+    },
+    {
+      "name": "Week 5 \u00b7 Day 1",
+      "lifts": [
+        {
+          "exercise": "Squat",
+          "sets": 1,
+          "reps": 5,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Squat",
+          "sets": 1,
+          "reps": 3,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Squat",
+          "sets": 1,
+          "reps": 1,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Squat",
+          "sets": 1,
+          "reps": 3,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Incline Barbell",
+          "sets": 4,
+          "reps": 5,
+          "rpe": 7,
+          "rpeMax": 8,
+          "note": "Narrow grip",
+          "color": "yellow"
+        },
+        {
+          "exercise": "Hack Squat Good Morning",
+          "sets": 4,
+          "reps": 8,
+          "rpe": 6,
+          "rpeMax": 8,
+          "color": "green"
+        },
+        {
+          "exercise": "Lat Pulldown",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "green"
+        },
+        {
+          "exercise": "Row (Any)",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "note": "Her choice of variation",
+          "color": "red"
+        },
+        {
+          "exercise": "Shoulder Press (Any)",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "red"
+        }
+      ]
+    },
+    {
+      "name": "Week 5 \u00b7 Day 2",
+      "lifts": [
+        {
+          "exercise": "Leg Press",
+          "sets": 4,
+          "reps": 8,
+          "rpe": 7,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Bench",
+          "sets": 2,
+          "reps": 5,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Bench",
+          "sets": 2,
+          "reps": 3,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Bench",
+          "sets": 1,
+          "reps": 1,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Deadlift",
+          "sets": 1,
+          "reps": 5,
+          "rpe": 7,
+          "rpeMax": 8
+        },
+        {
+          "exercise": "Deadlift",
+          "sets": 1,
+          "reps": 3,
+          "rpe": 7,
+          "rpeMax": 8
+        },
+        {
+          "exercise": "Deadlift",
+          "sets": 1,
+          "reps": 1,
+          "rpe": 7,
+          "rpeMax": 8
+        },
+        {
+          "exercise": "Deadlift",
+          "sets": 1,
+          "reps": 3,
+          "rpe": 7,
+          "rpeMax": 8
+        },
+        {
+          "exercise": "Single Arm Iso Row",
+          "sets": 3,
+          "reps": 8,
+          "repsMax": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "red"
+        },
+        {
+          "exercise": "DB Curl Arnold Press Combo",
+          "sets": 3,
+          "reps": 8,
+          "repsMax": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "red"
+        },
+        {
+          "exercise": "Press Downs / Rope Splits",
+          "sets": 3,
+          "reps": 8,
+          "repsMax": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "red"
+        }
+      ]
+    },
+    {
+      "name": "Week 5 \u00b7 Day 3",
+      "lifts": [
+        {
+          "exercise": "Squat",
+          "sets": 4,
+          "reps": 5,
+          "rpe": 7,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Narrow Grip Bench",
+          "sets": 4,
+          "reps": 5,
+          "rpe": 7,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Deadlift",
+          "sets": 4,
+          "reps": 5,
+          "rpe": 7,
+          "rpeMax": 8
+        },
+        {
+          "exercise": "Lat Pulldown",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "red"
+        },
+        {
+          "exercise": "Row (Any)",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "note": "Her choice of variation",
+          "color": "red"
+        },
+        {
+          "exercise": "Shoulder Press (Any)",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "red"
+        }
+      ]
+    }
+  ]
+},
 ];

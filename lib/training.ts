@@ -2,11 +2,11 @@
 export const exerciseGroups = [
   { area: "Legs", group: "General", exercises: ["Squat", "Deadlift"] },
   { area: "Legs", group: "Glutes", exercises: ["Lunges", "Bulgarian Split Squats", "Glute Bridges", "Reverse Hack Squat"] },
-  { area: "Legs", group: "Hamstrings", exercises: ["RDL", "Hamstring Curl", "B Stance RDL"] },
-  { area: "Legs", group: "Quads", exercises: ["Leg Extensions", "Hack Squat", "Front Squat"] },
+  { area: "Legs", group: "Hamstrings", exercises: ["RDL", "Hamstring Curl", "B Stance RDL", "Hack Squat Good Morning"] },
+  { area: "Legs", group: "Quads", exercises: ["Leg Extensions", "Hack Squat", "Front Squat", "Leg Press"] },
   { area: "Upper Back", group: "Rows", exercises: [
     "Seated Cable Row", "Seated Cable Row (Unilateral)", "Dumbbell Row", "Barbell Row", "Landmine T-Bar Row",
-    "Chest Supported Row", "Chest Supported Row (Unilateral)",
+    "Chest Supported Row", "Chest Supported Row (Unilateral)", "Single Arm Iso Row", "Row (Any)",
   ] },
   { area: "Upper Back", group: "Lats", exercises: [
     "Lat Pulldown", "Machine Lat Pulldown", "Pull-Ups (Assisted)", "Single Arm Cable Pulldown",
@@ -22,7 +22,7 @@ export const exerciseGroups = [
   ] },
   { area: "Shoulders", group: null, exercises: [
     "DB Arnold Press", "Smith Machine Seated Overhead Press", "Machine Press", "Standing Barbell Press",
-    "Landmine Unilateral Press", "Push Press", "DB Lateral Raise", "Cable Lateral Raise",
+    "Landmine Unilateral Press", "Push Press", "Shoulder Press (Any)", "DB Lateral Raise", "Cable Lateral Raise",
   ] },
 ] as const;
 
@@ -43,7 +43,7 @@ const renamedExercises: Record<string, string> = {
 
 // Old names with no match on Jake's list. Not offered for new work, but old programs
 // and history that use them keep working.
-export const retiredExercises = ["Paused Bench Press", "Leg Press", "Split Squat", "Pull-Up", "Hip Thrust"];
+export const retiredExercises = ["Paused Bench Press", "Split Squat", "Pull-Up", "Hip Thrust"];
 
 /** Every name the API accepts: the current library, renamed names and retired names. */
 export const knownExercises = [...exercises, ...Object.keys(renamedExercises), ...retiredExercises] as [string, ...string[]];

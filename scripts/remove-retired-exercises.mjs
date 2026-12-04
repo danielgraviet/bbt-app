@@ -1,4 +1,4 @@
-// One-off cleanup: removes the five retired starter exercises from Firestore.
+// One-off cleanup: removes the retired starter exercises from Firestore.
 // Dry run by default (lists what would change). Pass --apply to write.
 //
 //   FIREBASE_PROJECT_ID=... FIREBASE_SERVICE_ACCOUNT_JSON='{...}' node scripts/remove-retired-exercises.mjs
@@ -12,7 +12,8 @@
 import { applicationDefault, cert, initializeApp } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
 
-export const RETIRED = new Set(["Paused Bench Press", "Leg Press", "Split Squat", "Pull-Up", "Hip Thrust"]);
+// Leg Press was taken off this list on 2026-12-04: it is back in the library for Brandy's program.
+export const RETIRED = new Set(["Paused Bench Press", "Split Squat", "Pull-Up", "Hip Thrust"]);
 
 export function planProgram(program) {
   const days = program.days
