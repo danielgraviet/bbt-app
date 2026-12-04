@@ -24,6 +24,7 @@ export const exerciseGroups = [
     "DB Arnold Press", "Smith Machine Seated Overhead Press", "Machine Press", "Standing Barbell Press",
     "Landmine Unilateral Press", "Push Press", "Shoulder Press (Any)", "DB Lateral Raise", "Cable Lateral Raise",
   ] },
+  { area: "Abs", group: null, exercises: ["Leg Raises"] },
 ] as const;
 
 export const exercises = exerciseGroups.flatMap((group) => group.exercises);
