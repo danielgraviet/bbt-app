@@ -4,7 +4,7 @@ import Script from "next/script";
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { googleSignIn, type GoogleConfig } from "../lib/google-browser";
 import { programTemplates } from "../lib/program-templates";
-import { chartReps, estimatedMax, exerciseGroupLabel, formatPrescription, exerciseGroups, exercises, sameSupersetColors, supersetColorName, supersetColors, weightFor, withSupersetColors, type Day, type LoggedSet, type Prescription, type SupersetColor, type Unit } from "../lib/training";
+import { chartReps, estimatedMax, exerciseGroupLabel, formatPrescription, exerciseGroups, exercises, isAddedSet, maxSetsPerLift, prescribedSetsLogged, sameSupersetColors, supersetColorName, supersetColors, weightFor, withSupersetColors, type Day, type LoggedSet, type Prescription, type SupersetColor, type Unit } from "../lib/training";
 
 type Account = { id: string; name: string; email: string; role: "coach" | "client" };
 type Client = Pick<Account, "id" | "name" | "email">;
@@ -742,6 +742,9 @@ function WorkoutForm({ assignment, dayIndex, workout, refresh, onLogged, onFinis
   const [draft, setDraft] = useState<Record<string, DraftSet>>(() => Object.fromEntries(
     (workout?.sets ?? []).map((set) => [`${set.lift}:${set.set}`, draftFrom(set)]),
   ));
+  // Rows per exercise: the prescribed sets plus any the client added (kept when a saved workout reopens).
+  const [rowCounts, setRowCounts] = useState<number[]>(() => day.lifts.map((lift, liftIndex) => Math.max(lift.sets,
+    ...(workout?.sets ?? []).filter((set) => set.lift === liftIndex).map((set) => set.set + 1))));
   const draftRef = useRef(draft);
   useEffect(() => { draftRef.current = draft; }, [draft]);
   const lastSent = useRef(JSON.stringify((workout?.sets ?? [])
@@ -768,9 +771,33 @@ function WorkoutForm({ assignment, dayIndex, workout, refresh, onLogged, onFinis
       const [lift, position] = key.split(":").map(Number);
       return [{ lift, set: position, ...values }];
     }).sort((a, b) => a.lift - b.lift || a.set - b.set);
-    if (!sets.length || JSON.stringify(sets) === lastSent.current) return null;
+    // An empty list is only sent after the client removes the last logged (added) set.
+    if (JSON.stringify(sets) === lastSent.current || (!sets.length && lastSent.current === "[]")) return null;
     return send(sets, keepalive);
   });
+
+  function addSet(liftIndex: number) {
+    const position = rowCounts[liftIndex];
+    if (position >= maxSetsPerLift) return;
+    setDraft((previous) => {
+      const before = previous[`${liftIndex}:${position - 1}`];
+      return { ...previous, [`${liftIndex}:${position}`]: {
+        weight: "", reps: before?.reps || String(day.lifts[liftIndex].reps), rpe: "", unit,
+      } };
+    });
+    setRowCounts((counts) => counts.map((count, i) => i === liftIndex ? count + 1 : count));
+  }
+
+  // Removes an added set and moves any later added sets up one row. Saved in the background like any other change.
+  function removeSet(liftIndex: number, position: number) {
+    setDraft((previous) => Object.fromEntries(Object.entries(previous).flatMap(([key, set]) => {
+      const [lift, index] = key.split(":").map(Number);
+      if (lift !== liftIndex || index < position) return [[key, set]];
+      return index === position ? [] : [[`${lift}:${index - 1}`, set]];
+    })));
+    setRowCounts((counts) => counts.map((count, i) => i === liftIndex ? count - 1 : count));
+    autosave.schedule();
+  }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -806,13 +833,14 @@ function WorkoutForm({ assignment, dayIndex, workout, refresh, onLogged, onFinis
           onClick={() => setOpenHistory(openHistory === liftIndex ? undefined : liftIndex)}>Recent history</button>
       </div>
       {openHistory === liftIndex && <ExerciseHistory key={`${liftIndex}:${revision}`} exercise={lift.exercise} />}
-      <div className="set-grid">
-        <span>Set</span><span>Weight</span><span>Reps</span><span>RPE</span>
-        {Array.from({ length: lift.sets }, (_, index) => {
+      <div className="set-grid workout-sets">
+        <span>Set</span><span>Weight</span><span>Reps</span><span>RPE</span><span />
+        {Array.from({ length: rowCounts[liftIndex] }, (_, index) => {
           const key = `${liftIndex}:${index}`;
           const set = draft[key] ?? { weight: "", reps: String(lift.reps), rpe: "", unit };
           const weightUnit = set.weight === "" ? unit : set.unit;
-          const label = `${lift.exercise}, set ${index + 1}`;
+          const added = index >= lift.sets;
+          const label = `${lift.exercise}, ${added ? "added " : ""}set ${index + 1}`;
           function edit(field: "weight" | "reps" | "rpe", value: string) {
             setDraft((previous) => {
               const current = previous[key] ?? set;
@@ -820,8 +848,8 @@ function WorkoutForm({ assignment, dayIndex, workout, refresh, onLogged, onFinis
             });
             autosave.schedule();
           }
-          return <div className="set-row" key={key}>
-            <span>{index + 1}</span>
+          return <div className={`set-row${added ? " added-set" : ""}`} key={key}>
+            <span className="set-number">{index + 1}{added && <small className="added-tag">Added</small>}</span>
             <div className="weight-input">
               <input aria-label={`${label}, weight in ${weightUnit}`} type="number" inputMode="decimal"
                 min="0" max="2000" step="any" value={set.weight} placeholder="—" onChange={(event) => edit("weight", event.target.value)} />
@@ -831,9 +859,13 @@ function WorkoutForm({ assignment, dayIndex, workout, refresh, onLogged, onFinis
               onChange={(event) => edit("reps", event.target.value)} required={set.weight !== ""} />
             <input aria-label={`${label}, RPE`} type="number" inputMode="decimal" min="1" max="10" step="any"
               value={set.rpe} placeholder="—" onChange={(event) => edit("rpe", event.target.value)} />
+            {added ? <button className="remove-set" type="button" aria-label={`Remove ${label}`}
+              onClick={() => removeSet(liftIndex, index)}>×</button> : <span />}
           </div>;
         })}
       </div>
+      <button type="button" className="add-set" disabled={rowCounts[liftIndex] >= maxSetsPerLift}
+        onClick={() => addSet(liftIndex)}>+ Add set</button>
     </div>)}
     <div className="actions">
       <button className="primary" disabled={action.pending}>{alreadyFinished ? "Save changes" : "Finish workout"}</button>
@@ -843,12 +875,13 @@ function WorkoutForm({ assignment, dayIndex, workout, refresh, onLogged, onFinis
   </form>;
 }
 
-function WorkoutLog({ workout }: { workout?: Workout }) {
+function WorkoutLog({ workout, day }: { workout?: Workout; day?: Day }) {
   if (!workout) return <p className="muted">No sets logged yet.</p>;
   return <div className="table-wrap"><table>
     <thead><tr><th>Exercise</th><th>Set</th><th>Weight</th><th>Reps</th><th>RPE</th><th>Est. 1RM</th></tr></thead>
     <tbody>{workout.sets.map((set) => <tr key={`${set.lift}:${set.set}`}>
-      <td>{set.exercise}</td><td>{set.set + 1}</td><td>{set.weight} {set.unit}</td>
+      <td>{set.exercise}</td>
+      <td>{set.set + 1}{day && isAddedSet(day, set) && <small className="added-tag">Added</small>}</td><td>{set.weight} {set.unit}</td>
       <td>{set.reps}</td><td>{set.rpe ?? "—"}</td><td>{setEstimate(set)}</td>
     </tr>)}</tbody>
   </table></div>;
@@ -1033,7 +1066,7 @@ function Training({ assignments, workouts, refresh, onLogged, readOnly = false }
           <h3>{day.name}</h3>
           {!assignment.personal && <ul className="prescription-list">{day.lifts.map((lift, i) =>
             <li key={i}>{lift.exercise} · {formatPrescription(lift)} <SupersetTag color={lift.color} /></li>)}</ul>}
-          <WorkoutLog workout={workout} />
+          <WorkoutLog workout={workout} day={assignment.personal ? undefined : day} />
         </div>
         : <WorkoutForm key={`${assignment.id}:${dayIndex}`} assignment={assignment} dayIndex={dayIndex}
           workout={workout} refresh={refresh} onLogged={(sets) => onLogged?.(assignment.id, dayIndex, sets)}
@@ -1052,8 +1085,9 @@ function Training({ assignments, workouts, refresh, onLogged, readOnly = false }
       const rows = program.days.map((day, index) => {
         const log = findLog(program, index);
         const target = day.lifts.reduce((count, lift) => count + lift.sets, 0);
-        const logged = log?.sets.length ?? 0;
-        // Finished means the client tapped Finish workout (or logged every set). Auto-saved partial logs stay in progress.
+        // Added sets don't count toward the target, so an extra set can't stand in for a prescribed one.
+        const logged = log ? prescribedSetsLogged(day, log.sets) : 0;
+        // Finished means the client tapped Finish workout (or logged every prescribed set). Auto-saved partial logs stay in progress.
         const finished = Boolean(log?.finished_at) || (target > 0 && logged >= target);
         return { day, index, log, target, logged, finished };
       });

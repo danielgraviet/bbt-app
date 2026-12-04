@@ -157,3 +157,17 @@ export function weightFor(oneRepMax: number, reps: number, rpe: number, incremen
   const percent = rpePercent(reps, rpe);
   return percent == null ? null : Math.round(oneRepMax * percent / 100 / increment) * increment;
 }
+
+/**
+ * Most set rows a client can log for one exercise in an assigned workout, prescribed plus added.
+ * Rows past the prescription are sets the client added (e.g. an extra single to hit a target RPE).
+ */
+export const maxSetsPerLift = 20;
+
+/** True when a logged set is one the client added beyond the prescribed sets. */
+export const isAddedSet = (day: Day, set: Pick<LoggedSet, "lift" | "set">) =>
+  set.set >= (day.lifts[set.lift]?.sets ?? 0);
+
+/** How many prescribed sets are logged. Added sets don't count, so they never make a day look complete. */
+export const prescribedSetsLogged = (day: Day, sets: Pick<LoggedSet, "lift" | "set">[]) =>
+  sets.filter((set) => !isAddedSet(day, set)).length;

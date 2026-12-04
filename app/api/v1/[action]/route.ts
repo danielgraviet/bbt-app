@@ -5,7 +5,7 @@ import { exchangeGoogleCredential, googleWebConfig, verifiedGoogleIdentity } fro
 import { autoAssignTemplates } from "../../../../lib/auto-assign";
 import { programTemplates } from "../../../../lib/program-templates";
 import { getStore, type Account, type Store } from "../../../../lib/store";
-import { canonicalExercise, knownExercises, supersetColors, units, type LoggedSet } from "../../../../lib/training";
+import { canonicalExercise, knownExercises, maxSetsPerLift, supersetColors, units, type LoggedSet } from "../../../../lib/training";
 
 const token = () => randomBytes(32).toString("hex");
 const digest = (value: string) => createHash("sha256").update(value).digest("hex");
@@ -39,7 +39,7 @@ const setValues = z.object({
 });
 const loggedSet = setValues.extend({
   lift: z.number().int().min(0).max(19),
-  set: z.number().int().min(0).max(11),
+  set: z.number().int().min(0).max(maxSetsPerLift - 1),
 });
 
 type Context = { params: Promise<{ action: string }> };
@@ -255,7 +255,7 @@ async function post(db: Store, request: NextRequest, action: string) {
     case "workout": {
       if (account.role !== "client") throw new ApiError(403, "Only clients can log their workouts.");
       const input = z.object({
-        assignment: id, day: z.number().int().min(0).max(35), sets: z.array(loggedSet).min(1).max(240),
+        assignment: id, day: z.number().int().min(0).max(35), sets: z.array(loggedSet).max(400),
         finish: z.boolean().optional(),
       }).parse(body);
       const assignment = await db.assignment(account.id, input.assignment);
@@ -265,7 +265,8 @@ async function post(db: Store, request: NextRequest, action: string) {
       const sets: LoggedSet[] = input.sets.map((set) => {
         const lift = prescription.lifts[set.lift];
         const key = `${set.lift}:${set.set}`;
-        if (!lift || set.set >= lift.sets || seen.has(key)) throw new ApiError(400, "Invalid or duplicate set.");
+        // Sets past the prescription are ones the client added; any row up to maxSetsPerLift is allowed.
+        if (!lift || seen.has(key)) throw new ApiError(400, "Invalid or duplicate set.");
         seen.add(key);
         return { ...set, exercise: lift.exercise };
       });
