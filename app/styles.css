@@ -123,6 +123,14 @@ tbody tr:last-child td { border-bottom: 0; }
 .workout-list li:last-child { padding-bottom: 0; }
 .workout-list small { display: block; }
 .workout-list button { flex-shrink: 0; }
+.workout-list .workout-text { flex: 1; min-width: 0; }
+.workout-mark { flex-shrink: 0; display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; border: 2px solid var(--line); font-size: .95rem; font-weight: 700; line-height: 1; }
+.workout-list li.done .workout-mark { background: #17803f; border-color: #17803f; color: #fff; }
+.workout-list li.done strong { color: var(--muted, inherit); font-weight: 600; }
+.workout-list li.up-next { background: color-mix(in srgb, #3156A4 10%, transparent); border-radius: 10px; padding: .7rem .75rem; margin-inline: -.75rem; }
+.workout-list li.up-next + li { border-top-color: transparent; }
+.workout-list li.up-next .workout-mark { border-color: #3156A4; }
+.up-next-tag { display: block; width: fit-content; margin-bottom: .15rem; padding: .05rem .5rem; border-radius: 999px; background: #3156A4; color: #fff; font-size: .7rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
 .prescription-list { padding-left: 1.2rem; }
 .set-grid.personal-sets { grid-template-columns: 1.25rem minmax(0, 1.45fr) repeat(2, minmax(0, 1fr)) 2.15rem; }
 .remove-set { width: 100%; padding-inline: 0; font-size: 1.25rem; }

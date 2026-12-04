@@ -12,7 +12,8 @@ export type Profile = Pick<Account, "id" | "name" | "email">;
 export type GoogleIdentity = { uid: string; name: string; email: string };
 export type Program = { id: string; name: string; days: Day[] };
 export type Assignment = Program & { personal?: boolean };
-export type Workout = { assignment_id: string; day: number; sets: LoggedSet[]; completed_at: string };
+/** finished_at is set when the client taps Finish workout; auto-saves leave it unset. */
+export type Workout = { assignment_id: string; day: number; sets: LoggedSet[]; completed_at: string; finished_at?: string };
 export type History = { completed_at: string; day_name: string; logged_set: LoggedSet };
 export type Invite = { name: string; email: string; created_at: string; program?: string };
 export type AddClientResult = "linked" | "invited" | "has-coach" | "is-coach";
@@ -45,7 +46,7 @@ export interface Store {
   assignment(client: string, id: string): Promise<Assignment | undefined>;
   savePersonalWorkout(client: string, workout: Program, sets: LoggedSet[]): Promise<boolean>;
   workouts(client: string): Promise<Workout[]>;
-  log(client: string, assignment: string, day: number, dayName: string, sets: LoggedSet[]): Promise<void>;
+  log(client: string, assignment: string, day: number, dayName: string, sets: LoggedSet[], finish?: boolean): Promise<void>;
   history(client: string, exercise: string): Promise<History[]>;
   messages(client: string, coach: string): Promise<Message[]>;
   send(client: string, coach: string, message: Omit<Message, "created_at">): Promise<void>;

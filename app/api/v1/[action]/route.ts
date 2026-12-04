@@ -256,6 +256,7 @@ async function post(db: Store, request: NextRequest, action: string) {
       if (account.role !== "client") throw new ApiError(403, "Only clients can log their workouts.");
       const input = z.object({
         assignment: id, day: z.number().int().min(0).max(35), sets: z.array(loggedSet).min(1).max(240),
+        finish: z.boolean().optional(),
       }).parse(body);
       const assignment = await db.assignment(account.id, input.assignment);
       if (assignment?.personal) throw new ApiError(400, "Use the personal workout endpoint.");
@@ -269,7 +270,7 @@ async function post(db: Store, request: NextRequest, action: string) {
         return { ...set, exercise: lift.exercise };
       });
       sets.sort((a, b) => a.lift - b.lift || a.set - b.set);
-      await db.log(account.id, input.assignment, input.day, prescription.name, sets);
+      await db.log(account.id, input.assignment, input.day, prescription.name, sets, input.finish === true);
       break;
     }
     case "message": {

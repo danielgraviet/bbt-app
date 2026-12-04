@@ -309,18 +309,21 @@ export function firestoreStore(): Store {
     async workouts(client) {
       const snapshot = await workouts.where("client", "==", client).get();
       return snapshot.docs.map((doc) => {
-        const { assignment_id, day, sets, completed_at } = read<StoredWorkout>(doc)!;
-        return { assignment_id, day, sets: canonicalSets(sets), completed_at };
+        const { assignment_id, day, sets, completed_at, finished_at } = read<StoredWorkout>(doc)!;
+        return { assignment_id, day, sets: canonicalSets(sets), completed_at, ...(finished_at ? { finished_at } : {}) };
       }).sort(recentWorkouts);
     },
-    async log(client, assignment, day, dayName, sets) {
+    async log(client, assignment, day, dayName, sets, finish = false) {
       const ref = workouts.doc(`${assignment}-${day}`);
       await db.runTransaction(async (transaction) => {
         const previous = read<StoredWorkout>(await transaction.get(ref));
+        // Once finished, a workout stays finished: later auto-saves of edits keep the original finish time.
+        const finished_at = previous?.finished_at ?? (finish ? isoNow() : undefined);
         transaction.set(ref, {
           client, assignment_id: assignment, day, day_name: dayName, sets,
           exercises: [...new Set(sets.map((set) => set.exercise))],
           completed_at: previous?.completed_at ?? isoNow(),
+          ...(finished_at ? { finished_at } : {}),
         });
       });
     },

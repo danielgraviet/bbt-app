@@ -11,7 +11,7 @@ type Client = Pick<Account, "id" | "name" | "email">;
 type Coach = Pick<Account, "id" | "name">;
 type Program = { id: string; name: string; days: Day[] };
 type Assignment = Program & { personal?: boolean };
-type Workout = { assignment_id: string; day: number; sets: LoggedSet[]; completed_at: string };
+type Workout = { assignment_id: string; day: number; sets: LoggedSet[]; completed_at: string; finished_at?: string };
 type Invite = { name: string; email: string; created_at: string; program?: string };
 type Message = { id: string; sender_id: string; sender: string; created_at: string; body: string };
 type HistoryRow = { completed_at: string; day_name: string; logged_set: LoggedSet };
@@ -730,9 +730,9 @@ function Calculator() {
 
 type DraftSet = { weight: string; reps: string; rpe: string; unit: Unit; saved?: SetValues; id?: string };
 
-function WorkoutForm({ assignment, dayIndex, workout, refresh, onLogged }: {
+function WorkoutForm({ assignment, dayIndex, workout, refresh, onLogged, onFinished }: {
   assignment: Program; dayIndex: number; workout?: Workout; refresh: () => Promise<void>;
-  onLogged: (sets: LoggedSet[]) => void;
+  onLogged: (sets: LoggedSet[]) => void; onFinished: () => void;
 }) {
   const day = assignment.days[dayIndex];
   const action = useAction();
@@ -747,9 +747,11 @@ function WorkoutForm({ assignment, dayIndex, workout, refresh, onLogged }: {
   const lastSent = useRef(JSON.stringify((workout?.sets ?? [])
     .map(({ lift, set, weight, reps, rpe, unit }) => ({ lift, set, weight, reps, rpe, unit }))));
 
-  async function send(sets: Omit<LoggedSet, "exercise">[], keepalive: boolean) {
+  const alreadyFinished = Boolean(workout?.finished_at);
+
+  async function send(sets: Omit<LoggedSet, "exercise">[], keepalive: boolean, finish = false) {
     const body = JSON.stringify(sets);
-    await api("workout", { assignment: assignment.id, day: dayIndex, sets }, keepalive);
+    await api("workout", { assignment: assignment.id, day: dayIndex, sets, ...(finish ? { finish: true } : {}) }, keepalive);
     lastSent.current = body;
     const byKey = new Map(sets.map(({ lift, set, ...values }) => [`${lift}:${set}`, values]));
     setDraft((previous) => Object.fromEntries(Object.entries(previous)
@@ -782,9 +784,10 @@ function WorkoutForm({ assignment, dayIndex, workout, refresh, onLogged }: {
         throw new Error("Enter a weight (or 0) for each set with an RPE before saving.");
       }
       if (!sets.length) throw new Error("Enter a weight for at least one set. Use zero for an unweighted set.");
-      await send(sets, false);
+      await send(sets, false, true);
       setRevision((value) => value + 1);
       await refresh();
+      onFinished();
     }));
   }
   return <form className="stack workout-form" onSubmit={submit}>
@@ -833,7 +836,7 @@ function WorkoutForm({ assignment, dayIndex, workout, refresh, onLogged }: {
       </div>
     </div>)}
     <div className="actions">
-      <button className="primary" disabled={action.pending}>Save workout</button>
+      <button className="primary" disabled={action.pending}>{alreadyFinished ? "Save changes" : "Finish workout"}</button>
       <AutosaveStatus status={autosave.status} />
     </div>
     <ErrorText error={action.error} />
@@ -1033,7 +1036,8 @@ function Training({ assignments, workouts, refresh, onLogged, readOnly = false }
           <WorkoutLog workout={workout} />
         </div>
         : <WorkoutForm key={`${assignment.id}:${dayIndex}`} assignment={assignment} dayIndex={dayIndex}
-          workout={workout} refresh={refresh} onLogged={(sets) => onLogged?.(assignment.id, dayIndex, sets)} />}
+          workout={workout} refresh={refresh} onLogged={(sets) => onLogged?.(assignment.id, dayIndex, sets)}
+          onFinished={() => { setNotice(workout?.finished_at ? "Changes saved." : `${day.name} complete. Nice work.`); done(); }} />}
     </div>;
   }
 
@@ -1044,23 +1048,41 @@ function Training({ assignments, workouts, refresh, onLogged, readOnly = false }
     {!assigned.length && <div className="panel"><p className="muted">
       {readOnly ? "No training assigned yet. Use Assign training above to get started." : "Your coach’s workouts will appear here. You can log your own in the meantime."}
     </p></div>}
-    {assigned.map((program) => <div className="panel stack" key={program.id}>
-      <h3>{program.name}</h3>
-      <ul className="workout-list">
-        {program.days.map((day, index) => {
-          const log = findLog(program, index);
-          const target = day.lifts.reduce((count, lift) => count + lift.sets, 0);
-          const logged = log?.sets.length ?? 0;
-          const status = logged === target ? "Logged" : logged ? `${logged} of ${target} sets logged` : `${day.lifts.length} exercises · ${target} sets`;
-          return <li key={index}><div><strong>{day.name}</strong><small>{status}</small></div>
-            <button aria-label={`${readOnly ? "Review" : log ? "Resume" : "Start"} ${day.name}`}
-              onClick={() => { setNotice(""); setSelection({ program: program.id, day: index }); }}>
-              {readOnly ? "Review" : log ? logged === target ? "Review / edit" : "Resume" : "Start workout"}
-            </button>
-          </li>;
-        })}
-      </ul>
-    </div>)}
+    {assigned.map((program) => {
+      const rows = program.days.map((day, index) => {
+        const log = findLog(program, index);
+        const target = day.lifts.reduce((count, lift) => count + lift.sets, 0);
+        const logged = log?.sets.length ?? 0;
+        // Finished means the client tapped Finish workout (or logged every set). Auto-saved partial logs stay in progress.
+        const finished = Boolean(log?.finished_at) || (target > 0 && logged >= target);
+        return { day, index, log, target, logged, finished };
+      });
+      const upNext = rows.find((row) => !row.finished)?.index;
+      const finishedCount = rows.filter((row) => row.finished).length;
+      return <div className="panel stack" key={program.id}>
+        <div className="section-heading"><h3>{program.name}</h3>
+          <small className="muted">{finishedCount} of {rows.length} done</small></div>
+        <ul className="workout-list">
+          {rows.map(({ day, index, log, target, logged, finished }) => {
+            const next = index === upNext;
+            const status = finished ? `Completed${log ? ` · ${date(log.finished_at ?? log.completed_at)}` : ""}`
+              : logged ? `In progress · ${logged} of ${target} sets logged` : `${day.lifts.length} exercises · ${target} sets`;
+            const verb = readOnly ? "Review" : finished ? "Review" : log ? "Resume" : "Start";
+            return <li key={index} className={finished ? "done" : next ? "up-next" : undefined}>
+              <span className="workout-mark" aria-hidden="true">{finished ? "✓" : ""}</span>
+              <div className="workout-text">
+                {next && <span className="up-next-tag">Up next</span>}
+                <strong>{day.name}</strong><small>{status}</small>
+              </div>
+              <button className={next && !readOnly ? "primary" : undefined} aria-label={`${verb} ${day.name}${finished ? " (completed)" : ""}`}
+                onClick={() => { setNotice(""); setSelection({ program: program.id, day: index }); }}>
+                {readOnly ? "Review" : finished ? "Review / edit" : log ? "Resume" : "Start workout"}
+              </button>
+            </li>;
+          })}
+        </ul>
+      </div>;
+    })}
     <h2>{readOnly ? "Client-logged workouts" : "Your workout log"}</h2>
     {!selfLogged.length ? <p className="muted">No self-logged workouts yet.</p> : <div className="panel">
       <ul className="workout-list">
@@ -1116,7 +1138,7 @@ export default function Home() {
       if (!previous?.account) return previous;
       const current = previous.workouts.find((item) => item.assignment_id === assignment && item.day === day);
       const others = previous.workouts.filter((item) => item !== current);
-      const workout = { assignment_id: assignment, day, sets, completed_at: current?.completed_at ?? new Date().toISOString() };
+      const workout = { ...current, assignment_id: assignment, day, sets, completed_at: current?.completed_at ?? new Date().toISOString() };
       return { ...previous, workouts: [workout, ...others] };
     });
   }, []);
