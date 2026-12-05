@@ -13,11 +13,13 @@ export type GoogleIdentity = { uid: string; name: string; email: string };
 export type Program = { id: string; name: string; days: Day[] };
 export type Assignment = Program & { personal?: boolean };
 /** finished_at is set when the client taps Finish workout; auto-saves leave it unset. */
-export type Workout = { assignment_id: string; day: number; sets: LoggedSet[]; completed_at: string; finished_at?: string };
+export type Workout = { assignment_id: string; day: number; sets: LoggedSet[]; completed_at: string; finished_at?: string; needs_review?: boolean };
 export type History = { completed_at: string; day_name: string; logged_set: LoggedSet };
 export type Invite = { name: string; email: string; created_at: string; program?: string };
 export type AddClientResult = "linked" | "invited" | "has-coach" | "is-coach";
 export type Message = { id: string; sender_id: string; sender: string; body: string; created_at: string };
+/** Unread counts for badges. Coaches get one entry per client on their roster; clients get their own thread only. */
+export type Unread = { messages: number; workouts: number; clients: Record<string, { messages: number; workouts: number }> };
 
 export interface Store {
   googleAccount(identity: GoogleIdentity, newId: string): Promise<Account | undefined>;
@@ -46,10 +48,21 @@ export interface Store {
   assignment(client: string, id: string): Promise<Assignment | undefined>;
   savePersonalWorkout(client: string, workout: Program, sets: LoggedSet[]): Promise<boolean>;
   workouts(client: string): Promise<Workout[]>;
-  log(client: string, assignment: string, day: number, dayName: string, sets: LoggedSet[], finish?: boolean): Promise<void>;
+  /**
+   * Saves a workout log. The first save where the workout is done (finish tapped or every prescribed set logged)
+   * flags it for the client's coach to review, unless it was already done before.
+   */
+  log(client: string, coach: string | null, assignment: string, day: number, dayName: string, sets: LoggedSet[],
+    finish: boolean, isComplete: (sets: LoggedSet[]) => boolean): Promise<void>;
   history(client: string, exercise: string): Promise<History[]>;
   messages(client: string, coach: string): Promise<Message[]>;
-  send(client: string, coach: string, message: Omit<Message, "created_at">): Promise<void>;
+  /** recipient is the account the message is unread for until they open the thread. */
+  send(client: string, coach: string, recipient: string, message: Omit<Message, "created_at">): Promise<void>;
+  unread(account: Account): Promise<Unread>;
+  /** Clears unread messages for reader in one client's thread. */
+  markMessagesRead(reader: string, client: string): Promise<void>;
+  /** Clears a completed workout from the coach's review count. */
+  markWorkoutReviewed(coach: string, client: string, assignment: string, day: number): Promise<void>;
 }
 
 export async function getStore(): Promise<Store> {

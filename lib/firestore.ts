@@ -4,7 +4,7 @@ import { applicationDefault, cert, getApps, initializeApp } from "firebase-admin
 import { FieldValue, getFirestore, type DocumentSnapshot } from "firebase-admin/firestore";
 import { coachEmailKeys, isCoachEmail } from "./coach-allowlist";
 import { canonicalExercise, sameSupersetColors, storedNamesFor, withSupersetColors, type Day, type LoggedSet } from "./training";
-import type { Account, Assignment as AssignmentData, Invite, Message, Program, Store, Workout } from "./store";
+import type { Account, Assignment as AssignmentData, Invite, Message, Program, Store, Unread, Workout } from "./store";
 
 const DAY = 86_400_000;
 const isoNow = () => new Date().toISOString();
@@ -17,10 +17,15 @@ const inviteAssignmentId = (program: string, client: string) => {
 };
 type Session = { account: string; expires: number };
 type StoredAccount = Account & { google_uid?: string; coach_connected_at?: string };
-type StoredMessage = Message & { coach?: string };
+/** unread_by holds the recipient's account id until they open the thread; messages sent before badges have none. */
+type StoredMessage = Message & { coach?: string; client?: string; unread_by?: string };
 type StoredProgram = Program & { coach: string };
 type Assignment = AssignmentData & { client: string; created_at: string; program_id?: string };
-type StoredWorkout = Workout & { client: string; day_name: string; exercises: string[] };
+/**
+ * done_at is when the workout first counted as done; review_coach holds the coach id while it waits for that coach to open it.
+ * Workouts done before badges shipped have neither, so they never show up as new.
+ */
+type StoredWorkout = Workout & { client: string; day_name: string; exercises: string[]; done_at?: string; review_coach?: string };
 
 function read<T>(document: DocumentSnapshot) {
   return document.data() as T | undefined;
@@ -309,21 +314,31 @@ export function firestoreStore(): Store {
     async workouts(client) {
       const snapshot = await workouts.where("client", "==", client).get();
       return snapshot.docs.map((doc) => {
-        const { assignment_id, day, sets, completed_at, finished_at } = read<StoredWorkout>(doc)!;
-        return { assignment_id, day, sets: canonicalSets(sets), completed_at, ...(finished_at ? { finished_at } : {}) };
+        const { assignment_id, day, sets, completed_at, finished_at, review_coach } = read<StoredWorkout>(doc)!;
+        return {
+          assignment_id, day, sets: canonicalSets(sets), completed_at,
+          ...(finished_at ? { finished_at } : {}), ...(review_coach ? { needs_review: true } : {}),
+        };
       }).sort(recentWorkouts);
     },
-    async log(client, assignment, day, dayName, sets, finish = false) {
+    async log(client, coach, assignment, day, dayName, sets, finish, isComplete) {
       const ref = workouts.doc(`${assignment}-${day}`);
       await db.runTransaction(async (transaction) => {
         const previous = read<StoredWorkout>(await transaction.get(ref));
         // Once finished, a workout stays finished: later auto-saves of edits keep the original finish time.
         const finished_at = previous?.finished_at ?? (finish ? isoNow() : undefined);
+        // A workout that was already done before (including before badges existed) is never flagged again.
+        const wasDone = Boolean(previous && (previous.done_at || previous.finished_at || isComplete(previous.sets)));
+        const newlyDone = !wasDone && (finish || isComplete(sets));
+        const done_at = previous?.done_at ?? (newlyDone ? isoNow() : undefined);
+        const review_coach = previous?.review_coach ?? (newlyDone && coach ? coach : undefined);
         transaction.set(ref, {
           client, assignment_id: assignment, day, day_name: dayName, sets,
           exercises: [...new Set(sets.map((set) => set.exercise))],
           completed_at: previous?.completed_at ?? isoNow(),
           ...(finished_at ? { finished_at } : {}),
+          ...(done_at ? { done_at } : {}),
+          ...(review_coach ? { review_coach } : {}),
         });
       });
     },
@@ -346,8 +361,56 @@ export function firestoreStore(): Store {
         return sameThread ? [{ id, sender_id, sender, body, created_at }] : [];
       }).sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id));
     },
-    async send(client, coach, message) {
-      await messages.doc(message.id).create({ ...message, client, coach, created_at: isoNow() });
+    async send(client, coach, recipient, message) {
+      await messages.doc(message.id).create({ ...message, client, coach, unread_by: recipient, created_at: isoNow() });
+    },
+    async unread(account) {
+      const result: Unread = { messages: 0, workouts: 0, clients: {} };
+      const unreadMessages = messages.where("unread_by", "==", account.id).select("client", "coach").get();
+      if (account.role === "client") {
+        // Only messages from the coach the client is connected to now.
+        result.messages = (await unreadMessages).docs
+          .filter((doc) => read<StoredMessage>(doc)!.coach === account.coach_id).length;
+        return result;
+      }
+      const [roster, messageDocs, workoutDocs] = await Promise.all([
+        accounts.where("coach_id", "==", account.id).select("email").get(),
+        unreadMessages,
+        workouts.where("review_coach", "==", account.id).select("client").get(),
+      ]);
+      const clients = new Set(roster.docs.filter((doc) => !isCoachEmail(read<StoredAccount>(doc)!.email)).map((doc) => doc.id));
+      const entry = (client: string) => result.clients[client] ??= { messages: 0, workouts: 0 };
+      for (const doc of messageDocs.docs) {
+        const { client, coach } = read<StoredMessage>(doc)!;
+        if (!client || coach !== account.id || !clients.has(client)) continue;
+        entry(client).messages += 1;
+        result.messages += 1;
+      }
+      for (const doc of workoutDocs.docs) {
+        const { client } = read<StoredWorkout>(doc)!;
+        if (!clients.has(client)) continue;
+        entry(client).workouts += 1;
+        result.workouts += 1;
+      }
+      return result;
+    },
+    async markMessagesRead(reader, client) {
+      const snapshot = await messages.where("unread_by", "==", reader).select("client").get();
+      const docs = snapshot.docs.filter((doc) => read<StoredMessage>(doc)!.client === client);
+      for (let start = 0; start < docs.length; start += 400) {
+        const batch = db.batch();
+        for (const doc of docs.slice(start, start + 400)) batch.update(doc.ref, { unread_by: FieldValue.delete() });
+        await batch.commit();
+      }
+    },
+    async markWorkoutReviewed(coach, client, assignment, day) {
+      const ref = workouts.doc(`${assignment}-${day}`);
+      await db.runTransaction(async (transaction) => {
+        const workout = read<StoredWorkout>(await transaction.get(ref));
+        if (workout?.client === client && workout.review_coach === coach) {
+          transaction.update(ref, { review_coach: FieldValue.delete() });
+        }
+      });
     },
   };
 }

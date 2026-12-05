@@ -11,7 +11,10 @@ type Client = Pick<Account, "id" | "name" | "email">;
 type Coach = Pick<Account, "id" | "name">;
 type Program = { id: string; name: string; days: Day[] };
 type Assignment = Program & { personal?: boolean };
-type Workout = { assignment_id: string; day: number; sets: LoggedSet[]; completed_at: string; finished_at?: string };
+type Workout = { assignment_id: string; day: number; sets: LoggedSet[]; completed_at: string; finished_at?: string; needs_review?: boolean };
+type Counts = { messages: number; workouts: number };
+type Unread = Counts & { clients: Record<string, Counts> };
+const noUnread: Unread = { messages: 0, workouts: 0, clients: {} };
 type Invite = { name: string; email: string; created_at: string; program?: string };
 type Message = { id: string; sender_id: string; sender: string; created_at: string; body: string };
 type HistoryRow = { completed_at: string; day_name: string; logged_set: LoggedSet };
@@ -25,6 +28,7 @@ type State = {
   assignments: Assignment[];
   workouts: Workout[];
   messages: Message[];
+  unread: Unread;
 } | { account: null; google: GoogleConfig | null };
 
 async function api<T>(path: string, body?: object, keepalive = false): Promise<T> {
@@ -45,6 +49,12 @@ const setEstimate = (set: LoggedSet) => {
   const value = set.weight > 0 ? estimate(set.weight, set.reps, set.rpe) : null;
   return value == null ? "—" : `${value} ${set.unit}`;
 };
+
+/** Red count bubble shown on a tab. Renders nothing at zero. */
+function Badge({ count, label }: { count: number; label: string }) {
+  if (count <= 0) return null;
+  return <span className="badge" aria-label={`${count} ${label}`}>{count > 99 ? "99+" : count}</span>;
+}
 
 function useAction() {
   const [pending, setPending] = useState(false);
@@ -599,8 +609,8 @@ function Assign({ client, programs, refresh }: { client: string; programs: Progr
   </section>;
 }
 
-function CheckIns({ account, messages, client, refresh }: {
-  account: Account; messages: Message[]; client?: string; refresh: () => Promise<void>;
+function CheckIns({ account, messages, client, unread = 0, refresh }: {
+  account: Account; messages: Message[]; client?: string; unread?: number; refresh: () => Promise<void>;
 }) {
   const action = useAction();
   const [body, setBody] = useState("");
@@ -612,6 +622,15 @@ function CheckIns({ account, messages, client, refresh }: {
     });
     return () => { active = false; };
   }, [refresh]);
+  // Opening the thread reads it: clear the unread count, then reload so any new messages show up here.
+  useEffect(() => {
+    if (unread <= 0) return;
+    let active = true;
+    api("read-messages", client ? { client } : {}).then(() => refresh()).catch((error: Error) => {
+      if (active) setLoadError(error.message);
+    });
+    return () => { active = false; };
+  }, [unread, client, refresh]);
 
   return <section className="stack">
     <div className="section-heading"><h2>Check-ins</h2>
@@ -1055,9 +1074,11 @@ function PersonalWorkout({ assignment, workout, refresh, onClose, onSaved }: {
   </form>;
 }
 
-function Training({ assignments, workouts, refresh, onLogged, readOnly = false }: {
+function Training({ assignments, workouts, refresh, onLogged, readOnly = false, client }: {
   assignments: Assignment[]; workouts: Workout[]; refresh: () => Promise<void>; readOnly?: boolean;
   onLogged?: (assignment: string, day: number, sets: LoggedSet[]) => void;
+  /** Set for a coach's read-only view: opening a completed workout marks it reviewed. */
+  client?: string;
 }) {
   const [selection, setSelection] = useState<{ program: string; day: number }>();
   const [personal, setPersonal] = useState(false);
@@ -1070,6 +1091,14 @@ function Training({ assignments, workouts, refresh, onLogged, readOnly = false }
   const done = () => { setPersonal(false); setSelection(undefined); };
   const findLog = (assignment: Assignment, day: number) =>
     workouts.find((item) => item.assignment_id === assignment.id && item.day === day);
+  const open = (program: string, day: number) => {
+    setNotice("");
+    setSelection({ program, day });
+    const log = workouts.find((item) => item.assignment_id === program && item.day === day);
+    if (readOnly && client && log?.needs_review) {
+      api("reviewed", { client, assignment: program, day }).then(() => refresh()).catch(() => undefined);
+    }
+  };
 
   if (personal || (assignment?.personal && !readOnly)) {
     return <PersonalWorkout key={assignment?.id ?? "new"} assignment={assignment} workout={workout} refresh={refresh} onClose={done}
@@ -1125,10 +1154,11 @@ function Training({ assignments, workouts, refresh, onLogged, readOnly = false }
               <span className="workout-mark" aria-hidden="true">{finished ? "✓" : ""}</span>
               <div className="workout-text">
                 {next && <span className="up-next-tag">Up next</span>}
+                {readOnly && log?.needs_review && <span className="new-tag">New</span>}
                 <strong>{day.name}</strong><small>{status}</small>
               </div>
               <button className={next && !readOnly ? "primary" : undefined} aria-label={`${verb} ${day.name}${finished ? " (completed)" : ""}`}
-                onClick={() => { setNotice(""); setSelection({ program: program.id, day: index }); }}>
+                onClick={() => open(program.id, index)}>
                 {readOnly ? "Review" : finished ? "Review / edit" : log ? "Resume" : "Start workout"}
               </button>
             </li>;
@@ -1144,7 +1174,7 @@ function Training({ assignments, workouts, refresh, onLogged, readOnly = false }
           return <li key={program.id}><div><strong>{program.name}</strong><small>
             {log ? `${date(log.completed_at)} · ${log.sets.length} sets` : "No sets logged"}
           </small></div><button aria-label={`${readOnly ? "Review" : "Edit"} ${program.name}`}
-            onClick={() => { setNotice(""); setSelection({ program: program.id, day: 0 }); }}>
+            onClick={() => open(program.id, 0)}>
             {readOnly ? "Review" : "Edit workout"}
           </button></li>;
         })}
@@ -1159,6 +1189,7 @@ export default function Home() {
   const [client, setClient] = useState("");
   const [clientPane, setClientPane] = useState("Training");
   const [loadingError, setLoadingError] = useState("");
+  const [unread, setUnread] = useState<Unread>(noUnread);
   const action = useAction();
   const currentClient = useRef("");
   const requestVersion = useRef(0);
@@ -1168,6 +1199,7 @@ export default function Home() {
     const next = await api<State>(client ? `state?client=${encodeURIComponent(client)}` : "state");
     if (version === requestVersion.current) {
       setState(next);
+      setUnread(next.account ? next.unread ?? noUnread : noUnread);
       setLoadingError("");
     }
   }, [client]);
@@ -1180,6 +1212,23 @@ export default function Home() {
 
   const account = state?.account;
   const coach = account?.role === "coach";
+  const signedIn = Boolean(account);
+
+  // Checks badge counts every minute while the page is visible, and right away when the person comes back to it.
+  useEffect(() => {
+    if (!signedIn) return;
+    let active = true;
+    const check = () => {
+      if (document.visibilityState !== "visible") return;
+      api<Unread>("unread").then((next) => { if (active) setUnread(next); }).catch(() => undefined);
+    };
+    const timer = setInterval(check, 60_000);
+    document.addEventListener("visibilitychange", check);
+    return () => { active = false; clearInterval(timer); document.removeEventListener("visibilitychange", check); };
+  }, [signedIn]);
+  const tabBadge = (item: string) => item === "Check-ins" ? unread.messages
+    : item === "Clients" ? unread.messages + unread.workouts : 0;
+  const clientCounts = unread.clients[client] ?? { messages: 0, workouts: 0 };
   const tabs = coach ? ["Clients", "Programs", "Exercises", "Calculator"] : ["Training", "Check-ins", "Exercises", "Calculator"];
   const activeTab = tabs.includes(tab) ? tab : tabs[0];
 
@@ -1210,6 +1259,7 @@ export default function Home() {
     requestVersion.current++;
     currentClient.current = "";
     setState(undefined);
+    setUnread(noUnread);
     setClient("");
     setClientPane("Training");
     setTab("");
@@ -1240,7 +1290,7 @@ export default function Home() {
       {state?.account && <>
         <nav aria-label="Main" className="tabs">
           {tabs.map((item) => <button type="button" key={item} aria-current={activeTab === item ? "page" : undefined}
-            onClick={() => setTab(item)}>{item}</button>)}
+            onClick={() => setTab(item)}>{item}<Badge count={tabBadge(item)} label={item === "Clients" ? "new" : "unread"} /></button>)}
         </nav>
         {activeTab === "Programs" && <Programs programs={state.programs} refresh={refresh} />}
         {/* Training stays mounted while another tab is open, so an open workout and its entries are still there on return. */}
@@ -1254,7 +1304,7 @@ export default function Home() {
         {activeTab === "Calculator" && <Calculator />}
         {activeTab === "Exercises" && <Library showHistory={!coach || Boolean(client)} client={client || undefined} />}
         {activeTab === "Check-ins" && (state.coach
-          ? <CheckIns account={state.account} messages={state.messages} refresh={refresh} />
+          ? <CheckIns account={state.account} messages={state.messages} unread={unread.messages} refresh={refresh} />
           : <section className="stack"><h1>Check-ins</h1>
             <CoachConnection coach={state.coach} coaches={state.coaches} refresh={refresh} />
           </section>)}
@@ -1266,23 +1316,42 @@ export default function Home() {
             <label className="client-picker">Client
               <select value={client} onChange={(event) => selectClient(event.target.value)}>
                 <option value="">Select a client</option>
-                {state.clients.map((person) => <option key={person.id} value={person.id}>
-                  {person.name} ({person.email})
-                </option>)}
+                {state.clients.map((person) => {
+                  const counts = unread.clients[person.id];
+                  const fresh = counts ? counts.messages + counts.workouts : 0;
+                  return <option key={person.id} value={person.id}>
+                    {fresh ? "● " : ""}{person.name} ({person.email}){fresh ? ` · ${fresh} new` : ""}
+                  </option>;
+                })}
               </select>
             </label>
-          </div> : <p className="panel muted">No clients yet. Add one below. Clients who sign up on their own can also choose you under Connect with a coach.</p>}
+          </div> : null}
+          {!selectedClient && unread.messages + unread.workouts > 0 && <ul className="panel new-list">
+            {state.clients.filter((person) => unread.clients[person.id]).map((person) => {
+              const counts = unread.clients[person.id];
+              const parts = [counts.messages && `${counts.messages} message${counts.messages === 1 ? "" : "s"}`,
+                counts.workouts && `${counts.workouts} workout${counts.workouts === 1 ? "" : "s"} to review`].filter(Boolean);
+              return <li key={person.id}><span><strong>{person.name}</strong> <small>{parts.join(" · ")}</small></span>
+                <button type="button" onClick={() => {
+                  selectClient(person.id);
+                  setClientPane(counts.workouts || !counts.messages ? "Training" : "Check-ins");
+                }}>Open</button></li>;
+            })}
+          </ul>}
+          {state.clients.length === 0 && <p className="panel muted">No clients yet. Add one below. Clients who sign up on their own can also choose you under Connect with a coach.</p>}
           {selectedClient && <div className="stack client-detail" key={client}>
             <h2>{selectedClient.name}</h2>
             <nav className="tabs secondary" aria-label="Client">
               {["Training", "Check-ins"].map((item) => <button type="button" key={item}
-                aria-current={clientPane === item ? "page" : undefined} onClick={() => setClientPane(item)}>{item}</button>)}
+                aria-current={clientPane === item ? "page" : undefined} onClick={() => setClientPane(item)}>{item}
+                <Badge count={item === "Training" ? clientCounts.workouts : clientCounts.messages}
+                  label={item === "Training" ? "to review" : "unread"} /></button>)}
             </nav>
             {clientPane === "Training" ? <>
               <Assign client={client} programs={state.programs} refresh={refresh} />
               <button disabled={action.pending} onClick={() => void action.run(refresh)}>Refresh training</button>
-              <Training assignments={state.assignments} workouts={state.workouts} refresh={refresh} readOnly />
-            </> : <CheckIns account={state.account} messages={state.messages} client={client} refresh={refresh} />}
+              <Training assignments={state.assignments} workouts={state.workouts} refresh={refresh} readOnly client={client} />
+            </> : <CheckIns account={state.account} messages={state.messages} client={client} unread={clientCounts.messages} refresh={refresh} />}
           </div>}
           {!selectedClient && <AddClient invites={state.invites ?? []} programs={state.programs ?? []} refresh={refresh} />}
         </section>}

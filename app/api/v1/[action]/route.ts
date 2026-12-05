@@ -5,7 +5,7 @@ import { exchangeGoogleCredential, googleWebConfig, verifiedGoogleIdentity } fro
 import { autoAssignTemplates } from "../../../../lib/auto-assign";
 import { programTemplates } from "../../../../lib/program-templates";
 import { getStore, type Account, type Store } from "../../../../lib/store";
-import { canonicalExercise, knownExercises, maxSetsPerLift, supersetColors, units, type LoggedSet } from "../../../../lib/training";
+import { canonicalExercise, knownExercises, maxSetsPerLift, prescribedSetsLogged, supersetColors, units, type LoggedSet } from "../../../../lib/training";
 
 const token = () => randomBytes(32).toString("hex");
 const digest = (value: string) => createHash("sha256").update(value).digest("hex");
@@ -131,12 +131,13 @@ async function get(db: Store, request: NextRequest, action: string) {
     const lift = exercise.parse(request.nextUrl.searchParams.get("exercise"));
     return NextResponse.json(await db.history(scope, lift));
   }
+  if (action === "unread") return NextResponse.json(await db.unread(account));
   if (action !== "state") throw new ApiError(404, "Endpoint not found.");
 
   if (account.role === "coach") await autoAssignTemplates(db, account.id);
   const coach = account.role === "client" && account.coach_id ? await db.coachProfile(account.coach_id) : undefined;
   const threadCoach = account.role === "coach" ? account.id : coach?.id;
-  const [clients, invites, programs, assignments, workouts, messages, coaches] = await Promise.all([
+  const [clients, invites, programs, assignments, workouts, messages, coaches, unread] = await Promise.all([
     account.role === "coach" ? db.clients(account.id) : [],
     account.role === "coach" ? db.invites(account.id) : [],
     account.role === "coach" ? db.programs(account.id) : [],
@@ -144,8 +145,9 @@ async function get(db: Store, request: NextRequest, action: string) {
     scope ? db.workouts(scope) : [],
     scope && threadCoach ? db.messages(scope, threadCoach) : [],
     account.role === "client" && !coach ? db.coaches() : [],
+    db.unread(account),
   ]);
-  return NextResponse.json({ account, clients, invites, programs, assignments, workouts, messages, coach: coach ? { id: coach.id, name: coach.name } : null,
+  return NextResponse.json({ account, clients, invites, programs, assignments, workouts, messages, unread, coach: coach ? { id: coach.id, name: coach.name } : null,
     coaches: coaches.map(({ id, name }) => ({ id, name })) });
 }
 
@@ -271,7 +273,9 @@ async function post(db: Store, request: NextRequest, action: string) {
         return { ...set, exercise: lift.exercise };
       });
       sets.sort((a, b) => a.lift - b.lift || a.set - b.set);
-      await db.log(account.id, input.assignment, input.day, prescription.name, sets, input.finish === true);
+      const target = prescription.lifts.reduce((count, lift) => count + lift.sets, 0);
+      const isComplete = (logged: LoggedSet[]) => target > 0 && prescribedSetsLogged(prescription, logged) >= target;
+      await db.log(account.id, account.coach_id, input.assignment, input.day, prescription.name, sets, input.finish === true, isComplete);
       break;
     }
     case "message": {
@@ -281,7 +285,22 @@ async function post(db: Store, request: NextRequest, action: string) {
       const input = z.object({ client: id.optional(), body: z.string().trim().min(1).max(3000) }).parse(body);
       const scope = await clientScope(db, account, input.client ?? null);
       if (!scope) throw new ApiError(400, "Select a client first.");
-      await db.send(scope, coach, { id: randomUUID(), sender_id: account.id, sender: account.name, body: input.body });
+      const recipient = account.role === "coach" ? scope : coach;
+      await db.send(scope, coach, recipient, { id: randomUUID(), sender_id: account.id, sender: account.name, body: input.body });
+      break;
+    }
+    case "read-messages": {
+      const input = z.object({ client: id.optional() }).parse(body);
+      const scope = await clientScope(db, account, input.client ?? null);
+      if (!scope) throw new ApiError(400, "Select a client first.");
+      await db.markMessagesRead(account.id, scope);
+      break;
+    }
+    case "reviewed": {
+      coachOnly(account);
+      const input = z.object({ client: id, assignment: id, day: z.number().int().min(0).max(35) }).parse(body);
+      await clientScope(db, account, input.client);
+      await db.markWorkoutReviewed(account.id, input.client, input.assignment, input.day);
       break;
     }
     default:
