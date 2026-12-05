@@ -1,9 +1,9 @@
 // Jake's exercise library from the Barbell Therapy spec, grouped by muscle.
 export const exerciseGroups = [
-  { area: "Legs", group: "General", exercises: ["Squat", "Deadlift"] },
-  { area: "Legs", group: "Glutes", exercises: ["Lunges", "Bulgarian Split Squats", "Glute Bridges", "Reverse Hack Squat"] },
-  { area: "Legs", group: "Hamstrings", exercises: ["RDL", "Hamstring Curl", "B Stance RDL", "Hack Squat Good Morning"] },
-  { area: "Legs", group: "Quads", exercises: ["Leg Extensions", "Hack Squat", "Front Squat", "Leg Press"] },
+  { area: "Legs", group: "General", exercises: ["High Bar Squat", "Low Bar Squat", "Squat", "Conventional Deadlift", "Sumo Deadlift"] },
+  { area: "Legs", group: "Glutes", exercises: ["Lunges", "Bulgarian Split Squats", "Glute Bridges", "Reverse Hack Squat", "Hatfield Split Squat SSB"] },
+  { area: "Legs", group: "Hamstrings", exercises: ["RDL", "Machine Hamstring Curl", "B Stance RDL", "Hack Squat Good Morning"] },
+  { area: "Legs", group: "Quads", exercises: ["Leg Extensions", "Hack Squat", "Front Squat", "Leg Press", "Sissy Squat", "SSB Squat"] },
   { area: "Upper Back", group: "Rows", exercises: [
     "Seated Cable Row", "Seated Cable Row (Unilateral)", "Dumbbell Row", "Barbell Row", "Landmine T-Bar Row",
     "Chest Supported Row", "Chest Supported Row (Unilateral)", "Single Arm Iso Row", "Row (Any)",
@@ -12,34 +12,41 @@ export const exerciseGroups = [
     "Lat Pulldown", "Machine Lat Pulldown", "Pull-Ups (Assisted)", "Single Arm Cable Pulldown",
     "Single Arm Machine Pulldown", "Single Arm Pulldown (Any)", "Narrow Grip Cable Pulldown", "Elevated Seated Row", "Dumbbell Lat Row",
   ] },
-  { area: "Upper Back", group: "Low Back", exercises: ["Back Extensions"] },
+  { area: "Lower Back", group: null, exercises: ["Back Extensions", "Plank"] },
   { area: "Chest", group: null, exercises: [
-    "Bench", "Dumbbell Bench", "Incline Smith", "Incline Barbell", "Incline Dumbbell", "Pec Fly Machine",
+    "Bench", "Dumbbell Bench", "Incline Barbell", "Incline Dumbbell", "Decline Barbell", "Incline Smith Machine",
+    "Pec Fly Machine", "Dumbbell Fly", "Dips (Weighted or Assisted)",
   ] },
   { area: "Biceps", group: null, exercises: ["Preacher Curl Machine", "Incline DB Curl", "DB Curl Arnold Press Combo", "Biceps (Any)"] },
   { area: "Triceps", group: null, exercises: [
-    "Press Downs / Rope Splits", "Overhead Extensions", "Cable Kickbacks", "Skull Crushers / DB Rollbacks", "Narrow Grip Bench", "Tricep Press Downs", "Triceps (Any)",
+    "Press Downs / Rope Splits", "Overhead Extensions", "Cable Kickbacks", "Skull Crushers / DB Rollbacks", "Narrow Grip Bench",
+    "Tricep Press Downs", "Triceps (Any)", "Dips (Weighted or Assisted)",
   ] },
   { area: "Shoulders", group: null, exercises: [
     "DB Arnold Press", "Smith Machine Seated Overhead Press", "Machine Press", "Standing Barbell Press",
     "Landmine Unilateral Press", "Push Press", "Shoulder Press (Any)", "DB Lateral Raise", "Cable Lateral Raise",
   ] },
-  { area: "Abs", group: null, exercises: ["Leg Raises"] },
+  { area: "Abs", group: null, exercises: ["Leg Raises", "Plank", "Crunches", "Cable Crunches", "Decline Bench Sit-Ups"] },
 ] as const;
 
-export const exercises = exerciseGroups.flatMap((group) => group.exercises);
+// An exercise can sit in more than one group (Plank, Dips). It is still one exercise with one history.
+export const exercises = [...new Set(exerciseGroups.flatMap((group) => group.exercises))];
 
 export const exerciseGroupLabel = (group: typeof exerciseGroups[number]) =>
   group.group ? `${group.area} · ${group.group}` : group.area;
 
-// Names from the first starter list. Saved programs and logged sets may still use them,
+// Names from earlier versions of the library. Saved programs and logged sets may still use them,
 // so they are read as the matching name on Jake's list.
-const renamedExercises: Record<string, string> = {
+export const renamedExercises: Record<string, string> = {
   "Back Squat": "Squat",
   "Bench Press": "Bench",
   "Romanian Deadlift": "RDL",
   "Dumbbell Bench Press": "Dumbbell Bench",
   "Overhead Press": "Standing Barbell Press",
+  // Renamed in Jake's 2026-12-05 list.
+  "Deadlift": "Conventional Deadlift",
+  "Hamstring Curl": "Machine Hamstring Curl",
+  "Incline Smith": "Incline Smith Machine",
 };
 
 // Old names with no match on Jake's list. Not offered for new work, but old programs
@@ -47,7 +54,7 @@ const renamedExercises: Record<string, string> = {
 export const retiredExercises = ["Paused Bench Press", "Split Squat", "Pull-Up", "Hip Thrust"];
 
 /** Every name the API accepts: the current library, renamed names and retired names. */
-export const knownExercises = [...exercises, ...Object.keys(renamedExercises), ...retiredExercises] as [string, ...string[]];
+export const knownExercises = [...new Set([...exercises, ...Object.keys(renamedExercises), ...retiredExercises])] as [string, ...string[]];
 
 /** The current library name for a stored exercise name. */
 export function canonicalExercise(name: string): string {

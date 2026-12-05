@@ -151,7 +151,7 @@ export const programTemplates: ProgramTemplate[] = [
           "rpeMax": 8
         },
         {
-          "exercise": "Deadlift",
+          "exercise": "Conventional Deadlift",
           "sets": 4,
           "reps": 5,
           "rpe": 6,
@@ -325,7 +325,7 @@ export const programTemplates: ProgramTemplate[] = [
           "rpeMax": 8
         },
         {
-          "exercise": "Deadlift",
+          "exercise": "Conventional Deadlift",
           "sets": 4,
           "reps": 5,
           "rpe": 6,
@@ -499,7 +499,7 @@ export const programTemplates: ProgramTemplate[] = [
           "rpeMax": 8
         },
         {
-          "exercise": "Deadlift",
+          "exercise": "Conventional Deadlift",
           "sets": 4,
           "reps": 5,
           "rpe": 6,
@@ -673,7 +673,7 @@ export const programTemplates: ProgramTemplate[] = [
           "rpeMax": 8
         },
         {
-          "exercise": "Deadlift",
+          "exercise": "Conventional Deadlift",
           "sets": 4,
           "reps": 5,
           "rpe": 6,
@@ -847,7 +847,7 @@ export const programTemplates: ProgramTemplate[] = [
           "rpeMax": 8
         },
         {
-          "exercise": "Deadlift",
+          "exercise": "Conventional Deadlift",
           "sets": 4,
           "reps": 5,
           "rpe": 6,
@@ -999,28 +999,28 @@ export const programTemplates: ProgramTemplate[] = [
           "color": "yellow"
         },
         {
-          "exercise": "Deadlift",
+          "exercise": "Conventional Deadlift",
           "sets": 1,
           "reps": 5,
           "rpe": 7,
           "rpeMax": 8
         },
         {
-          "exercise": "Deadlift",
+          "exercise": "Conventional Deadlift",
           "sets": 1,
           "reps": 3,
           "rpe": 7,
           "rpeMax": 8
         },
         {
-          "exercise": "Deadlift",
+          "exercise": "Conventional Deadlift",
           "sets": 1,
           "reps": 1,
           "rpe": 7,
           "rpeMax": 8
         },
         {
-          "exercise": "Deadlift",
+          "exercise": "Conventional Deadlift",
           "sets": 1,
           "reps": 3,
           "rpe": 7,
@@ -1073,7 +1073,7 @@ export const programTemplates: ProgramTemplate[] = [
           "color": "yellow"
         },
         {
-          "exercise": "Deadlift",
+          "exercise": "Conventional Deadlift",
           "sets": 4,
           "reps": 5,
           "rpe": 7,
@@ -1220,28 +1220,28 @@ export const programTemplates: ProgramTemplate[] = [
           "color": "yellow"
         },
         {
-          "exercise": "Deadlift",
+          "exercise": "Conventional Deadlift",
           "sets": 1,
           "reps": 5,
           "rpe": 7,
           "rpeMax": 8
         },
         {
-          "exercise": "Deadlift",
+          "exercise": "Conventional Deadlift",
           "sets": 1,
           "reps": 3,
           "rpe": 7,
           "rpeMax": 8
         },
         {
-          "exercise": "Deadlift",
+          "exercise": "Conventional Deadlift",
           "sets": 1,
           "reps": 1,
           "rpe": 7,
           "rpeMax": 8
         },
         {
-          "exercise": "Deadlift",
+          "exercise": "Conventional Deadlift",
           "sets": 1,
           "reps": 3,
           "rpe": 7,
@@ -1294,7 +1294,7 @@ export const programTemplates: ProgramTemplate[] = [
           "color": "yellow"
         },
         {
-          "exercise": "Deadlift",
+          "exercise": "Conventional Deadlift",
           "sets": 4,
           "reps": 5,
           "rpe": 7,
@@ -1441,28 +1441,28 @@ export const programTemplates: ProgramTemplate[] = [
           "color": "yellow"
         },
         {
-          "exercise": "Deadlift",
+          "exercise": "Conventional Deadlift",
           "sets": 1,
           "reps": 5,
           "rpe": 7,
           "rpeMax": 8
         },
         {
-          "exercise": "Deadlift",
+          "exercise": "Conventional Deadlift",
           "sets": 1,
           "reps": 3,
           "rpe": 7,
           "rpeMax": 8
         },
         {
-          "exercise": "Deadlift",
+          "exercise": "Conventional Deadlift",
           "sets": 1,
           "reps": 1,
           "rpe": 7,
           "rpeMax": 8
         },
         {
-          "exercise": "Deadlift",
+          "exercise": "Conventional Deadlift",
           "sets": 1,
           "reps": 3,
           "rpe": 7,
@@ -1515,7 +1515,7 @@ export const programTemplates: ProgramTemplate[] = [
           "color": "yellow"
         },
         {
-          "exercise": "Deadlift",
+          "exercise": "Conventional Deadlift",
           "sets": 4,
           "reps": 5,
           "rpe": 7,
@@ -1662,28 +1662,28 @@ export const programTemplates: ProgramTemplate[] = [
           "color": "yellow"
         },
         {
-          "exercise": "Deadlift",
+          "exercise": "Conventional Deadlift",
           "sets": 1,
           "reps": 5,
           "rpe": 7,
           "rpeMax": 8
         },
         {
-          "exercise": "Deadlift",
+          "exercise": "Conventional Deadlift",
           "sets": 1,
           "reps": 3,
           "rpe": 7,
           "rpeMax": 8
         },
         {
-          "exercise": "Deadlift",
+          "exercise": "Conventional Deadlift",
           "sets": 1,
           "reps": 1,
           "rpe": 7,
           "rpeMax": 8
         },
         {
-          "exercise": "Deadlift",
+          "exercise": "Conventional Deadlift",
           "sets": 1,
           "reps": 3,
           "rpe": 7,
@@ -1736,7 +1736,7 @@ export const programTemplates: ProgramTemplate[] = [
           "color": "yellow"
         },
         {
-          "exercise": "Deadlift",
+          "exercise": "Conventional Deadlift",
           "sets": 4,
           "reps": 5,
           "rpe": 7,
@@ -1883,28 +1883,28 @@ export const programTemplates: ProgramTemplate[] = [
           "color": "yellow"
         },
         {
-          "exercise": "Deadlift",
+          "exercise": "Conventional Deadlift",
           "sets": 1,
           "reps": 5,
           "rpe": 7,
           "rpeMax": 8
         },
         {
-          "exercise": "Deadlift",
+          "exercise": "Conventional Deadlift",
           "sets": 1,
           "reps": 3,
           "rpe": 7,
           "rpeMax": 8
         },
         {
-          "exercise": "Deadlift",
+          "exercise": "Conventional Deadlift",
           "sets": 1,
           "reps": 1,
           "rpe": 7,
           "rpeMax": 8
         },
         {
-          "exercise": "Deadlift",
+          "exercise": "Conventional Deadlift",
           "sets": 1,
           "reps": 3,
           "rpe": 7,
@@ -1957,7 +1957,7 @@ export const programTemplates: ProgramTemplate[] = [
           "color": "yellow"
         },
         {
-          "exercise": "Deadlift",
+          "exercise": "Conventional Deadlift",
           "sets": 4,
           "reps": 5,
           "rpe": 7,
@@ -2000,7 +2000,7 @@ export const programTemplates: ProgramTemplate[] = [
       "name": "Week 1 \u00b7 Day 1",
       "lifts": [
         {
-          "exercise": "Incline Smith",
+          "exercise": "Incline Smith Machine",
           "sets": 3,
           "reps": 8,
           "rpe": 8,
@@ -2147,19 +2147,19 @@ export const programTemplates: ProgramTemplate[] = [
           "color": "yellow"
         },
         {
-          "exercise": "Deadlift",
+          "exercise": "Conventional Deadlift",
           "sets": 2,
           "reps": 5,
           "rpe": 7
         },
         {
-          "exercise": "Deadlift",
+          "exercise": "Conventional Deadlift",
           "sets": 2,
           "reps": 3,
           "rpe": 7
         },
         {
-          "exercise": "Deadlift",
+          "exercise": "Conventional Deadlift",
           "sets": 1,
           "reps": 1,
           "rpe": 7,
@@ -2195,7 +2195,7 @@ export const programTemplates: ProgramTemplate[] = [
       "name": "Week 2 \u00b7 Day 1",
       "lifts": [
         {
-          "exercise": "Incline Smith",
+          "exercise": "Incline Smith Machine",
           "sets": 3,
           "reps": 8,
           "rpe": 8,
@@ -2342,19 +2342,19 @@ export const programTemplates: ProgramTemplate[] = [
           "color": "yellow"
         },
         {
-          "exercise": "Deadlift",
+          "exercise": "Conventional Deadlift",
           "sets": 2,
           "reps": 5,
           "rpe": 7
         },
         {
-          "exercise": "Deadlift",
+          "exercise": "Conventional Deadlift",
           "sets": 2,
           "reps": 3,
           "rpe": 7
         },
         {
-          "exercise": "Deadlift",
+          "exercise": "Conventional Deadlift",
           "sets": 1,
           "reps": 1,
           "rpe": 7,
@@ -2390,7 +2390,7 @@ export const programTemplates: ProgramTemplate[] = [
       "name": "Week 3 \u00b7 Day 1",
       "lifts": [
         {
-          "exercise": "Incline Smith",
+          "exercise": "Incline Smith Machine",
           "sets": 3,
           "reps": 8,
           "rpe": 8,
@@ -2537,19 +2537,19 @@ export const programTemplates: ProgramTemplate[] = [
           "color": "yellow"
         },
         {
-          "exercise": "Deadlift",
+          "exercise": "Conventional Deadlift",
           "sets": 2,
           "reps": 5,
           "rpe": 7
         },
         {
-          "exercise": "Deadlift",
+          "exercise": "Conventional Deadlift",
           "sets": 2,
           "reps": 3,
           "rpe": 7
         },
         {
-          "exercise": "Deadlift",
+          "exercise": "Conventional Deadlift",
           "sets": 1,
           "reps": 1,
           "rpe": 7,
@@ -2585,7 +2585,7 @@ export const programTemplates: ProgramTemplate[] = [
       "name": "Week 4 \u00b7 Day 1",
       "lifts": [
         {
-          "exercise": "Incline Smith",
+          "exercise": "Incline Smith Machine",
           "sets": 3,
           "reps": 8,
           "rpe": 8,
@@ -2732,19 +2732,19 @@ export const programTemplates: ProgramTemplate[] = [
           "color": "yellow"
         },
         {
-          "exercise": "Deadlift",
+          "exercise": "Conventional Deadlift",
           "sets": 2,
           "reps": 5,
           "rpe": 7
         },
         {
-          "exercise": "Deadlift",
+          "exercise": "Conventional Deadlift",
           "sets": 2,
           "reps": 3,
           "rpe": 7
         },
         {
-          "exercise": "Deadlift",
+          "exercise": "Conventional Deadlift",
           "sets": 1,
           "reps": 1,
           "rpe": 7,
@@ -2780,7 +2780,7 @@ export const programTemplates: ProgramTemplate[] = [
       "name": "Week 5 \u00b7 Day 1",
       "lifts": [
         {
-          "exercise": "Incline Smith",
+          "exercise": "Incline Smith Machine",
           "sets": 3,
           "reps": 8,
           "rpe": 8,
@@ -2927,19 +2927,19 @@ export const programTemplates: ProgramTemplate[] = [
           "color": "yellow"
         },
         {
-          "exercise": "Deadlift",
+          "exercise": "Conventional Deadlift",
           "sets": 2,
           "reps": 5,
           "rpe": 7
         },
         {
-          "exercise": "Deadlift",
+          "exercise": "Conventional Deadlift",
           "sets": 2,
           "reps": 3,
           "rpe": 7
         },
         {
-          "exercise": "Deadlift",
+          "exercise": "Conventional Deadlift",
           "sets": 1,
           "reps": 1,
           "rpe": 7,
@@ -2975,7 +2975,7 @@ export const programTemplates: ProgramTemplate[] = [
       "name": "Week 6 \u00b7 Day 1",
       "lifts": [
         {
-          "exercise": "Incline Smith",
+          "exercise": "Incline Smith Machine",
           "sets": 3,
           "reps": 8,
           "rpe": 8,
@@ -3122,19 +3122,19 @@ export const programTemplates: ProgramTemplate[] = [
           "color": "yellow"
         },
         {
-          "exercise": "Deadlift",
+          "exercise": "Conventional Deadlift",
           "sets": 2,
           "reps": 5,
           "rpe": 7
         },
         {
-          "exercise": "Deadlift",
+          "exercise": "Conventional Deadlift",
           "sets": 2,
           "reps": 3,
           "rpe": 7
         },
         {
-          "exercise": "Deadlift",
+          "exercise": "Conventional Deadlift",
           "sets": 1,
           "reps": 1,
           "rpe": 7,
@@ -3233,7 +3233,7 @@ export const programTemplates: ProgramTemplate[] = [
           "color": "green"
         },
         {
-          "exercise": "Hamstring Curl",
+          "exercise": "Machine Hamstring Curl",
           "sets": 3,
           "reps": 12,
           "rpe": 7,
@@ -3246,7 +3246,7 @@ export const programTemplates: ProgramTemplate[] = [
       "name": "Week 1 \u00b7 Day 2 Deadlift",
       "lifts": [
         {
-          "exercise": "Deadlift",
+          "exercise": "Conventional Deadlift",
           "sets": 3,
           "reps": 5,
           "rpe": 7
@@ -3365,7 +3365,7 @@ export const programTemplates: ProgramTemplate[] = [
           "color": "green"
         },
         {
-          "exercise": "Hamstring Curl",
+          "exercise": "Machine Hamstring Curl",
           "sets": 3,
           "reps": 12,
           "rpe": 7,
@@ -3378,20 +3378,20 @@ export const programTemplates: ProgramTemplate[] = [
       "name": "Week 1 \u00b7 Day 5 DL Singles",
       "lifts": [
         {
-          "exercise": "Deadlift",
+          "exercise": "Conventional Deadlift",
           "sets": 2,
           "reps": 5,
           "rpe": 6,
           "rpeMax": 7
         },
         {
-          "exercise": "Deadlift",
+          "exercise": "Conventional Deadlift",
           "sets": 1,
           "reps": 3,
           "rpe": 7
         },
         {
-          "exercise": "Deadlift",
+          "exercise": "Conventional Deadlift",
           "sets": 1,
           "reps": 1,
           "rpe": 6,
@@ -3473,7 +3473,7 @@ export const programTemplates: ProgramTemplate[] = [
           "color": "green"
         },
         {
-          "exercise": "Hamstring Curl",
+          "exercise": "Machine Hamstring Curl",
           "sets": 3,
           "reps": 12,
           "rpe": 7,
@@ -3486,7 +3486,7 @@ export const programTemplates: ProgramTemplate[] = [
       "name": "Week 2 \u00b7 Day 2 Deadlift",
       "lifts": [
         {
-          "exercise": "Deadlift",
+          "exercise": "Conventional Deadlift",
           "sets": 3,
           "reps": 5,
           "rpe": 7
@@ -3605,7 +3605,7 @@ export const programTemplates: ProgramTemplate[] = [
           "color": "green"
         },
         {
-          "exercise": "Hamstring Curl",
+          "exercise": "Machine Hamstring Curl",
           "sets": 3,
           "reps": 12,
           "rpe": 7,
@@ -3618,20 +3618,20 @@ export const programTemplates: ProgramTemplate[] = [
       "name": "Week 2 \u00b7 Day 5 DL Singles",
       "lifts": [
         {
-          "exercise": "Deadlift",
+          "exercise": "Conventional Deadlift",
           "sets": 2,
           "reps": 5,
           "rpe": 6,
           "rpeMax": 7
         },
         {
-          "exercise": "Deadlift",
+          "exercise": "Conventional Deadlift",
           "sets": 1,
           "reps": 3,
           "rpe": 7
         },
         {
-          "exercise": "Deadlift",
+          "exercise": "Conventional Deadlift",
           "sets": 1,
           "reps": 1,
           "rpe": 6,
@@ -3713,7 +3713,7 @@ export const programTemplates: ProgramTemplate[] = [
           "color": "green"
         },
         {
-          "exercise": "Hamstring Curl",
+          "exercise": "Machine Hamstring Curl",
           "sets": 3,
           "reps": 12,
           "rpe": 7,
@@ -3726,7 +3726,7 @@ export const programTemplates: ProgramTemplate[] = [
       "name": "Week 3 \u00b7 Day 2 Deadlift",
       "lifts": [
         {
-          "exercise": "Deadlift",
+          "exercise": "Conventional Deadlift",
           "sets": 3,
           "reps": 5,
           "rpe": 7
@@ -3845,7 +3845,7 @@ export const programTemplates: ProgramTemplate[] = [
           "color": "green"
         },
         {
-          "exercise": "Hamstring Curl",
+          "exercise": "Machine Hamstring Curl",
           "sets": 3,
           "reps": 12,
           "rpe": 7,
@@ -3858,20 +3858,20 @@ export const programTemplates: ProgramTemplate[] = [
       "name": "Week 3 \u00b7 Day 5 DL Singles",
       "lifts": [
         {
-          "exercise": "Deadlift",
+          "exercise": "Conventional Deadlift",
           "sets": 2,
           "reps": 5,
           "rpe": 6,
           "rpeMax": 7
         },
         {
-          "exercise": "Deadlift",
+          "exercise": "Conventional Deadlift",
           "sets": 1,
           "reps": 3,
           "rpe": 7
         },
         {
-          "exercise": "Deadlift",
+          "exercise": "Conventional Deadlift",
           "sets": 1,
           "reps": 1,
           "rpe": 6,
@@ -3953,7 +3953,7 @@ export const programTemplates: ProgramTemplate[] = [
           "color": "green"
         },
         {
-          "exercise": "Hamstring Curl",
+          "exercise": "Machine Hamstring Curl",
           "sets": 3,
           "reps": 12,
           "rpe": 7,
@@ -3966,7 +3966,7 @@ export const programTemplates: ProgramTemplate[] = [
       "name": "Week 4 \u00b7 Day 2 Deadlift",
       "lifts": [
         {
-          "exercise": "Deadlift",
+          "exercise": "Conventional Deadlift",
           "sets": 3,
           "reps": 5,
           "rpe": 7
@@ -4085,7 +4085,7 @@ export const programTemplates: ProgramTemplate[] = [
           "color": "green"
         },
         {
-          "exercise": "Hamstring Curl",
+          "exercise": "Machine Hamstring Curl",
           "sets": 3,
           "reps": 12,
           "rpe": 7,
@@ -4098,20 +4098,20 @@ export const programTemplates: ProgramTemplate[] = [
       "name": "Week 4 \u00b7 Day 5 DL Singles",
       "lifts": [
         {
-          "exercise": "Deadlift",
+          "exercise": "Conventional Deadlift",
           "sets": 2,
           "reps": 5,
           "rpe": 6,
           "rpeMax": 7
         },
         {
-          "exercise": "Deadlift",
+          "exercise": "Conventional Deadlift",
           "sets": 1,
           "reps": 3,
           "rpe": 7
         },
         {
-          "exercise": "Deadlift",
+          "exercise": "Conventional Deadlift",
           "sets": 1,
           "reps": 1,
           "rpe": 6,
@@ -4193,7 +4193,7 @@ export const programTemplates: ProgramTemplate[] = [
           "color": "green"
         },
         {
-          "exercise": "Hamstring Curl",
+          "exercise": "Machine Hamstring Curl",
           "sets": 3,
           "reps": 12,
           "rpe": 7,
@@ -4206,7 +4206,7 @@ export const programTemplates: ProgramTemplate[] = [
       "name": "Week 5 \u00b7 Day 2 Deadlift",
       "lifts": [
         {
-          "exercise": "Deadlift",
+          "exercise": "Conventional Deadlift",
           "sets": 3,
           "reps": 5,
           "rpe": 7
@@ -4325,7 +4325,7 @@ export const programTemplates: ProgramTemplate[] = [
           "color": "green"
         },
         {
-          "exercise": "Hamstring Curl",
+          "exercise": "Machine Hamstring Curl",
           "sets": 3,
           "reps": 12,
           "rpe": 7,
@@ -4338,20 +4338,20 @@ export const programTemplates: ProgramTemplate[] = [
       "name": "Week 5 \u00b7 Day 5 DL Singles",
       "lifts": [
         {
-          "exercise": "Deadlift",
+          "exercise": "Conventional Deadlift",
           "sets": 2,
           "reps": 5,
           "rpe": 6,
           "rpeMax": 7
         },
         {
-          "exercise": "Deadlift",
+          "exercise": "Conventional Deadlift",
           "sets": 1,
           "reps": 3,
           "rpe": 7
         },
         {
-          "exercise": "Deadlift",
+          "exercise": "Conventional Deadlift",
           "sets": 1,
           "reps": 1,
           "rpe": 6,

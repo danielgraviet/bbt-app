@@ -1,6 +1,6 @@
 // Coach data import: a copy-paste prompt the coach gives their own AI, the CSV format it returns,
 // and strict, row-by-row checking of that CSV before anything is saved. No AI runs on our side.
-import { exerciseGroupLabel, exerciseGroups, exercises, noteLimit, supersetColors, type Day, type Prescription, type SupersetColor } from "./training";
+import { exerciseGroupLabel, exerciseGroups, exercises, noteLimit, renamedExercises, supersetColors, type Day, type Prescription, type SupersetColor } from "./training";
 
 export const importColumns = [
   "program", "week", "day", "exercise", "original_name", "sets", "reps", "reps_max", "rpe", "rpe_max",
@@ -32,7 +32,7 @@ COLUMNS
 - week: the week number if the notes give one, else blank.
 - day: the workout's name as the coach wrote it, e.g. "Day 1". Leave out the week; it has its own column.
 - exercise: the EXACT name from the exercise library below for the same movement. Copy it character for character. If no library name is clearly the same movement, write ${unknownExercise}. Never invent, shorten or reword a library name.
-  Variations of a library lift use the base lift with the variation in tempo or note: "2 count pause squat" -> Squat (tempo "2 count pause"); "low bar squat" -> Squat (note "Low bar"); "deficit sumo deadlift" -> Deadlift (note "2in deficit, sumo"). "Of choice" exercises use the "(Any)" name when the library has one, e.g. "Biceps of choice" -> Biceps (Any).
+  Variations of a library lift use the base lift with the variation in tempo or note: "2 count pause squat" -> Squat (tempo "2 count pause"); "low bar squat" -> Low Bar Squat; "deficit sumo deadlift" -> Sumo Deadlift (note "2in deficit"); "deadlift" with no style -> Conventional Deadlift. "Of choice" exercises use the "(Any)" name when the library has one, e.g. "Biceps of choice" -> Biceps (Any).
 - original_name: the exercise exactly as the coach wrote it, without sets, reps or load.
 - sets: whole number of working sets. Required.
 - reps: whole number. "3x10" -> 10. For a range "8-10" put 8 here and 10 in reps_max. If the coach gives only a rep cap ("cap 6 reps"), put the cap here too. If the notes give no reps at all (e.g. "3 sets to RPE 8"), leave blank.
@@ -121,7 +121,11 @@ export type ImportRow = {
 
 export type ImportCheck = { rows: ImportRow[]; errors: ImportIssue[]; warnings: ImportIssue[] };
 
-const libraryByLower = new Map((exercises as readonly string[]).map((name) => [name.toLowerCase(), name]));
+// Old library names (e.g. "Deadlift") still import, as their current name.
+const libraryByLower = new Map([
+  ...Object.entries(renamedExercises).map(([old, name]) => [old.toLowerCase(), name] as const),
+  ...(exercises as readonly string[]).map((name) => [name.toLowerCase(), name] as const),
+]);
 
 /** Checks parsed CSV rows. Errors block the import; warnings are shown in review. */
 export function checkImport(text: string): ImportCheck {
