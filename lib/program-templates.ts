@@ -3168,4 +3168,1214 @@ export const programTemplates: ProgramTemplate[] = [
     }
   ]
 },
+{
+  "name": "Jhon \u00b7 5-week strength",
+  "autoAssign": {
+    "client": "Jhon"
+  },
+  "days": [
+    {
+      "name": "Week 1 \u00b7 Day 1 Squat",
+      "lifts": [
+        {
+          "exercise": "Squat",
+          "sets": 2,
+          "reps": 5,
+          "rpe": 7,
+          "rpeMax": 8,
+          "note": "Pyramid up to top triple @8"
+        },
+        {
+          "exercise": "Squat",
+          "sets": 2,
+          "reps": 3,
+          "rpe": 7,
+          "rpeMax": 8
+        },
+        {
+          "exercise": "Bench",
+          "sets": 2,
+          "reps": 5,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Bench",
+          "sets": 2,
+          "reps": 3,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Bench",
+          "sets": 1,
+          "reps": 1,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Lat Pulldown",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Preacher Curl Machine",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "green"
+        },
+        {
+          "exercise": "Hamstring Curl",
+          "sets": 3,
+          "reps": 12,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "green"
+        }
+      ]
+    },
+    {
+      "name": "Week 1 \u00b7 Day 2 Deadlift",
+      "lifts": [
+        {
+          "exercise": "Deadlift",
+          "sets": 3,
+          "reps": 5,
+          "rpe": 7
+        },
+        {
+          "exercise": "Incline Barbell",
+          "sets": 4,
+          "reps": 8,
+          "rpe": 7,
+          "rpeMax": 8,
+          "note": "Low incline",
+          "color": "yellow"
+        },
+        {
+          "exercise": "Single Arm Iso Row",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Skull Crushers / DB Rollbacks",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "green"
+        },
+        {
+          "exercise": "DB Lateral Raise",
+          "sets": 3,
+          "reps": 12,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "green"
+        }
+      ]
+    },
+    {
+      "name": "Week 1 \u00b7 Day 3 Bench",
+      "lifts": [
+        {
+          "exercise": "Bench",
+          "sets": 2,
+          "reps": 5,
+          "rpe": 7,
+          "rpeMax": 8
+        },
+        {
+          "exercise": "Bench",
+          "sets": 2,
+          "reps": 3,
+          "rpe": 7,
+          "rpeMax": 8
+        },
+        {
+          "exercise": "Bench",
+          "sets": 1,
+          "reps": 1,
+          "rpe": 7,
+          "rpeMax": 8
+        },
+        {
+          "exercise": "Narrow Grip Cable Pulldown",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Biceps (Any)",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "note": "His choice of curl",
+          "color": "yellow"
+        }
+      ]
+    },
+    {
+      "name": "Week 1 \u00b7 Day 4 Squat",
+      "lifts": [
+        {
+          "exercise": "Hack Squat",
+          "sets": 3,
+          "reps": 6,
+          "rpe": 8,
+          "repsMax": 8
+        },
+        {
+          "exercise": "Machine Press",
+          "sets": 4,
+          "reps": 10,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Row (Any)",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Tricep Press Downs",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "note": "V-bar attachment",
+          "color": "green"
+        },
+        {
+          "exercise": "Hamstring Curl",
+          "sets": 3,
+          "reps": 12,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "green"
+        }
+      ]
+    },
+    {
+      "name": "Week 1 \u00b7 Day 5 DL Singles",
+      "lifts": [
+        {
+          "exercise": "Deadlift",
+          "sets": 2,
+          "reps": 5,
+          "rpe": 6,
+          "rpeMax": 7
+        },
+        {
+          "exercise": "Deadlift",
+          "sets": 1,
+          "reps": 3,
+          "rpe": 7
+        },
+        {
+          "exercise": "Deadlift",
+          "sets": 1,
+          "reps": 1,
+          "rpe": 6,
+          "rpeMax": 7
+        },
+        {
+          "exercise": "Bench",
+          "sets": 4,
+          "reps": 8,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Row (Any)",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "yellow"
+        }
+      ]
+    },
+    {
+      "name": "Week 2 \u00b7 Day 1 Squat",
+      "lifts": [
+        {
+          "exercise": "Squat",
+          "sets": 2,
+          "reps": 5,
+          "rpe": 7,
+          "rpeMax": 8
+        },
+        {
+          "exercise": "Squat",
+          "sets": 2,
+          "reps": 3,
+          "rpe": 7,
+          "rpeMax": 8
+        },
+        {
+          "exercise": "Bench",
+          "sets": 2,
+          "reps": 5,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Bench",
+          "sets": 2,
+          "reps": 3,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Bench",
+          "sets": 1,
+          "reps": 1,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Lat Pulldown",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Preacher Curl Machine",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "green"
+        },
+        {
+          "exercise": "Hamstring Curl",
+          "sets": 3,
+          "reps": 12,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "green"
+        }
+      ]
+    },
+    {
+      "name": "Week 2 \u00b7 Day 2 Deadlift",
+      "lifts": [
+        {
+          "exercise": "Deadlift",
+          "sets": 3,
+          "reps": 5,
+          "rpe": 7
+        },
+        {
+          "exercise": "Incline Barbell",
+          "sets": 4,
+          "reps": 8,
+          "rpe": 7,
+          "rpeMax": 8,
+          "note": "Low incline",
+          "color": "yellow"
+        },
+        {
+          "exercise": "Single Arm Iso Row",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Skull Crushers / DB Rollbacks",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "green"
+        },
+        {
+          "exercise": "DB Lateral Raise",
+          "sets": 3,
+          "reps": 12,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "green"
+        }
+      ]
+    },
+    {
+      "name": "Week 2 \u00b7 Day 3 Bench",
+      "lifts": [
+        {
+          "exercise": "Bench",
+          "sets": 2,
+          "reps": 5,
+          "rpe": 7,
+          "rpeMax": 8
+        },
+        {
+          "exercise": "Bench",
+          "sets": 2,
+          "reps": 3,
+          "rpe": 7,
+          "rpeMax": 8
+        },
+        {
+          "exercise": "Bench",
+          "sets": 1,
+          "reps": 1,
+          "rpe": 7,
+          "rpeMax": 8
+        },
+        {
+          "exercise": "Narrow Grip Cable Pulldown",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Biceps (Any)",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "note": "His choice of curl",
+          "color": "yellow"
+        }
+      ]
+    },
+    {
+      "name": "Week 2 \u00b7 Day 4 Squat",
+      "lifts": [
+        {
+          "exercise": "Hack Squat",
+          "sets": 3,
+          "reps": 6,
+          "rpe": 8,
+          "repsMax": 8
+        },
+        {
+          "exercise": "Machine Press",
+          "sets": 4,
+          "reps": 10,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Row (Any)",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Tricep Press Downs",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "note": "V-bar attachment",
+          "color": "green"
+        },
+        {
+          "exercise": "Hamstring Curl",
+          "sets": 3,
+          "reps": 12,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "green"
+        }
+      ]
+    },
+    {
+      "name": "Week 2 \u00b7 Day 5 DL Singles",
+      "lifts": [
+        {
+          "exercise": "Deadlift",
+          "sets": 2,
+          "reps": 5,
+          "rpe": 6,
+          "rpeMax": 7
+        },
+        {
+          "exercise": "Deadlift",
+          "sets": 1,
+          "reps": 3,
+          "rpe": 7
+        },
+        {
+          "exercise": "Deadlift",
+          "sets": 1,
+          "reps": 1,
+          "rpe": 6,
+          "rpeMax": 7
+        },
+        {
+          "exercise": "Bench",
+          "sets": 4,
+          "reps": 8,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Row (Any)",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "yellow"
+        }
+      ]
+    },
+    {
+      "name": "Week 3 \u00b7 Day 1 Squat",
+      "lifts": [
+        {
+          "exercise": "Squat",
+          "sets": 2,
+          "reps": 5,
+          "rpe": 7,
+          "rpeMax": 8
+        },
+        {
+          "exercise": "Squat",
+          "sets": 2,
+          "reps": 3,
+          "rpe": 7,
+          "rpeMax": 8
+        },
+        {
+          "exercise": "Bench",
+          "sets": 2,
+          "reps": 5,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Bench",
+          "sets": 2,
+          "reps": 3,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Bench",
+          "sets": 1,
+          "reps": 1,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Lat Pulldown",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Preacher Curl Machine",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "green"
+        },
+        {
+          "exercise": "Hamstring Curl",
+          "sets": 3,
+          "reps": 12,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "green"
+        }
+      ]
+    },
+    {
+      "name": "Week 3 \u00b7 Day 2 Deadlift",
+      "lifts": [
+        {
+          "exercise": "Deadlift",
+          "sets": 3,
+          "reps": 5,
+          "rpe": 7
+        },
+        {
+          "exercise": "Incline Barbell",
+          "sets": 4,
+          "reps": 8,
+          "rpe": 7,
+          "rpeMax": 8,
+          "note": "Low incline",
+          "color": "yellow"
+        },
+        {
+          "exercise": "Single Arm Iso Row",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Skull Crushers / DB Rollbacks",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "green"
+        },
+        {
+          "exercise": "DB Lateral Raise",
+          "sets": 3,
+          "reps": 12,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "green"
+        }
+      ]
+    },
+    {
+      "name": "Week 3 \u00b7 Day 3 Bench",
+      "lifts": [
+        {
+          "exercise": "Bench",
+          "sets": 2,
+          "reps": 5,
+          "rpe": 7,
+          "rpeMax": 8
+        },
+        {
+          "exercise": "Bench",
+          "sets": 2,
+          "reps": 3,
+          "rpe": 7,
+          "rpeMax": 8
+        },
+        {
+          "exercise": "Bench",
+          "sets": 1,
+          "reps": 1,
+          "rpe": 7,
+          "rpeMax": 8
+        },
+        {
+          "exercise": "Narrow Grip Cable Pulldown",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Biceps (Any)",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "note": "His choice of curl",
+          "color": "yellow"
+        }
+      ]
+    },
+    {
+      "name": "Week 3 \u00b7 Day 4 Squat",
+      "lifts": [
+        {
+          "exercise": "Hack Squat",
+          "sets": 3,
+          "reps": 6,
+          "rpe": 8,
+          "repsMax": 8
+        },
+        {
+          "exercise": "Machine Press",
+          "sets": 4,
+          "reps": 10,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Row (Any)",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Tricep Press Downs",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "note": "V-bar attachment",
+          "color": "green"
+        },
+        {
+          "exercise": "Hamstring Curl",
+          "sets": 3,
+          "reps": 12,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "green"
+        }
+      ]
+    },
+    {
+      "name": "Week 3 \u00b7 Day 5 DL Singles",
+      "lifts": [
+        {
+          "exercise": "Deadlift",
+          "sets": 2,
+          "reps": 5,
+          "rpe": 6,
+          "rpeMax": 7
+        },
+        {
+          "exercise": "Deadlift",
+          "sets": 1,
+          "reps": 3,
+          "rpe": 7
+        },
+        {
+          "exercise": "Deadlift",
+          "sets": 1,
+          "reps": 1,
+          "rpe": 6,
+          "rpeMax": 7
+        },
+        {
+          "exercise": "Bench",
+          "sets": 4,
+          "reps": 8,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Row (Any)",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "yellow"
+        }
+      ]
+    },
+    {
+      "name": "Week 4 \u00b7 Day 1 Squat",
+      "lifts": [
+        {
+          "exercise": "Squat",
+          "sets": 2,
+          "reps": 5,
+          "rpe": 7,
+          "rpeMax": 8
+        },
+        {
+          "exercise": "Squat",
+          "sets": 2,
+          "reps": 3,
+          "rpe": 7,
+          "rpeMax": 8
+        },
+        {
+          "exercise": "Bench",
+          "sets": 2,
+          "reps": 5,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Bench",
+          "sets": 2,
+          "reps": 3,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Bench",
+          "sets": 1,
+          "reps": 1,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Lat Pulldown",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Preacher Curl Machine",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "green"
+        },
+        {
+          "exercise": "Hamstring Curl",
+          "sets": 3,
+          "reps": 12,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "green"
+        }
+      ]
+    },
+    {
+      "name": "Week 4 \u00b7 Day 2 Deadlift",
+      "lifts": [
+        {
+          "exercise": "Deadlift",
+          "sets": 3,
+          "reps": 5,
+          "rpe": 7
+        },
+        {
+          "exercise": "Incline Barbell",
+          "sets": 4,
+          "reps": 8,
+          "rpe": 7,
+          "rpeMax": 8,
+          "note": "Low incline",
+          "color": "yellow"
+        },
+        {
+          "exercise": "Single Arm Iso Row",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Skull Crushers / DB Rollbacks",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "green"
+        },
+        {
+          "exercise": "DB Lateral Raise",
+          "sets": 3,
+          "reps": 12,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "green"
+        }
+      ]
+    },
+    {
+      "name": "Week 4 \u00b7 Day 3 Bench",
+      "lifts": [
+        {
+          "exercise": "Bench",
+          "sets": 2,
+          "reps": 5,
+          "rpe": 7,
+          "rpeMax": 8
+        },
+        {
+          "exercise": "Bench",
+          "sets": 2,
+          "reps": 3,
+          "rpe": 7,
+          "rpeMax": 8
+        },
+        {
+          "exercise": "Bench",
+          "sets": 1,
+          "reps": 1,
+          "rpe": 7,
+          "rpeMax": 8
+        },
+        {
+          "exercise": "Narrow Grip Cable Pulldown",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Biceps (Any)",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "note": "His choice of curl",
+          "color": "yellow"
+        }
+      ]
+    },
+    {
+      "name": "Week 4 \u00b7 Day 4 Squat",
+      "lifts": [
+        {
+          "exercise": "Hack Squat",
+          "sets": 3,
+          "reps": 6,
+          "rpe": 8,
+          "repsMax": 8
+        },
+        {
+          "exercise": "Machine Press",
+          "sets": 4,
+          "reps": 10,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Row (Any)",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Tricep Press Downs",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "note": "V-bar attachment",
+          "color": "green"
+        },
+        {
+          "exercise": "Hamstring Curl",
+          "sets": 3,
+          "reps": 12,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "green"
+        }
+      ]
+    },
+    {
+      "name": "Week 4 \u00b7 Day 5 DL Singles",
+      "lifts": [
+        {
+          "exercise": "Deadlift",
+          "sets": 2,
+          "reps": 5,
+          "rpe": 6,
+          "rpeMax": 7
+        },
+        {
+          "exercise": "Deadlift",
+          "sets": 1,
+          "reps": 3,
+          "rpe": 7
+        },
+        {
+          "exercise": "Deadlift",
+          "sets": 1,
+          "reps": 1,
+          "rpe": 6,
+          "rpeMax": 7
+        },
+        {
+          "exercise": "Bench",
+          "sets": 4,
+          "reps": 8,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Row (Any)",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "yellow"
+        }
+      ]
+    },
+    {
+      "name": "Week 5 \u00b7 Day 1 Squat",
+      "lifts": [
+        {
+          "exercise": "Squat",
+          "sets": 2,
+          "reps": 5,
+          "rpe": 7,
+          "rpeMax": 8
+        },
+        {
+          "exercise": "Squat",
+          "sets": 2,
+          "reps": 3,
+          "rpe": 7,
+          "rpeMax": 8
+        },
+        {
+          "exercise": "Bench",
+          "sets": 2,
+          "reps": 5,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Bench",
+          "sets": 2,
+          "reps": 3,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Bench",
+          "sets": 1,
+          "reps": 1,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Lat Pulldown",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Preacher Curl Machine",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "green"
+        },
+        {
+          "exercise": "Hamstring Curl",
+          "sets": 3,
+          "reps": 12,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "green"
+        }
+      ]
+    },
+    {
+      "name": "Week 5 \u00b7 Day 2 Deadlift",
+      "lifts": [
+        {
+          "exercise": "Deadlift",
+          "sets": 3,
+          "reps": 5,
+          "rpe": 7
+        },
+        {
+          "exercise": "Incline Barbell",
+          "sets": 4,
+          "reps": 8,
+          "rpe": 7,
+          "rpeMax": 8,
+          "note": "Low incline",
+          "color": "yellow"
+        },
+        {
+          "exercise": "Single Arm Iso Row",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Skull Crushers / DB Rollbacks",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "green"
+        },
+        {
+          "exercise": "DB Lateral Raise",
+          "sets": 3,
+          "reps": 12,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "green"
+        }
+      ]
+    },
+    {
+      "name": "Week 5 \u00b7 Day 3 Bench",
+      "lifts": [
+        {
+          "exercise": "Bench",
+          "sets": 2,
+          "reps": 5,
+          "rpe": 7,
+          "rpeMax": 8
+        },
+        {
+          "exercise": "Bench",
+          "sets": 2,
+          "reps": 3,
+          "rpe": 7,
+          "rpeMax": 8
+        },
+        {
+          "exercise": "Bench",
+          "sets": 1,
+          "reps": 1,
+          "rpe": 7,
+          "rpeMax": 8
+        },
+        {
+          "exercise": "Narrow Grip Cable Pulldown",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Biceps (Any)",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "note": "His choice of curl",
+          "color": "yellow"
+        }
+      ]
+    },
+    {
+      "name": "Week 5 \u00b7 Day 4 Squat",
+      "lifts": [
+        {
+          "exercise": "Hack Squat",
+          "sets": 3,
+          "reps": 6,
+          "rpe": 8,
+          "repsMax": 8
+        },
+        {
+          "exercise": "Machine Press",
+          "sets": 4,
+          "reps": 10,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Row (Any)",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Tricep Press Downs",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "note": "V-bar attachment",
+          "color": "green"
+        },
+        {
+          "exercise": "Hamstring Curl",
+          "sets": 3,
+          "reps": 12,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "green"
+        }
+      ]
+    },
+    {
+      "name": "Week 5 \u00b7 Day 5 DL Singles",
+      "lifts": [
+        {
+          "exercise": "Deadlift",
+          "sets": 2,
+          "reps": 5,
+          "rpe": 6,
+          "rpeMax": 7
+        },
+        {
+          "exercise": "Deadlift",
+          "sets": 1,
+          "reps": 3,
+          "rpe": 7
+        },
+        {
+          "exercise": "Deadlift",
+          "sets": 1,
+          "reps": 1,
+          "rpe": 6,
+          "rpeMax": 7
+        },
+        {
+          "exercise": "Bench",
+          "sets": 4,
+          "reps": 8,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Row (Any)",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "yellow"
+        }
+      ]
+    }
+  ]
+},
+
 ];
