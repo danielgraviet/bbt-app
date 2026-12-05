@@ -5,7 +5,7 @@ import { exchangeGoogleCredential, googleWebConfig, verifiedGoogleIdentity } fro
 import { autoAssignTemplates } from "../../../../lib/auto-assign";
 import { programTemplates } from "../../../../lib/program-templates";
 import { getStore, type Account, type Store } from "../../../../lib/store";
-import { canonicalExercise, knownExercises, maxSetsPerLift, prescribedSetsLogged, supersetColors, units, type LoggedSet } from "../../../../lib/training";
+import { canonicalExercise, knownExercises, maxSetsPerLift, noteLimit, prescribedSetsLogged, supersetColors, units, type LoggedSet } from "../../../../lib/training";
 
 const token = () => randomBytes(32).toString("hex");
 const digest = (value: string) => createHash("sha256").update(value).digest("hex");
@@ -21,7 +21,7 @@ const day = z.object({
   name: label,
   lifts: z.array(z.object({
     exercise, sets: volume.max(12), reps: volume, repsMax: volume.optional(),
-    rpe: rpe.nullable(), rpeMax: rpe.optional(), note: z.string().trim().max(60).optional(),
+    rpe: rpe.nullable(), rpeMax: rpe.optional(), note: z.string().trim().max(noteLimit).optional(),
     color: z.enum(supersetColors).optional(),
   }).transform(({ repsMax, rpeMax, note, color, ...lift }) => ({
     ...lift,

@@ -3,8 +3,9 @@
 import Script from "next/script";
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { googleSignIn, type GoogleConfig } from "../lib/google-browser";
+import { buildPrograms, checkImport, coachPrompt, importTemplate, sourceNumbers, unknownExercise, unknownKey, unsupportedNumbers, type ImportCheck, type ImportRow } from "../lib/import-csv";
 import { programTemplates } from "../lib/program-templates";
-import { chartReps, estimatedMax, exerciseGroupLabel, formatPrescription, exerciseGroups, exercises, maxSetsPerLift, prescribedSetsLogged, sameSupersetColors, supersetColorName, supersetColors, weightFor, withSupersetColors, workoutSetRows, type Day, type LoggedSet, type Prescription, type SupersetColor, type Unit } from "../lib/training";
+import { chartReps, estimatedMax, exerciseGroupLabel, formatPrescription, exerciseGroups, exercises, maxSetsPerLift, noteLimit, prescribedSetsLogged, sameSupersetColors, supersetColorName, supersetColors, weightFor, withSupersetColors, workoutSetRows, type Day, type LoggedSet, type Prescription, type SupersetColor, type Unit } from "../lib/training";
 
 type Account = { id: string; name: string; email: string; role: "coach" | "client" };
 type Client = Pick<Account, "id" | "name" | "email">;
@@ -379,7 +380,7 @@ function ExerciseSelect({ value, onChange }: { value: string; onChange: (value: 
   const [active, setActive] = useState(0);
   const groups = searchExercises(query ?? "");
   const options: string[] = groups.flatMap((group) => group.matches);
-  const retired = !(exercises as readonly string[]).includes(value);
+  const retired = Boolean(value) && !(exercises as readonly string[]).includes(value);
 
   useEffect(() => {
     list.current?.querySelector<HTMLElement>(`[data-index="${active}"]`)?.scrollIntoView({ block: "nearest" });
@@ -440,12 +441,12 @@ function ExerciseSelect({ value, onChange }: { value: string; onChange: (value: 
   </div>;
 }
 
-function ProgramBuilder({ initial, client, singleWorkout, onSaved, onCancel }: {
-  initial?: Program; client?: string; singleWorkout?: boolean; onSaved: () => Promise<void>; onCancel: () => void;
+function ProgramBuilder({ initial, client, singleWorkout, title, onSaved, onCancel }: {
+  initial?: Program; client?: string; singleWorkout?: boolean; title?: string; onSaved: (id: string) => Promise<void>; onCancel: () => void;
 }) {
   const [name, setName] = useState(initial?.name ?? "");
   const [days, setDays] = useState<Day[]>(initial?.days ?? [newDay(1)]);
-  const [savedId, setSavedId] = useState(initial?.id);
+  const [savedId, setSavedId] = useState(initial?.id || undefined);
   const assignmentId = useRef<string>(undefined);
   const action = useAction();
   function updateDay(index: number, changes: Partial<Day>) {
@@ -461,10 +462,10 @@ function ProgramBuilder({ initial, client, singleWorkout, onSaved, onCancel }: {
           assignmentId.current ??= crypto.randomUUID();
           await api("assign", { client, program: program.id, assignment: assignmentId.current });
         }
-        await onSaved();
+        await onSaved(program.id);
       });
     }}>
-      <h2>{singleWorkout ? "New workout" : initial ? "Edit program" : "New program"}</h2>
+      <h2>{title ?? (singleWorkout ? "New workout" : initial ? "Edit program" : "New program")}</h2>
       <label>{singleWorkout ? "Workout name" : "Program name"}<input value={name} onChange={(event) => setName(event.target.value)} required maxLength={80} autoFocus /></label>
       {days.map((day, index) => <fieldset key={index} className="program-day stack">
         <legend>Workout {index + 1}</legend>
@@ -489,7 +490,7 @@ function ProgramBuilder({ initial, client, singleWorkout, onSaved, onCancel }: {
             <label>to<input type="number" min={lift.rpe ?? 1} max="10" step="any" placeholder="—" aria-label="Top of RPE range (optional)"
               disabled={lift.rpe == null} value={lift.rpeMax ?? ""}
               onChange={(event) => edit({ rpeMax: event.target.value ? +event.target.value : undefined })} /></label>
-            <label className="lift-note">Note<input maxLength={60} placeholder="e.g. BW, optional" value={lift.note ?? ""}
+            <label className="lift-note">Note<input maxLength={noteLimit} placeholder="e.g. BW, optional" value={lift.note ?? ""}
               onChange={(event) => edit({ note: event.target.value || undefined })} /></label>
             <label>Superset<select value={lift.color ?? ""}
               onChange={(event) => edit({ color: (event.target.value || undefined) as SupersetColor | undefined })}>
@@ -564,6 +565,222 @@ function ProgramTemplates({ programs, refresh }: { programs: Program[]; refresh:
       })}>Update superset colors</button>
     </li>)}</ul>
     {notice && <p role="status">{notice}</p>}
+    <ErrorText error={action.error} />
+  </div>;
+}
+
+async function copyText(text: string) {
+  try { await navigator.clipboard.writeText(text); return true; } catch { return false; }
+}
+
+function download(name: string, text: string, type = "text/csv") {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const link = Object.assign(document.createElement("a"), { href: url, download: name });
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+const issueText = (issue: { row: number; message: string }) => issue.row ? `Row ${issue.row}: ${issue.message}` : issue.message;
+
+/** Labels for the parts of a row that are kept in the note because the program model has no field for them yet. */
+const inNote = (row: ImportRow) => [row.weight != null && "weight", row.cap && "cap", row.tempo && "tempo"]
+  .filter((item): item is string => Boolean(item));
+
+function Import({ programs, clients, refresh }: { programs: Program[]; clients: Client[]; refresh: () => Promise<void> }) {
+  const [csv, setCsv] = useState("");
+  const [source, setSource] = useState("");
+  const [fileName, setFileName] = useState("");
+  const [check, setCheck] = useState<ImportCheck>();
+  const [checkedSource, setCheckedSource] = useState("");
+  // Library name picked for each unknown exercise; null skips its rows.
+  const [mapping, setMapping] = useState<Record<string, string | null>>({});
+  const [reps, setReps] = useState<Record<number, number>>({});
+  const [names, setNames] = useState<Record<string, string>>({});
+  const [created, setCreated] = useState<Record<string, string>>({});
+  const [editing, setEditing] = useState<string>();
+  const [notice, setNotice] = useState("");
+  const action = useAction();
+
+  function runCheck() {
+    setCheck(checkImport(csv));
+    setCheckedSource(source.trim());
+    setMapping({}); setReps({}); setNames({}); setCreated({}); setEditing(undefined); setNotice("");
+  }
+  async function copy(text: string, done: string) {
+    setNotice(await copyText(text) ? done : "Copy didn't work in this browser. Select the text and copy it instead.");
+  }
+
+  const unknown = check ? [...new Map(check.rows.filter((row) => !row.exercise).map((row) => [unknownKey(row), row])).values()] : [];
+  const unresolved = unknown.filter((row) => !(unknownKey(row) in mapping));
+  const ready = check && !check.errors.length && check.rows.length > 0 && !unresolved.length;
+  const rows = check?.rows.map((row) => row.reps == null && reps[row.row] ? { ...row, reps: reps[row.row] } : row) ?? [];
+  const built = ready ? buildPrograms(rows, mapping) : undefined;
+  const numbers = checkedSource ? sourceNumbers(checkedSource) : undefined;
+  const nameOf = (original: string) => names[original] ?? original;
+  const noReps = new Set(check?.rows.filter((row) => row.reps == null).map((row) => row.row));
+
+  if (editing && built) {
+    const program = built.programs.find((item) => item.name === editing);
+    if (program) return <section className="stack">
+      <h1>Import</h1>
+      <ProgramBuilder title="Edit before creating" initial={{ id: "", name: nameOf(program.name), days: program.days }}
+        onCancel={() => setEditing(undefined)}
+        onSaved={async (id) => {
+          setCreated((current) => ({ ...current, [program.name]: id }));
+          setEditing(undefined);
+          await refresh();
+        }} />
+    </section>;
+  }
+
+  return <section className="stack">
+    <div className="section-heading"><h1>Import</h1></div>
+    <p className="muted">Bring in programs a coach keeps in notes, docs or spreadsheets. Their own AI turns the notes into a CSV, and the app checks every row before anything is saved.</p>
+
+    <div className="panel stack">
+      <h2>1. Turn notes into a CSV</h2>
+      <p>Copy the prompt, paste it into ChatGPT, Claude or any AI, then paste one client’s notes at the bottom. It replies with a CSV.</p>
+      <div className="actions">
+        <button className="primary" type="button" onClick={() => void copy(coachPrompt(), "Prompt copied. Paste it into your AI, then add your notes at the bottom.")}>Copy prompt</button>
+        <button type="button" onClick={() => download("barbell-therapy-import.csv", importTemplate)}>Download blank CSV</button>
+      </div>
+      <details><summary>Show the prompt</summary><pre className="import-prompt">{coachPrompt()}</pre></details>
+    </div>
+
+    <form className="panel stack" onSubmit={(event) => { event.preventDefault(); runCheck(); }}>
+      <h2>2. Upload the CSV</h2>
+      <label>CSV file<input type="file" accept=".csv,.txt,text/csv,text/plain" onChange={(event) => {
+        const file = event.target.files?.[0];
+        if (!file) return;
+        if (file.size > 500_000) { setNotice("That file is too large. Import one client at a time."); return; }
+        setFileName(file.name);
+        void file.text().then((text) => { setCsv(text); setCheck(undefined); });
+      }} /></label>
+      <label>Or paste the CSV<textarea rows={6} value={csv} spellCheck={false} placeholder={importTemplate}
+        onChange={(event) => { setCsv(event.target.value); setFileName(""); setCheck(undefined); }} /></label>
+      {fileName && <small>Loaded {fileName}</small>}
+      <label>Original notes (optional)<textarea rows={4} value={source} placeholder="Paste the notes you gave the AI. The app shows them next to the result and flags any number that isn’t in them."
+        onChange={(event) => { setSource(event.target.value); setCheck(undefined); }} /></label>
+      <div className="actions"><button className="primary" disabled={!csv.trim()}>Check CSV</button></div>
+    </form>
+
+    {notice && <p role="status">{notice}</p>}
+
+    {check && check.errors.length > 0 && <div className="panel stack import-errors" role="alert">
+      <h2>Fix {check.errors.length === 1 ? "this problem" : `these ${check.errors.length} problems`} first</h2>
+      <p className="muted">Nothing was imported. Fix the rows in a spreadsheet, or copy the list back to your AI and ask for a corrected CSV.</p>
+      <ul>{check.errors.map((issue, i) => <li key={i}>{issueText(issue)}</li>)}</ul>
+      <button type="button" onClick={() => void copy(`The Barbell Therapy app rejected this CSV. Fix these rows and send the whole corrected CSV again, in the same format:\n${check.errors.map(issueText).join("\n")}`, "Problems copied. Paste them into your AI.")}>Copy problems for your AI</button>
+    </div>}
+
+    {check && !check.errors.length && unknown.length > 0 && <div className="panel stack">
+      <h2>Exercises not in the library</h2>
+      <p className="muted">Pick the library exercise to use for each one, or skip its rows. The coach’s own name stays in the note.</p>
+      <ul className="workout-list">{unknown.map((row) => {
+        const key = unknownKey(row);
+        const count = check.rows.filter((item) => !item.exercise && unknownKey(item) === key).length;
+        return <li key={key} className="import-unknown">
+          <div className="workout-text"><strong>{row.originalName}</strong>
+            <small>{count} {count === 1 ? "row" : "rows"}{row.given.toUpperCase() !== unknownExercise ? ` · the CSV says “${row.given}”, which isn’t a library name` : ""}
+              {mapping[key] === null ? " · skipped" : ""}</small></div>
+          <ExerciseSelect value={mapping[key] ?? ""} onChange={(exercise) => setMapping((current) => ({ ...current, [key]: exercise }))} />
+          <button type="button" onClick={() => setMapping((current) => ({ ...current, [key]: null }))}>Skip</button>
+        </li>;
+      })}</ul>
+      <button type="button" className="text-button" onClick={() => void copy(unknown.map((row) => row.originalName).join("\n"), "Names copied. Send them over if they should be added to the library.")}>Copy names to add to the library</button>
+    </div>}
+
+    {check && !check.errors.length && check.warnings.filter((issue) => !/^No reps/.test(issue.message)).map((issue, i) =>
+      <p key={i} className="muted">{issueText(issue)}</p>)}
+
+    {built && built.errors.length > 0 && <div className="panel stack import-errors" role="alert">
+      <h2>Fix these first</h2>
+      <ul>{built.errors.map((issue, i) => <li key={i}>{issueText(issue)}</li>)}</ul>
+    </div>}
+
+    {built && !built.errors.length && <div className={checkedSource ? "import-review" : "stack"}>
+      {checkedSource && <div className="panel import-source"><h2>Original notes</h2><pre>{checkedSource}</pre></div>}
+      <div className="stack">
+        {!built.programs.length && <p className="panel muted">Every row was skipped, so there’s nothing to import.</p>}
+        {built.programs.map((program) => {
+          const name = nameOf(program.name);
+          const missingReps = program.days.some((day) => day.lifts.some((lift) => !lift.reps));
+          const id = created[program.name];
+          const duplicate = !id && programs.some((item) => item.name === name.trim());
+          return <div className="panel stack" key={program.name}>
+            <label>Program name<input value={name} maxLength={80} disabled={Boolean(id)}
+              onChange={(event) => setNames((current) => ({ ...current, [program.name]: event.target.value }))} /></label>
+            {duplicate && <small className="error">You already have a program with this name. Creating it adds a second one.</small>}
+            <small>{program.days.length} {program.days.length === 1 ? "workout" : "workouts"}. Prescribed weights, caps, tempo and video requests have no field of their own yet, so they’re kept in each exercise’s note.</small>
+            {program.days.map((day, d) => <div key={d} className="stack import-day">
+              <h3>{day.name}</h3>
+              <div className="table-wrap"><table className="import-table">
+                <thead><tr><th>Exercise</th><th>Prescription</th><th>Check</th></tr></thead>
+                <tbody>{day.lifts.map((lift, i) => {
+                  const row = program.rows[d][i];
+                  const notFound = numbers ? unsupportedNumbers(noReps.has(row.row) ? { ...row, reps: null } : row, numbers) : [];
+                  const kept = inNote(row);
+                  return <tr key={i} className={lift.color ? `superset-${lift.color}` : undefined}>
+                    <td><strong>{lift.exercise}</strong><small>Row {row.row} · {row.originalName}</small><SupersetTag color={lift.color} /></td>
+                    <td className="import-prescription">{noReps.has(row.row) && !id
+                      ? <label className="inline-label">{lift.sets} × <input type="number" min="1" max="100" aria-label={`Reps for ${lift.exercise}, row ${row.row}`}
+                        className="import-reps" value={reps[row.row] ?? ""} placeholder="reps"
+                        onChange={(event) => setReps((current) => ({ ...current, [row.row]: +event.target.value }))} />
+                        {lift.rpe != null && ` @ RPE ${lift.rpe}`}</label>
+                      : formatPrescription(lift)}
+                      {noReps.has(row.row) && <small>{id ? "Reps added in review." : lift.note ?? "No reps in the notes. Add reps."}</small>}</td>
+                    <td className="import-flags">
+                      {notFound.length > 0 && <span className="flag warn">Not in notes: {notFound.join(", ")}</span>}
+                      {kept.length > 0 && <span className="flag">In note: {kept.join(", ")}</span>}
+                      {!row.exercise && <span className="flag">Mapped from {row.originalName}</span>}
+                      {!notFound.length && !kept.length && row.exercise && <span className="muted">OK</span>}
+                    </td>
+                  </tr>;
+                })}</tbody>
+              </table></div>
+            </div>)}
+            {id ? <ImportAssign program={id} clients={clients} refresh={refresh} />
+              : <div className="actions">
+                <button className="primary" disabled={action.pending || missingReps || !name.trim()} onClick={() => void action.run(async () => {
+                  const result = await api<{ id: string }>("program", { name: name.trim(), days: program.days });
+                  setCreated((current) => ({ ...current, [program.name]: result.id }));
+                  await refresh();
+                })}>Create program</button>
+                <button type="button" disabled={action.pending} onClick={() => setEditing(program.name)}>Edit before creating</button>
+                {missingReps && <small>Add the missing reps first, or fix them in the editor.</small>}
+              </div>}
+          </div>;
+        })}
+        <ErrorText error={action.error} />
+      </div>
+    </div>}
+  </section>;
+}
+
+function ImportAssign({ program, clients, refresh }: { program: string; clients: Client[]; refresh: () => Promise<void> }) {
+  const action = useAction();
+  const [client, setClient] = useState("");
+  const [done, setDone] = useState("");
+  const attempt = useRef<{ client: string; id: string }>(undefined);
+  return <div className="stack">
+    <p role="status">Program created. It’s in Programs.</p>
+    {clients.length > 0 && <form className="assignment-picker" onSubmit={(event) => {
+      event.preventDefault();
+      void action.run(async () => {
+        if (attempt.current?.client !== client) attempt.current = { client, id: crypto.randomUUID() };
+        await api("assign", { client, program, assignment: attempt.current.id });
+        setDone(`Assigned to ${clients.find((person) => person.id === client)?.name ?? "the client"}.`);
+        attempt.current = undefined;
+        await refresh();
+      });
+    }}>
+      <label>Assign to a client (optional)<select value={client} required onChange={(event) => setClient(event.target.value)}>
+        <option value="" disabled>Select a client</option>
+        {clients.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
+      </select></label>
+      <button className="primary" disabled={action.pending || !client}>Assign</button>
+    </form>}
+    {done && <p role="status">{done}</p>}
     <ErrorText error={action.error} />
   </div>;
 }
@@ -1229,7 +1446,7 @@ export default function Home() {
   const tabBadge = (item: string) => item === "Check-ins" ? unread.messages
     : item === "Clients" ? unread.messages + unread.workouts : 0;
   const clientCounts = unread.clients[client] ?? { messages: 0, workouts: 0 };
-  const tabs = coach ? ["Clients", "Programs", "Exercises", "Calculator"] : ["Training", "Check-ins", "Exercises", "Calculator"];
+  const tabs = coach ? ["Clients", "Programs", "Import", "Exercises", "Calculator"] : ["Training", "Check-ins", "Exercises", "Calculator"];
   const activeTab = tabs.includes(tab) ? tab : tabs[0];
 
   const selectedClient = state?.account ? state.clients.find((person) => person.id === client) : undefined;
@@ -1293,6 +1510,7 @@ export default function Home() {
             onClick={() => setTab(item)}>{item}<Badge count={tabBadge(item)} label={item === "Clients" ? "new" : "unread"} /></button>)}
         </nav>
         {activeTab === "Programs" && <Programs programs={state.programs} refresh={refresh} />}
+        {activeTab === "Import" && <Import programs={state.programs} clients={state.clients} refresh={refresh} />}
         {/* Training stays mounted while another tab is open, so an open workout and its entries are still there on return. */}
         {!coach && <section className="stack" hidden={activeTab !== "Training"}>
           <div className="section-heading"><h1>Training</h1>

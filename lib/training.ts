@@ -68,6 +68,9 @@ export type SupersetColor = typeof supersetColors[number];
 
 export const supersetColorName = (color: SupersetColor) => color[0].toUpperCase() + color.slice(1);
 
+/** Longest prescription note. Raised from 60 to 120 for imports, which fold weight, cap, tempo and video requests into it. */
+export const noteLimit = 120;
+
 export type Prescription = {
   exercise: string;
   sets: number;
@@ -77,7 +80,7 @@ export type Prescription = {
   /** Target RPE, or the low end of an RPE range when `rpeMax` is set. Null when the coach gives no RPE. */
   rpe: number | null;
   rpeMax?: number;
-  /** Short coach note, e.g. "BW", "SSB" or "Optional". */
+  /** Short coach note (up to noteLimit), e.g. "BW", "SSB" or "Optional". */
   note?: string;
   /** Superset color. Exercises in the same day with the same color are a superset. */
   color?: SupersetColor;
