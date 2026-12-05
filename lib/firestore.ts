@@ -371,9 +371,12 @@ export function firestoreStore(): Store {
     async history(client, exercise) {
       const snapshot = await workouts.where("client", "==", client)
         .where("exercises", "array-contains-any", storedNamesFor(exercise)).get();
+      // Whole sessions only (newest 12), sets in the order they were done, so a day is never cut in half.
       return snapshot.docs.map((doc) => read<StoredWorkout>(doc)!).sort(recentWorkouts)
-        .flatMap(({ completed_at, day_name, sets }) => canonicalSets(sets).filter((set) => set.exercise === exercise)
-          .map((logged_set) => ({ completed_at, day_name, logged_set }))).slice(0, 24);
+        .map(({ completed_at, day_name, sets }) => canonicalSets(sets).filter((set) => set.exercise === exercise)
+          .sort((a, b) => a.lift - b.lift || a.set - b.set)
+          .map((logged_set) => ({ completed_at, day_name, logged_set })))
+        .filter((rows) => rows.length).slice(0, 12).flat();
     },
     async messages(client, coach) {
       const [clientDoc, snapshot] = await Promise.all([

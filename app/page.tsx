@@ -47,6 +47,10 @@ const estimate = (weight: number, reps: number, rpe: number | null) => {
   const max = estimatedMax(weight, reps, rpe);
   return max == null ? null : Math.round(max).toLocaleString();
 };
+const longDate = (value: string) => new Date(value).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+/** "250 lb × 5 @ 9", or "Bodyweight × 10" when no weight and no RPE. */
+const setLine = (set: LoggedSet) =>
+  `${set.weight > 0 ? `${set.weight.toLocaleString()} ${set.unit}` : "Bodyweight"} × ${set.reps}${set.rpe != null ? ` @ ${set.rpe}` : ""}`;
 const setEstimate = (set: LoggedSet) => {
   const value = set.weight > 0 ? estimate(set.weight, set.reps, set.rpe) : null;
   return value == null ? "—" : `${value} ${set.unit}`;
@@ -892,13 +896,27 @@ function ExerciseHistory({ exercise, client }: { exercise: string; client?: stri
   if (error) return <ErrorText error={error} />;
   if (!result) return <p className="muted" role="status">Loading history…</p>;
   if (!result.length) return <p className="muted">No sets logged for this exercise yet.</p>;
-  return <div className="table-wrap"><table>
-    <thead><tr><th>Workout</th><th>Weight</th><th>Reps</th><th>RPE</th><th>Est. 1RM</th></tr></thead>
-    <tbody>{result.map(({ completed_at, day_name, logged_set: set }, index) => <tr key={index}>
-      <td>{day_name}<small>{date(completed_at)}</small></td><td>{set.weight} {set.unit}</td><td>{set.reps}</td>
-      <td>{set.rpe ?? "—"}</td><td>{setEstimate(set)}</td>
-    </tr>)}</tbody>
-  </table></div>;
+  // One block per session, newest first: a bold date heading, then one line per set.
+  const sessions: { key: string; completed_at: string; day_name: string; sets: LoggedSet[] }[] = [];
+  for (const { completed_at, day_name, logged_set } of result) {
+    const key = `${completed_at}|${day_name}`;
+    const last = sessions.at(-1);
+    if (last?.key === key) last.sets.push(logged_set);
+    else sessions.push({ key, completed_at, day_name, sets: [logged_set] });
+  }
+  return <div className="history-list">
+    {sessions.map((session) => <section key={session.key} className="history-session">
+      <div className="history-head">
+        <h3>{longDate(session.completed_at)}</h3>
+        <span aria-hidden="true">e1RM</span>
+      </div>
+      {session.day_name && <small>{session.day_name}</small>}
+      <ul>{session.sets.map((set, index) => <li key={index}>
+        <span>{setLine(set)}</span>
+        <span className="history-e1rm" aria-label={`e1RM ${setEstimate(set)}`}>{setEstimate(set)}</span>
+      </li>)}</ul>
+    </section>)}
+  </div>;
 }
 
 function Library({ client, showHistory }: { client?: string; showHistory: boolean }) {
