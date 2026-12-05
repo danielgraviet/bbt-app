@@ -338,17 +338,25 @@ export function firestoreStore(): Store {
     async workouts(client) {
       const snapshot = await workouts.where("client", "==", client).get();
       return snapshot.docs.map((doc) => {
-        const { assignment_id, day, sets, notes, completed_at, finished_at, review_coach } = read<StoredWorkout>(doc)!;
+        const { assignment_id, day, sets, notes, swaps, completed_at, finished_at, review_coach } = read<StoredWorkout>(doc)!;
         return {
           assignment_id, day, sets: canonicalSets(sets), notes: notes ?? [], completed_at,
+          ...(swaps?.length ? { swaps: swaps.map((swap) => ({ ...swap, exercise: canonicalExercise(swap.exercise) })) } : {}),
           ...(finished_at ? { finished_at } : {}), ...(review_coach ? { needs_review: true } : {}),
         };
       }).sort(recentWorkouts);
     },
-    async log(client, coach, assignment, day, dayName, sets, notes, finish, isComplete) {
+    async log(client, coach, assignment, day, dayName, prescribedSets, notes, swaps, finish, isComplete) {
       const ref = workouts.doc(`${assignment}-${day}`);
       await db.runTransaction(async (transaction) => {
         const previous = read<StoredWorkout>(await transaction.get(ref));
+        // A save that sends no swaps (e.g. from a page loaded before swaps existed) keeps the saved ones,
+        // and sets are always stored under the exercise actually done, so history and e1RM follow it.
+        const liftSwaps = swaps ?? previous?.swaps ?? [];
+        const sets = prescribedSets.map((set) => {
+          const swap = liftSwaps.find((item) => item.lift === set.lift);
+          return swap ? { ...set, exercise: swap.exercise } : set;
+        });
         // Once finished, a workout stays finished: later auto-saves of edits keep the original finish time.
         const finished_at = previous?.finished_at ?? (finish ? isoNow() : undefined);
         // A workout that was already done before (including before badges existed) is never flagged again.
@@ -360,6 +368,7 @@ export function firestoreStore(): Store {
           client, assignment_id: assignment, day, day_name: dayName, sets,
           // A save that sends no notes (e.g. from a page loaded before notes existed) keeps the saved ones.
           notes: notes ?? previous?.notes ?? [],
+          swaps: liftSwaps,
           exercises: [...new Set(sets.map((set) => set.exercise))],
           completed_at: previous?.completed_at ?? isoNow(),
           ...(finished_at ? { finished_at } : {}),

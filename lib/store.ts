@@ -1,5 +1,5 @@
 import "server-only";
-import type { Day, LiftNote, LoggedSet } from "./training";
+import type { Day, LiftNote, LiftSwap, LoggedSet } from "./training";
 
 export type Account = {
   id: string;
@@ -13,7 +13,7 @@ export type GoogleIdentity = { uid: string; name: string; email: string };
 export type Program = { id: string; name: string; days: Day[] };
 export type Assignment = Program & { personal?: boolean };
 /** finished_at is set when the client taps Finish workout; auto-saves leave it unset. */
-export type Workout = { assignment_id: string; day: number; sets: LoggedSet[]; notes?: LiftNote[]; completed_at: string; finished_at?: string; needs_review?: boolean };
+export type Workout = { assignment_id: string; day: number; sets: LoggedSet[]; notes?: LiftNote[]; swaps?: LiftSwap[]; completed_at: string; finished_at?: string; needs_review?: boolean };
 export type History = { completed_at: string; day_name: string; logged_set: LoggedSet };
 export type Invite = { name: string; email: string; created_at: string; program?: string };
 export type AddClientResult = "linked" | "invited" | "has-coach" | "is-coach";
@@ -55,7 +55,7 @@ export interface Store {
    * flags it for the client's coach to review, unless it was already done before.
    */
   log(client: string, coach: string | null, assignment: string, day: number, dayName: string, sets: LoggedSet[],
-    notes: LiftNote[] | undefined, finish: boolean, isComplete: (sets: LoggedSet[]) => boolean): Promise<void>;
+    notes: LiftNote[] | undefined, swaps: LiftSwap[] | undefined, finish: boolean, isComplete: (sets: LoggedSet[]) => boolean): Promise<void>;
   history(client: string, exercise: string): Promise<History[]>;
   messages(client: string, coach: string): Promise<Message[]>;
   /** recipient is the account the message is unread for until they open the thread. */

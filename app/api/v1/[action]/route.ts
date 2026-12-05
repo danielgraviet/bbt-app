@@ -5,7 +5,7 @@ import { exchangeGoogleCredential, googleWebConfig, verifiedGoogleIdentity } fro
 import { autoAssignTemplates } from "../../../../lib/auto-assign";
 import { programTemplates } from "../../../../lib/program-templates";
 import { getStore, type Account, type Store } from "../../../../lib/store";
-import { canonicalExercise, knownExercises, liftNoteMax, maxSetsPerLift, noteLimit, prescribedSetsLogged, supersetColors, units, type LiftNote, type LoggedSet } from "../../../../lib/training";
+import { canonicalExercise, knownExercises, liftNoteMax, maxSetsPerLift, noteLimit, prescribedSetsLogged, supersetColors, units, type Day, type LiftNote, type LiftSwap, type LoggedSet } from "../../../../lib/training";
 
 const token = () => randomBytes(32).toString("hex");
 const digest = (value: string) => createHash("sha256").update(value).digest("hex");
@@ -53,6 +53,13 @@ function liftNotes(notes: LiftNote[], liftCount: number): LiftNote[] {
   const seen = new Set<number>();
   return notes.filter((note) => note.text && note.lift < liftCount && !seen.has(note.lift) && seen.add(note.lift))
     .sort((a, b) => a.lift - b.lift);
+}
+
+/** Swaps for lifts that exist, one per lift, in lift order. Picking the prescribed exercise again is no swap. */
+function liftSwaps(swaps: LiftSwap[], day: Day): LiftSwap[] {
+  const seen = new Set<number>();
+  return swaps.filter((swap) => day.lifts[swap.lift] && swap.exercise !== canonicalExercise(day.lifts[swap.lift].exercise)
+    && !seen.has(swap.lift) && seen.add(swap.lift)).sort((a, b) => a.lift - b.lift);
 }
 
 type Context = { params: Promise<{ action: string }> };
@@ -302,6 +309,7 @@ async function post(db: Store, request: NextRequest, action: string) {
         assignment: id, day: z.number().int().min(0).max(35), sets: z.array(loggedSet).max(400),
         finish: z.boolean().optional(),
         notes: z.array(z.object({ lift: z.number().int().min(0).max(19), text: liftNote })).max(20).optional(),
+        swaps: z.array(z.object({ lift: z.number().int().min(0).max(19), exercise })).max(20).optional(),
       }).parse(body);
       const assignment = await db.assignment(account.id, input.assignment);
       if (assignment?.personal) throw new ApiError(400, "Use the personal workout endpoint.");
@@ -319,7 +327,8 @@ async function post(db: Store, request: NextRequest, action: string) {
       const target = prescription.lifts.reduce((count, lift) => count + lift.sets, 0);
       const isComplete = (logged: LoggedSet[]) => target > 0 && prescribedSetsLogged(prescription, logged) >= target;
       await db.log(account.id, account.coach_id, input.assignment, input.day, prescription.name, sets,
-        input.notes && liftNotes(input.notes, prescription.lifts.length), input.finish === true, isComplete);
+        input.notes && liftNotes(input.notes, prescription.lifts.length),
+        input.swaps && liftSwaps(input.swaps, prescription), input.finish === true, isComplete);
       break;
     }
     case "message": {

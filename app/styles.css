@@ -245,3 +245,10 @@ tbody tr:last-child td { border-bottom: 0; }
 .flag.warn { background: #fbe3e3; color: var(--error); }
 .lift-note textarea { font-size: 1rem; }
 .lift-note-text { margin: 0; overflow-wrap: anywhere; }
+
+/* Change exercise: a client's swap for one session. */
+.lift-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.swap-note { margin: 2px 0 4px; font-size: 0.9rem; color: var(--accent, #3156a4); font-weight: 600; }
+.swap-from { font-weight: 400; font-size: 0.85em; color: var(--muted); }
+.link-button { background: none; border: 0; padding: 0; min-height: 0; color: inherit; text-decoration: underline; font: inherit; cursor: pointer; }
+.swap-picker { border-top: 1px solid var(--line); padding-top: 12px; }

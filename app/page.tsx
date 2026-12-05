@@ -5,7 +5,7 @@ import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 
 import { googleSignIn, type GoogleConfig } from "../lib/google-browser";
 import { buildPrograms, checkImport, coachPrompt, importTemplate, sourceNumbers, unknownExercise, unknownKey, unsupportedNumbers, type ImportCheck, type ImportRow } from "../lib/import-csv";
 import { programTemplates } from "../lib/program-templates";
-import { chartReps, estimatedMax, exerciseGroupLabel, formatPrescription, exerciseGroups, exercises, liftNoteMax, maxSetsPerLift, noteLimit, prescribedSetsLogged, sameSupersetColors, supersetColorName, supersetColors, weightFor, withSupersetColors, workoutSetRows, type Day, type LiftNote, type LoggedSet, type Prescription, type SupersetColor, type Unit } from "../lib/training";
+import { chartReps, estimatedMax, exerciseGroupLabel, formatPrescription, exerciseGroups, exercises, liftNoteMax, maxSetsPerLift, noteLimit, performedExercise, prescribedSetsLogged, sameSupersetColors, supersetColorName, supersetColors, weightFor, withSupersetColors, workoutSetRows, type Day, type LiftNote, type LiftSwap, type LoggedSet, type Prescription, type SupersetColor, type Unit } from "../lib/training";
 
 /** can_switch is true for coaches, who can use the app as their own client; view says which side is showing. */
 type Account = { id: string; name: string; email: string; role: "coach" | "client"; can_switch?: boolean; view?: "coach" | "client" };
@@ -13,7 +13,7 @@ type Client = Pick<Account, "id" | "name" | "email">;
 type Coach = Pick<Account, "id" | "name">;
 type Program = { id: string; name: string; days: Day[] };
 type Assignment = Program & { personal?: boolean };
-type Workout = { assignment_id: string; day: number; sets: LoggedSet[]; notes?: LiftNote[]; completed_at: string; finished_at?: string; needs_review?: boolean };
+type Workout = { assignment_id: string; day: number; sets: LoggedSet[]; notes?: LiftNote[]; swaps?: LiftSwap[]; completed_at: string; finished_at?: string; needs_review?: boolean };
 type Counts = { messages: number; workouts: number };
 type Unread = Counts & { clients: Record<string, Counts> };
 const noUnread: Unread = { messages: 0, workouts: 0, clients: {} };
@@ -377,7 +377,9 @@ function searchExercises(query: string) {
   }).filter((group) => group.matches.length);
 }
 
-function ExerciseSelect({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+function ExerciseSelect({ value, onChange, autoFocus = false, label = "Exercise" }: {
+  value: string; onChange: (value: string) => void; autoFocus?: boolean; label?: string;
+}) {
   const listId = useId();
   const list = useRef<HTMLUListElement>(null);
   const [open, setOpen] = useState(false);
@@ -405,7 +407,7 @@ function ExerciseSelect({ value, onChange }: { value: string; onChange: (value: 
   }
 
   return <div className="combo">
-    <input role="combobox" aria-label="Exercise" aria-expanded={open} aria-controls={listId} aria-autocomplete="list"
+    <input role="combobox" aria-label={label} autoFocus={autoFocus} aria-expanded={open} aria-controls={listId} aria-autocomplete="list"
       aria-activedescendant={open && options.length ? `${listId}-${active}` : undefined}
       autoComplete="off" spellCheck={false} placeholder="Search exercises"
       value={query ?? (retired ? `${value} (retired)` : value)}
@@ -996,11 +998,22 @@ function NoteInput({ exercise, value, onChange }: { exercise: string; value: str
 const noteList = (notes: Record<number, string>): LiftNote[] => Object.entries(notes)
   .map(([lift, text]) => ({ lift: +lift, text: text.trim() })).filter((note) => note.text).sort((a, b) => a.lift - b.lift);
 
+/** Swaps keyed by exercise position, in order, leaving out any that point back at the prescribed exercise. */
+const swapList = (swaps: Record<number, string>, day: Day): LiftSwap[] => Object.entries(swaps)
+  .map(([lift, exercise]) => ({ lift: +lift, exercise })).filter((swap) => day.lifts[swap.lift] && swap.exercise !== day.lifts[swap.lift].exercise)
+  .sort((a, b) => a.lift - b.lift);
+
 function WorkoutForm({ assignment, dayIndex, workout, refresh, onLogged, onFinished }: {
   assignment: Program; dayIndex: number; workout?: Workout; refresh: () => Promise<void>;
-  onLogged: (sets: LoggedSet[], notes: LiftNote[]) => void; onFinished: () => void;
+  onLogged: (sets: LoggedSet[], notes: LiftNote[], swaps: LiftSwap[]) => void; onFinished: () => void;
 }) {
   const day = assignment.days[dayIndex];
+  const [swaps, setSwaps] = useState<Record<number, string>>(() => Object.fromEntries(
+    (workout?.swaps ?? []).map((swap) => [swap.lift, swap.exercise])));
+  const [changing, setChanging] = useState<number>();
+  const swapsRef = useRef(swaps);
+  useEffect(() => { swapsRef.current = swaps; }, [swaps]);
+  const lastSwaps = useRef(JSON.stringify(workout?.swaps ?? []));
   const action = useAction();
   const [revision, setRevision] = useState(0);
   const [openHistory, setOpenHistory] = useState<number>();
@@ -1026,13 +1039,15 @@ function WorkoutForm({ assignment, dayIndex, workout, refresh, onLogged, onFinis
   async function send(sets: Omit<LoggedSet, "exercise">[], keepalive: boolean, finish = false) {
     const body = JSON.stringify(sets);
     const liftNotes = noteList(notesRef.current);
-    await api("workout", { assignment: assignment.id, day: dayIndex, sets, notes: liftNotes, ...(finish ? { finish: true } : {}) }, keepalive);
+    const liftSwaps = swapList(swapsRef.current, day);
+    await api("workout", { assignment: assignment.id, day: dayIndex, sets, notes: liftNotes, swaps: liftSwaps, ...(finish ? { finish: true } : {}) }, keepalive);
     lastSent.current = body;
     lastNotes.current = JSON.stringify(liftNotes);
+    lastSwaps.current = JSON.stringify(liftSwaps);
     const byKey = new Map(sets.map(({ lift, set, ...values }) => [`${lift}:${set}`, values]));
     setDraft((previous) => Object.fromEntries(Object.entries(previous)
       .map(([key, set]) => [key, { ...set, saved: byKey.get(key) }])));
-    onLogged(sets.map((set) => ({ ...set, exercise: day.lifts[set.lift].exercise })), liftNotes);
+    onLogged(sets.map((set) => ({ ...set, exercise: performedExercise(day, set.lift, liftSwaps)! })), liftNotes, liftSwaps);
   }
 
   // Background saves add and update sets but never remove one that is already logged:
@@ -1045,7 +1060,8 @@ function WorkoutForm({ assignment, dayIndex, workout, refresh, onLogged, onFinis
       return [{ lift, set: position, ...values }];
     }).sort((a, b) => a.lift - b.lift || a.set - b.set);
     // An empty list is only sent after the client removes the last logged (added) set.
-    const notesChanged = JSON.stringify(noteList(notesRef.current)) !== lastNotes.current;
+    const notesChanged = JSON.stringify(noteList(notesRef.current)) !== lastNotes.current
+      || JSON.stringify(swapList(swapsRef.current, day)) !== lastSwaps.current;
     if (!notesChanged && (JSON.stringify(sets) === lastSent.current || (!sets.length && lastSent.current === "[]"))) return null;
     return send(sets, keepalive);
   });
@@ -1100,13 +1116,39 @@ function WorkoutForm({ assignment, dayIndex, workout, refresh, onLogged, onFinis
     </div>
     <p className="muted">Log the sets you completed. Enter 0 for an unweighted set. RPE is optional (1–10).</p>
     {hasSupersets(day) && <p className="superset-hint">{supersetHint}</p>}
-    {day.lifts.map((lift, liftIndex) => <div className={`panel stack${lift.color ? ` superset-${lift.color}` : ""}`} key={liftIndex}>
+    {day.lifts.map((prescribed, liftIndex) => {
+      // The exercise the client is doing: their swap for this session, or the prescribed one. Same protocol either way.
+      const lift = { ...prescribed, exercise: swaps[liftIndex] ?? prescribed.exercise };
+      const swapped = lift.exercise !== prescribed.exercise;
+      function swap(exercise: string) {
+        setSwaps((previous) => {
+          const { [liftIndex]: _old, ...rest } = previous;
+          return exercise === prescribed.exercise ? rest : { ...rest, [liftIndex]: exercise };
+        });
+        setChanging(undefined);
+        if (openHistory === liftIndex) setOpenHistory(undefined);
+        autosave.schedule();
+      }
+      return <div className={`panel stack${lift.color ? ` superset-${lift.color}` : ""}`} key={liftIndex}>
       <div className="section-heading">
-        <div><h3>{lift.exercise}</h3><p className="muted">{formatPrescription(lift)}</p><SupersetTag color={lift.color} /></div>
-        <button type="button" aria-expanded={openHistory === liftIndex}
-          onClick={() => setOpenHistory(openHistory === liftIndex ? undefined : liftIndex)}>Recent history</button>
+        <div><h3>{lift.exercise}</h3>
+          {swapped && <p className="swap-note">Swapped from {prescribed.exercise} · <button type="button" className="link-button"
+            onClick={() => swap(prescribed.exercise)}>Undo</button></p>}
+          <p className="muted">{formatPrescription(lift)}</p><SupersetTag color={lift.color} /></div>
+        <div className="lift-actions">
+          <button type="button" aria-expanded={changing === liftIndex}
+            onClick={() => setChanging(changing === liftIndex ? undefined : liftIndex)}>Change exercise</button>
+          <button type="button" aria-expanded={openHistory === liftIndex}
+            onClick={() => setOpenHistory(openHistory === liftIndex ? undefined : liftIndex)}>Recent history</button>
+        </div>
       </div>
-      {openHistory === liftIndex && <ExerciseHistory key={`${liftIndex}:${revision}`} exercise={lift.exercise} />}
+      {changing === liftIndex && <div className="swap-picker stack">
+        <label>Do a different exercise today<ExerciseSelect autoFocus label={`Change ${lift.exercise} to`}
+          value={lift.exercise} onChange={swap} /></label>
+        <p className="muted">Same sets, reps and RPE. Only this workout changes, not your program.</p>
+        <div className="actions"><button type="button" onClick={() => setChanging(undefined)}>Cancel</button></div>
+      </div>}
+      {openHistory === liftIndex && <ExerciseHistory key={`${liftIndex}:${lift.exercise}:${revision}`} exercise={lift.exercise} />}
       <div className="set-grid workout-sets">
         <span>Set</span><span>Weight</span><span>Reps</span><span>RPE</span><span />
         {Array.from({ length: rowCounts[liftIndex] }, (_, index) => {
@@ -1144,7 +1186,8 @@ function WorkoutForm({ assignment, dayIndex, workout, refresh, onLogged, onFinis
         setNotes((previous) => ({ ...previous, [liftIndex]: value }));
         autosave.schedule();
       }} />
-    </div>)}
+    </div>;
+    })}
     <div className="actions">
       <button className="primary" disabled={action.pending}>{alreadyFinished ? "Save changes" : "Finish workout"}</button>
       <AutosaveStatus status={autosave.status} />
@@ -1156,16 +1199,16 @@ function WorkoutForm({ assignment, dayIndex, workout, refresh, onLogged, onFinis
 // Read-only copy of the client's tracking screen: one panel per exercise, superset colors, added sets tagged.
 // Prescribed rows the client left empty show a dash, so the coach sees exactly what was entered.
 function WorkoutLog({ workout, day, personal = false }: { workout?: Workout; day: Day; personal?: boolean }) {
-  if (!workout || (!workout.sets.length && !workout.notes?.length)) return <p className="muted">No sets logged yet.</p>;
+  if (!workout || (!workout.sets.length && !workout.notes?.length && !workout.swaps?.length)) return <p className="muted">No sets logged yet.</p>;
   const noteFor = (index: number) => workout.notes?.find((note) => note.lift === index)?.text;
-  const groups = workoutSetRows(day, workout.sets);
+  const groups = workoutSetRows(day, workout.sets, workout.swaps);
   return <div className="stack workout-review">
     <p className="muted">{workout.finished_at ? `Finished ${date(workout.finished_at)}` : `In progress · last saved ${date(workout.completed_at)}`}</p>
     {!personal && hasSupersets(day) && <p className="superset-hint">{supersetHint}</p>}
-    {groups.map(({ lift, exercise, rows }, groupIndex) => {
+    {groups.map(({ lift, exercise, swappedFrom, rows }, groupIndex) => {
       const color = personal ? undefined : lift?.color;
       return <div className={`panel stack${color ? ` superset-${color}` : ""}`} key={groupIndex}>
-        <div><h3>{exercise}</h3>{!personal && lift && <p className="muted">{formatPrescription(lift)}</p>}<SupersetTag color={color} /></div>
+        <div><h3>{exercise}{swappedFrom && <span className="swap-from"> (swapped from {swappedFrom})</span>}</h3>{!personal && lift && <p className="muted">{formatPrescription(lift)}</p>}<SupersetTag color={color} /></div>
         <div className="set-grid review-sets" role="table" aria-label={`${exercise} sets`}>
           <span role="columnheader">Set</span><span role="columnheader">Weight</span><span role="columnheader">Reps</span>
           <span role="columnheader">RPE</span><span role="columnheader">Est. 1RM</span>
@@ -1341,7 +1384,7 @@ function PersonalWorkout({ assignment, workout, refresh, onClose, onSaved }: {
 
 function Training({ assignments, workouts, refresh, onLogged, readOnly = false, client }: {
   assignments: Assignment[]; workouts: Workout[]; refresh: () => Promise<void>; readOnly?: boolean;
-  onLogged?: (assignment: string, day: number, sets: LoggedSet[], notes: LiftNote[]) => void;
+  onLogged?: (assignment: string, day: number, sets: LoggedSet[], notes: LiftNote[], swaps: LiftSwap[]) => void;
   /** Set for a coach's read-only view: opening a completed workout marks it reviewed. */
   client?: string;
 }) {
@@ -1382,7 +1425,7 @@ function Training({ assignments, workouts, refresh, onLogged, readOnly = false, 
           <WorkoutLog workout={workout} day={day} personal={assignment.personal} />
         </div>
         : <WorkoutForm key={`${assignment.id}:${dayIndex}`} assignment={assignment} dayIndex={dayIndex}
-          workout={workout} refresh={refresh} onLogged={(sets, notes) => onLogged?.(assignment.id, dayIndex, sets, notes)}
+          workout={workout} refresh={refresh} onLogged={(sets, notes, swaps) => onLogged?.(assignment.id, dayIndex, sets, notes, swaps)}
           onFinished={() => { setNotice(workout?.finished_at ? "Changes saved." : `${day.name} complete. Nice work.`); done(); }} />}
     </div>;
   }
@@ -1500,12 +1543,12 @@ export default function Home() {
   const selectedClient = state?.account ? state.clients.find((person) => person.id === client) : undefined;
 
   // Shows sets saved from an open workout in the workout list right away, without waiting for a refresh.
-  const logged = useCallback((assignment: string, day: number, sets: LoggedSet[], notes: LiftNote[]) => {
+  const logged = useCallback((assignment: string, day: number, sets: LoggedSet[], notes: LiftNote[], swaps: LiftSwap[]) => {
     setState((previous) => {
       if (!previous?.account) return previous;
       const current = previous.workouts.find((item) => item.assignment_id === assignment && item.day === day);
       const others = previous.workouts.filter((item) => item !== current);
-      const workout = { ...current, assignment_id: assignment, day, sets, notes, completed_at: current?.completed_at ?? new Date().toISOString() };
+      const workout = { ...current, assignment_id: assignment, day, sets, notes, swaps, completed_at: current?.completed_at ?? new Date().toISOString() };
       return { ...previous, workouts: [workout, ...others] };
     });
   }, []);

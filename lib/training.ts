@@ -128,6 +128,17 @@ export const sameSupersetColors = (a: Day[], b: Day[]) =>
 export type LiftNote = { lift: number; text: string };
 export const liftNoteMax = 200;
 
+/**
+ * A client's exercise change for one session: they did `exercise` in place of the prescribed lift at `lift`
+ * (e.g. Seated Cable Row for "Row (Any)"). The prescription (sets, reps, RPE, note, color) stays, and the
+ * sets are logged under `exercise`. Only that session changes, never the program or other days.
+ */
+export type LiftSwap = { lift: number; exercise: string };
+
+/** The exercise actually done at `liftIndex`: the client's swap if they made one, else the prescribed one. */
+export const performedExercise = (day: Day, liftIndex: number, swaps?: LiftSwap[]) =>
+  swaps?.find((swap) => swap.lift === liftIndex)?.exercise ?? day.lifts[liftIndex]?.exercise;
+
 export type LoggedSet = {
   lift: number;
   set: number;
@@ -195,13 +206,14 @@ export type WorkoutSetRow = { index: number; added: boolean; logged?: LoggedSet 
  * no longer in the day are kept at the end, grouped by exercise, so nothing the client entered is hidden.
  * Kept separate from the UI so a "protocol vs actual" view can reuse it.
  */
-export type WorkoutSetGroup = { lift?: Prescription; exercise: string; rows: WorkoutSetRow[] };
+export type WorkoutSetGroup = { lift?: Prescription; exercise: string; swappedFrom?: string; rows: WorkoutSetRow[] };
 
-export function workoutSetRows(day: Day, sets: LoggedSet[]): WorkoutSetGroup[] {
+export function workoutSetRows(day: Day, sets: LoggedSet[], swaps?: LiftSwap[]): WorkoutSetGroup[] {
   const groups: WorkoutSetGroup[] = day.lifts.map((lift, liftIndex) => {
     const logged = sets.filter((set) => set.lift === liftIndex);
     const count = Math.max(lift.sets, ...logged.map((set) => set.set + 1));
-    return { lift, exercise: lift.exercise, rows: Array.from({ length: count }, (_, index) => ({
+    const exercise = performedExercise(day, liftIndex, swaps);
+    return { lift, exercise, ...(exercise !== lift.exercise ? { swappedFrom: lift.exercise } : {}), rows: Array.from({ length: count }, (_, index) => ({
       index, added: index >= lift.sets, logged: logged.find((set) => set.set === index),
     })) };
   });
