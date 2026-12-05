@@ -11,6 +11,10 @@ const token = () => randomBytes(32).toString("hex");
 const digest = (value: string) => createHash("sha256").update(value).digest("hex");
 const cookie = "bbt_google_session";
 const sessionAge = 60 * 60 * 24 * 30;
+/** Which side a coach is using: their coach screens, or their own client profile. Clients ignore it. */
+const viewCookie = "bbt_view";
+const views = ["coach", "client"] as const;
+type View = (typeof views)[number];
 const id = z.uuid();
 const label = z.string().trim().min(1).max(80);
 const emailAddress = z.string().trim().toLowerCase().max(254).pipe(z.email());
@@ -71,10 +75,23 @@ function sessionToken(request: NextRequest) {
     ?? request.cookies.get(cookie)?.value;
 }
 
-async function currentAccount(db: Store, request: NextRequest) {
+function requestedView(request: NextRequest): View {
+  const value = request.headers.get("x-bbt-view") ?? request.cookies.get(viewCookie)?.value;
+  return value === "client" ? "client" : "coach";
+}
+
+/**
+ * The signed-in account to act as. A coach who switched to client view acts as their own client profile, a separate
+ * client account whose coach is them, so everything they do there is checked exactly like a real client's.
+ */
+async function currentUser(db: Store, request: NextRequest) {
   const secret = sessionToken(request);
   if (!secret) return undefined;
-  return db.accountForSession(digest(secret));
+  const signedIn = await db.accountForSession(digest(secret));
+  if (!signedIn) return undefined;
+  if (signedIn.role !== "coach") return { account: signedIn, canSwitch: false, view: "client" as View };
+  const view = requestedView(request);
+  return { account: view === "client" ? await db.selfClient(signedIn) : signedIn, canSwitch: true, view };
 }
 
 function returnToApp(location: "/" | "/?sign-in=failed") {
@@ -128,8 +145,9 @@ async function clientScope(db: Store, account: Account, client: string | null) {
 }
 
 async function get(db: Store, request: NextRequest, action: string) {
-  const account = await currentAccount(db, request);
-  if (!account) {
+  const user = await currentUser(db, request);
+  const account = user?.account;
+  if (!user || !account) {
     if (action !== "state") throw new ApiError(401, "Sign in to continue.");
     return NextResponse.json({ account: null, google: googleWebConfig() });
   }
@@ -156,7 +174,7 @@ async function get(db: Store, request: NextRequest, action: string) {
     account.role === "client" && !coach ? db.coaches() : [],
     db.unread(account),
   ]);
-  return NextResponse.json({ account, clients, invites, programs, assignments, workouts, messages, unread, coach: coach ? { id: coach.id, name: coach.name } : null,
+  return NextResponse.json({ account: { ...account, can_switch: user.canSwitch, view: user.view }, clients, invites, programs, assignments, workouts, messages, unread, coach: coach ? { id: coach.id, name: coach.name } : null,
     coaches: coaches.map(({ id, name }) => ({ id, name })) });
 }
 
@@ -180,14 +198,26 @@ async function post(db: Store, request: NextRequest, action: string) {
     return signIn(db, request, idToken);
   }
 
-  const account = await currentAccount(db, request);
-  if (!account) throw new ApiError(401, "Sign in to continue.");
+  const user = await currentUser(db, request);
+  if (!user) throw new ApiError(401, "Sign in to continue.");
+  const { account } = user;
 
   switch (action) {
     case "logout": {
       await db.revokeSession(digest(sessionToken(request)!));
       const response = NextResponse.json({ ok: true });
       response.cookies.delete(cookie);
+      response.cookies.delete(viewCookie);
+      return response;
+    }
+    case "view": {
+      if (!user.canSwitch) throw new ApiError(403, "Only coaches can switch views.");
+      const input = z.object({ view: z.enum(views) }).parse(body);
+      const response = NextResponse.json({ view: input.view });
+      response.cookies.set(viewCookie, input.view, {
+        httpOnly: true, sameSite: "lax", secure: process.env.VERCEL === "1" || request.nextUrl.protocol === "https:",
+        path: "/", maxAge: 60 * 60 * 24 * 365,
+      });
       return response;
     }
     case "connect-coach": {

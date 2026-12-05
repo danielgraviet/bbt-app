@@ -54,6 +54,10 @@ fieldset { min-width: 0; }
 .brand { font-weight: 650; }
 .account { font-size: .875rem; }
 .account span { max-width: 11rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.view-switch { display: inline-flex; border: 1px solid var(--line); border-radius: .375rem; overflow: hidden; }
+.view-switch button { border: 0; border-radius: 0; background: transparent; color: var(--muted); padding: .35rem .6rem; font-size: .8125rem; white-space: nowrap; }
+.view-switch button + button { border-left: 1px solid var(--line); }
+.view-switch button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
 main { padding-block: 1.25rem 3rem; }
 .auth { max-width: 26rem; margin: 2rem auto; display: grid; gap: 1rem; }
 .tabs { display: flex; gap: .25rem; overflow-x: auto; border-bottom: 1px solid var(--line); margin-bottom: 1.35rem; }

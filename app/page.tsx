@@ -7,7 +7,8 @@ import { buildPrograms, checkImport, coachPrompt, importTemplate, sourceNumbers,
 import { programTemplates } from "../lib/program-templates";
 import { chartReps, estimatedMax, exerciseGroupLabel, formatPrescription, exerciseGroups, exercises, liftNoteMax, maxSetsPerLift, noteLimit, prescribedSetsLogged, sameSupersetColors, supersetColorName, supersetColors, weightFor, withSupersetColors, workoutSetRows, type Day, type LiftNote, type LoggedSet, type Prescription, type SupersetColor, type Unit } from "../lib/training";
 
-type Account = { id: string; name: string; email: string; role: "coach" | "client" };
+/** can_switch is true for coaches, who can use the app as their own client; view says which side is showing. */
+type Account = { id: string; name: string; email: string; role: "coach" | "client"; can_switch?: boolean; view?: "coach" | "client" };
 type Client = Pick<Account, "id" | "name" | "email">;
 type Coach = Pick<Account, "id" | "name">;
 type Program = { id: string; name: string; days: Day[] };
@@ -1501,6 +1502,11 @@ export default function Home() {
       : previous);
   }
 
+  async function switchView(view: "coach" | "client") {
+    await api("view", { view });
+    await resetAfterSignOut();
+  }
+
   async function resetAfterSignOut() {
     requestVersion.current++;
     currentClient.current = "";
@@ -1522,6 +1528,12 @@ export default function Home() {
       <div className="brand"><img src="/bbt.svg" alt="" width="30" height="30" />Barbell Therapy</div>
       {account && <div className="account">
         <span>{account.name}</span>
+        {account.can_switch && <div className="view-switch" role="group" aria-label="View">
+          {(["coach", "client"] as const).map((view) => <button type="button" key={view} disabled={action.pending}
+            aria-pressed={account.view === view} onClick={() => {
+              if (account.view !== view) void action.run(() => switchView(view));
+            }}>{view === "coach" ? "Coach view" : "Client view"}</button>)}
+        </div>}
         <button disabled={action.pending} onClick={() => void action.run(async () => {
           await api("logout", {});
           await resetAfterSignOut();
@@ -1567,7 +1579,7 @@ export default function Home() {
                   const counts = unread.clients[person.id];
                   const fresh = counts ? counts.messages + counts.workouts : 0;
                   return <option key={person.id} value={person.id}>
-                    {fresh ? "● " : ""}{person.name} ({person.email}){fresh ? ` · ${fresh} new` : ""}
+                    {fresh ? "● " : ""}{person.name} ({person.email}){person.email === account?.email ? " · you" : ""}{fresh ? ` · ${fresh} new` : ""}
                   </option>;
                 })}
               </select>

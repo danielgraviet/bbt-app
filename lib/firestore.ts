@@ -16,7 +16,11 @@ const inviteAssignmentId = (program: string, client: string) => {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-5${hex.slice(13, 16)}-a${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 };
 type Session = { account: string; expires: number };
-type StoredAccount = Account & { google_uid?: string; coach_connected_at?: string };
+/**
+ * self_of marks a coach's own client profile (their "client view"): a separate account, with no Google sign-in of its own,
+ * whose coach is that coach. It shares the coach's name and email but is always a client.
+ */
+type StoredAccount = Account & { google_uid?: string; coach_connected_at?: string; self_of?: string };
 /** unread_by holds the recipient's account id until they open the thread; messages sent before badges have none. */
 type StoredMessage = Message & { coach?: string; client?: string; unread_by?: string };
 type StoredProgram = Program & { coach: string };
@@ -31,8 +35,19 @@ function read<T>(document: DocumentSnapshot) {
   return document.data() as T | undefined;
 }
 
-function publicAccount({ id, name, email, coach_id }: StoredAccount): Account {
-  return { id, name, email, role: isCoachEmail(email) ? "coach" : "client", coach_id: coach_id ?? null };
+function publicAccount({ id, name, email, coach_id, self_of }: StoredAccount): Account {
+  return { id, name, email, role: !self_of && isCoachEmail(email) ? "coach" : "client", coach_id: coach_id ?? null };
+}
+
+/** True for accounts that can sit on a coach's roster: regular clients and a coach's own client profile. */
+function isClientRecord(account: Pick<StoredAccount, "email" | "self_of" | "coach_id">) {
+  return account.self_of ? account.self_of === account.coach_id : !isCoachEmail(account.email);
+}
+
+/** Stable id of a coach's own client profile. */
+function selfClientId(coach: string) {
+  const hex = createHash("sha256").update(`self-client:${coach}`).digest("hex");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-5${hex.slice(13, 16)}-a${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
 function profile({ id, name, email }: StoredAccount) {
@@ -160,6 +175,15 @@ export function firestoreStore(): Store {
         return true;
       });
     },
+    async selfClient(coach) {
+      const ref = accounts.doc(selfClientId(coach.id));
+      const stored = read<StoredAccount>(await ref.get());
+      const wanted = { id: ref.id, name: coach.name, email: coach.email, role: "client" as const, coach_id: coach.id, self_of: coach.id };
+      if (!stored || stored.name !== wanted.name || stored.email !== wanted.email || stored.coach_id !== coach.id || stored.self_of !== coach.id) {
+        await ref.set({ ...wanted, ...(stored ? {} : { coach_connected_at: isoNow() }) }, { merge: true });
+      }
+      return publicAccount(wanted);
+    },
     async accountForSession(token) {
       const session = read<Session>(await sessions.doc(token).get());
       if (!session || session.expires <= Date.now()) return undefined;
@@ -173,9 +197,9 @@ export function firestoreStore(): Store {
       await sessions.doc(token).delete();
     },
     async clients(coach) {
-      const snapshot = await accounts.where("coach_id", "==", coach).select("id", "name", "email").get();
+      const snapshot = await accounts.where("coach_id", "==", coach).select("id", "name", "email", "coach_id", "self_of").get();
       return snapshot.docs.map((doc) => read<StoredAccount>(doc)!)
-        .filter((account) => !isCoachEmail(account.email)).map(profile)
+        .filter(isClientRecord).map(profile)
         .sort((a, b) => a.name.localeCompare(b.name) || a.email.localeCompare(b.email));
     },
     addClient(coach, name, email) {
@@ -229,7 +253,7 @@ export function firestoreStore(): Store {
     },
     async ownsClient(coach, client) {
       const account = read<StoredAccount>(await accounts.doc(client).get());
-      return Boolean(account && !isCoachEmail(account.email) && account.coach_id === coach);
+      return Boolean(account && isClientRecord(account) && account.coach_id === coach);
     },
     async programs(coach) {
       const snapshot = await programs.where("coach", "==", coach).get();
@@ -376,11 +400,11 @@ export function firestoreStore(): Store {
         return result;
       }
       const [roster, messageDocs, workoutDocs] = await Promise.all([
-        accounts.where("coach_id", "==", account.id).select("email").get(),
+        accounts.where("coach_id", "==", account.id).select("email", "coach_id", "self_of").get(),
         unreadMessages,
         workouts.where("review_coach", "==", account.id).select("client").get(),
       ]);
-      const clients = new Set(roster.docs.filter((doc) => !isCoachEmail(read<StoredAccount>(doc)!.email)).map((doc) => doc.id));
+      const clients = new Set(roster.docs.filter((doc) => isClientRecord(read<StoredAccount>(doc)!)).map((doc) => doc.id));
       const entry = (client: string) => result.clients[client] ??= { messages: 0, workouts: 0 };
       for (const doc of messageDocs.docs) {
         const { client, coach } = read<StoredMessage>(doc)!;

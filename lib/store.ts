@@ -27,6 +27,8 @@ export interface Store {
   coachProfile(id: string): Promise<Profile | undefined>;
   connectCoach(client: string, coach: string): Promise<boolean>;
   accountForSession(token: string): Promise<Account | undefined>;
+  /** The coach's own client profile (created on first use), whose coach is that coach. */
+  selfClient(coach: Account): Promise<Account>;
   createSession(token: string, account: string): Promise<void>;
   revokeSession(token: string): Promise<void>;
   clients(coach: string): Promise<Profile[]>;
