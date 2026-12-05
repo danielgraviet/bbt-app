@@ -5,7 +5,7 @@ import { exchangeGoogleCredential, googleWebConfig, verifiedGoogleIdentity } fro
 import { autoAssignTemplates } from "../../../../lib/auto-assign";
 import { programTemplates } from "../../../../lib/program-templates";
 import { getStore, type Account, type Store } from "../../../../lib/store";
-import { canonicalExercise, knownExercises, maxSetsPerLift, noteLimit, prescribedSetsLogged, supersetColors, units, type LoggedSet } from "../../../../lib/training";
+import { canonicalExercise, knownExercises, liftNoteMax, maxSetsPerLift, noteLimit, prescribedSetsLogged, supersetColors, units, type LiftNote, type LoggedSet } from "../../../../lib/training";
 
 const token = () => randomBytes(32).toString("hex");
 const digest = (value: string) => createHash("sha256").update(value).digest("hex");
@@ -41,6 +41,15 @@ const loggedSet = setValues.extend({
   lift: z.number().int().min(0).max(19),
   set: z.number().int().min(0).max(maxSetsPerLift - 1),
 });
+
+const liftNote = z.string().trim().max(liftNoteMax);
+
+/** Non-empty notes for lifts that exist, one per lift, in lift order. */
+function liftNotes(notes: LiftNote[], liftCount: number): LiftNote[] {
+  const seen = new Set<number>();
+  return notes.filter((note) => note.text && note.lift < liftCount && !seen.has(note.lift) && seen.add(note.lift))
+    .sort((a, b) => a.lift - b.lift);
+}
 
 type Context = { params: Promise<{ action: string }> };
 
@@ -240,8 +249,11 @@ async function post(db: Store, request: NextRequest, action: string) {
       }
       const input = z.object({
         id, name: label,
-        lifts: z.array(z.object({ exercise, sets: z.array(setValues).min(1).max(12) })).min(1).max(20),
+        lifts: z.array(z.object({
+          exercise, sets: z.array(setValues).min(1).max(12), note: liftNote.optional(),
+        })).min(1).max(20),
       }).parse(body);
+      const notes = liftNotes(input.lifts.map((lift, index) => ({ lift: index, text: lift.note ?? "" })), input.lifts.length);
       const lifts = input.lifts.map((lift) => ({
         exercise: lift.exercise, sets: lift.sets.length, reps: lift.sets[0].reps, rpe: lift.sets[0].rpe ?? 7,
       }));
@@ -249,7 +261,7 @@ async function post(db: Store, request: NextRequest, action: string) {
         ...set, exercise: lift.exercise, lift: index, set: position,
       })));
       const workout = { id: input.id, name: input.name, days: [{ name: input.name, lifts }] };
-      if (!await db.savePersonalWorkout(account.id, workout, sets)) {
+      if (!await db.savePersonalWorkout(account.id, workout, sets, notes)) {
         throw new ApiError(404, "Workout not found.");
       }
       return NextResponse.json({ id: workout.id });
@@ -259,6 +271,7 @@ async function post(db: Store, request: NextRequest, action: string) {
       const input = z.object({
         assignment: id, day: z.number().int().min(0).max(35), sets: z.array(loggedSet).max(400),
         finish: z.boolean().optional(),
+        notes: z.array(z.object({ lift: z.number().int().min(0).max(19), text: liftNote })).max(20).optional(),
       }).parse(body);
       const assignment = await db.assignment(account.id, input.assignment);
       if (assignment?.personal) throw new ApiError(400, "Use the personal workout endpoint.");
@@ -275,7 +288,8 @@ async function post(db: Store, request: NextRequest, action: string) {
       sets.sort((a, b) => a.lift - b.lift || a.set - b.set);
       const target = prescription.lifts.reduce((count, lift) => count + lift.sets, 0);
       const isComplete = (logged: LoggedSet[]) => target > 0 && prescribedSetsLogged(prescription, logged) >= target;
-      await db.log(account.id, account.coach_id, input.assignment, input.day, prescription.name, sets, input.finish === true, isComplete);
+      await db.log(account.id, account.coach_id, input.assignment, input.day, prescription.name, sets,
+        input.notes && liftNotes(input.notes, prescription.lifts.length), input.finish === true, isComplete);
       break;
     }
     case "message": {

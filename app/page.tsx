@@ -5,14 +5,14 @@ import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 
 import { googleSignIn, type GoogleConfig } from "../lib/google-browser";
 import { buildPrograms, checkImport, coachPrompt, importTemplate, sourceNumbers, unknownExercise, unknownKey, unsupportedNumbers, type ImportCheck, type ImportRow } from "../lib/import-csv";
 import { programTemplates } from "../lib/program-templates";
-import { chartReps, estimatedMax, exerciseGroupLabel, formatPrescription, exerciseGroups, exercises, maxSetsPerLift, noteLimit, prescribedSetsLogged, sameSupersetColors, supersetColorName, supersetColors, weightFor, withSupersetColors, workoutSetRows, type Day, type LoggedSet, type Prescription, type SupersetColor, type Unit } from "../lib/training";
+import { chartReps, estimatedMax, exerciseGroupLabel, formatPrescription, exerciseGroups, exercises, liftNoteMax, maxSetsPerLift, noteLimit, prescribedSetsLogged, sameSupersetColors, supersetColorName, supersetColors, weightFor, withSupersetColors, workoutSetRows, type Day, type LiftNote, type LoggedSet, type Prescription, type SupersetColor, type Unit } from "../lib/training";
 
 type Account = { id: string; name: string; email: string; role: "coach" | "client" };
 type Client = Pick<Account, "id" | "name" | "email">;
 type Coach = Pick<Account, "id" | "name">;
 type Program = { id: string; name: string; days: Day[] };
 type Assignment = Program & { personal?: boolean };
-type Workout = { assignment_id: string; day: number; sets: LoggedSet[]; completed_at: string; finished_at?: string; needs_review?: boolean };
+type Workout = { assignment_id: string; day: number; sets: LoggedSet[]; notes?: LiftNote[]; completed_at: string; finished_at?: string; needs_review?: boolean };
 type Counts = { messages: number; workouts: number };
 type Unread = Counts & { clients: Record<string, Counts> };
 const noUnread: Unread = { messages: 0, workouts: 0, clients: {} };
@@ -966,9 +966,20 @@ function Calculator() {
 
 type DraftSet = { weight: string; reps: string; rpe: string; unit: Unit; saved?: SetValues; id?: string };
 
+function NoteInput({ exercise, value, onChange }: { exercise: string; value: string; onChange: (value: string) => void }) {
+  return <label className="lift-note">Notes
+    <textarea aria-label={`${exercise}, notes`} rows={2} maxLength={liftNoteMax}
+      placeholder="Optional, e.g. left knee felt off" value={value} onChange={(event) => onChange(event.target.value)} />
+  </label>;
+}
+
+/** Trimmed, non-empty notes keyed by exercise position, in order. */
+const noteList = (notes: Record<number, string>): LiftNote[] => Object.entries(notes)
+  .map(([lift, text]) => ({ lift: +lift, text: text.trim() })).filter((note) => note.text).sort((a, b) => a.lift - b.lift);
+
 function WorkoutForm({ assignment, dayIndex, workout, refresh, onLogged, onFinished }: {
   assignment: Program; dayIndex: number; workout?: Workout; refresh: () => Promise<void>;
-  onLogged: (sets: LoggedSet[]) => void; onFinished: () => void;
+  onLogged: (sets: LoggedSet[], notes: LiftNote[]) => void; onFinished: () => void;
 }) {
   const day = assignment.days[dayIndex];
   const action = useAction();
@@ -981,21 +992,28 @@ function WorkoutForm({ assignment, dayIndex, workout, refresh, onLogged, onFinis
   // Rows per exercise: the prescribed sets plus any the client added (kept when a saved workout reopens).
   const [rowCounts, setRowCounts] = useState<number[]>(() => day.lifts.map((lift, liftIndex) => Math.max(lift.sets,
     ...(workout?.sets ?? []).filter((set) => set.lift === liftIndex).map((set) => set.set + 1))));
+  const [notes, setNotes] = useState<Record<number, string>>(() => Object.fromEntries(
+    (workout?.notes ?? []).map((note) => [note.lift, note.text])));
   const draftRef = useRef(draft);
   useEffect(() => { draftRef.current = draft; }, [draft]);
+  const notesRef = useRef(notes);
+  useEffect(() => { notesRef.current = notes; }, [notes]);
   const lastSent = useRef(JSON.stringify((workout?.sets ?? [])
     .map(({ lift, set, weight, reps, rpe, unit }) => ({ lift, set, weight, reps, rpe, unit }))));
+  const lastNotes = useRef(JSON.stringify(workout?.notes ?? []));
 
   const alreadyFinished = Boolean(workout?.finished_at);
 
   async function send(sets: Omit<LoggedSet, "exercise">[], keepalive: boolean, finish = false) {
     const body = JSON.stringify(sets);
-    await api("workout", { assignment: assignment.id, day: dayIndex, sets, ...(finish ? { finish: true } : {}) }, keepalive);
+    const liftNotes = noteList(notesRef.current);
+    await api("workout", { assignment: assignment.id, day: dayIndex, sets, notes: liftNotes, ...(finish ? { finish: true } : {}) }, keepalive);
     lastSent.current = body;
+    lastNotes.current = JSON.stringify(liftNotes);
     const byKey = new Map(sets.map(({ lift, set, ...values }) => [`${lift}:${set}`, values]));
     setDraft((previous) => Object.fromEntries(Object.entries(previous)
       .map(([key, set]) => [key, { ...set, saved: byKey.get(key) }])));
-    onLogged(sets.map((set) => ({ ...set, exercise: day.lifts[set.lift].exercise })));
+    onLogged(sets.map((set) => ({ ...set, exercise: day.lifts[set.lift].exercise })), liftNotes);
   }
 
   // Background saves add and update sets but never remove one that is already logged:
@@ -1008,7 +1026,8 @@ function WorkoutForm({ assignment, dayIndex, workout, refresh, onLogged, onFinis
       return [{ lift, set: position, ...values }];
     }).sort((a, b) => a.lift - b.lift || a.set - b.set);
     // An empty list is only sent after the client removes the last logged (added) set.
-    if (JSON.stringify(sets) === lastSent.current || (!sets.length && lastSent.current === "[]")) return null;
+    const notesChanged = JSON.stringify(noteList(notesRef.current)) !== lastNotes.current;
+    if (!notesChanged && (JSON.stringify(sets) === lastSent.current || (!sets.length && lastSent.current === "[]"))) return null;
     return send(sets, keepalive);
   });
 
@@ -1102,6 +1121,10 @@ function WorkoutForm({ assignment, dayIndex, workout, refresh, onLogged, onFinis
       </div>
       <button type="button" className="add-set" disabled={rowCounts[liftIndex] >= maxSetsPerLift}
         onClick={() => addSet(liftIndex)}>+ Add set</button>
+      <NoteInput exercise={lift.exercise} value={notes[liftIndex] ?? ""} onChange={(value) => {
+        setNotes((previous) => ({ ...previous, [liftIndex]: value }));
+        autosave.schedule();
+      }} />
     </div>)}
     <div className="actions">
       <button className="primary" disabled={action.pending}>{alreadyFinished ? "Save changes" : "Finish workout"}</button>
@@ -1114,7 +1137,8 @@ function WorkoutForm({ assignment, dayIndex, workout, refresh, onLogged, onFinis
 // Read-only copy of the client's tracking screen: one panel per exercise, superset colors, added sets tagged.
 // Prescribed rows the client left empty show a dash, so the coach sees exactly what was entered.
 function WorkoutLog({ workout, day, personal = false }: { workout?: Workout; day: Day; personal?: boolean }) {
-  if (!workout?.sets.length) return <p className="muted">No sets logged yet.</p>;
+  if (!workout || (!workout.sets.length && !workout.notes?.length)) return <p className="muted">No sets logged yet.</p>;
+  const noteFor = (index: number) => workout.notes?.find((note) => note.lift === index)?.text;
   const groups = workoutSetRows(day, workout.sets);
   return <div className="stack workout-review">
     <p className="muted">{workout.finished_at ? `Finished ${date(workout.finished_at)}` : `In progress · last saved ${date(workout.completed_at)}`}</p>
@@ -1137,12 +1161,13 @@ function WorkoutLog({ workout, day, personal = false }: { workout?: Workout; day
             </div>;
           })}
         </div>
+        {lift && noteFor(groupIndex) && <p className="lift-note-text"><strong>Client note:</strong> {noteFor(groupIndex)}</p>}
       </div>;
     })}
   </div>;
 }
 
-type PersonalLift = { exercise: string; sets: DraftSet[] };
+type PersonalLift = { exercise: string; sets: DraftSet[]; note: string };
 
 function PersonalWorkout({ assignment, workout, refresh, onClose, onSaved }: {
   assignment?: Assignment; workout?: Workout; refresh: () => Promise<void>; onClose: () => void; onSaved: () => void;
@@ -1154,7 +1179,8 @@ function PersonalWorkout({ assignment, workout, refresh, onClose, onSaved }: {
   const [lifts, setLifts] = useState<PersonalLift[]>(() => assignment?.days[0].lifts.map((lift, i) => ({
     exercise: lift.exercise,
     sets: (workout?.sets.filter((set) => set.lift === i) ?? []).map((set) => ({ ...draftFrom(set), id: crypto.randomUUID() })),
-  })) ?? [{ exercise: exercises[0], sets: [emptySet()] }]);
+    note: workout?.notes?.find((note) => note.lift === i)?.text ?? "",
+  })) ?? [{ exercise: exercises[0], sets: [emptySet()], note: "" }]);
   const [history, setHistory] = useState<number>();
   const action = useAction();
   const latest = useRef({ name, lifts });
@@ -1162,7 +1188,7 @@ function PersonalWorkout({ assignment, workout, refresh, onClose, onSaved }: {
   const savedName = useRef(assignment?.name ?? "My workout");
   const lastSent = useRef("");
 
-  async function send(body: { id: string; name: string; lifts: { exercise: string; sets: SetValues[] }[] },
+  async function send(body: { id: string; name: string; lifts: { exercise: string; sets: SetValues[]; note?: string }[] },
     rows: Map<string, SetValues>, keepalive: boolean) {
     const json = JSON.stringify(body);
     await api("personal-workout", body, keepalive);
@@ -1185,6 +1211,7 @@ function PersonalWorkout({ assignment, workout, refresh, onClose, onSaved }: {
         if (set.id) rows.set(set.id, values);
         return [values];
       }),
+      ...(lift.note.trim() ? { note: lift.note.trim() } : {}),
     })).filter((lift) => lift.sets.length);
     if (!sent.length) return null;
     const body = { id: workoutId, name: latest.current.name.trim() || savedName.current, lifts: sent };
@@ -1217,6 +1244,7 @@ function PersonalWorkout({ assignment, workout, refresh, onClose, onSaved }: {
             if (set.id) rows.set(set.id, values);
             return values;
           }),
+          ...(lift.note.trim() ? { note: lift.note.trim() } : {}),
         })),
       }, rows, false);
       await refresh();
@@ -1277,13 +1305,14 @@ function PersonalWorkout({ assignment, workout, refresh, onClose, onSaved }: {
       </div>
       <button type="button" disabled={lift.sets.length >= 12}
         onClick={() => editLift(index, (current) => ({ ...current, sets: [...current.sets, emptySet()] }))}>Add set</button>
+      <NoteInput exercise={lift.exercise} value={lift.note} onChange={(note) => editLift(index, (current) => ({ ...current, note }))} />
     </div>)}
     <ErrorText error={action.error} />
     <div className="actions">
       <button type="button" disabled={lifts.length >= 20}
         onClick={() => setLifts([...lifts, {
           exercise: exercises.find((exercise) => !lifts.some((lift) => lift.exercise === exercise)) ?? exercises[0],
-          sets: [emptySet()],
+          sets: [emptySet()], note: "",
         }])}>Add exercise</button>
       <button className="primary" disabled={action.pending}>Save workout</button>
       <AutosaveStatus status={autosave.status} />
@@ -1293,7 +1322,7 @@ function PersonalWorkout({ assignment, workout, refresh, onClose, onSaved }: {
 
 function Training({ assignments, workouts, refresh, onLogged, readOnly = false, client }: {
   assignments: Assignment[]; workouts: Workout[]; refresh: () => Promise<void>; readOnly?: boolean;
-  onLogged?: (assignment: string, day: number, sets: LoggedSet[]) => void;
+  onLogged?: (assignment: string, day: number, sets: LoggedSet[], notes: LiftNote[]) => void;
   /** Set for a coach's read-only view: opening a completed workout marks it reviewed. */
   client?: string;
 }) {
@@ -1334,7 +1363,7 @@ function Training({ assignments, workouts, refresh, onLogged, readOnly = false, 
           <WorkoutLog workout={workout} day={day} personal={assignment.personal} />
         </div>
         : <WorkoutForm key={`${assignment.id}:${dayIndex}`} assignment={assignment} dayIndex={dayIndex}
-          workout={workout} refresh={refresh} onLogged={(sets) => onLogged?.(assignment.id, dayIndex, sets)}
+          workout={workout} refresh={refresh} onLogged={(sets, notes) => onLogged?.(assignment.id, dayIndex, sets, notes)}
           onFinished={() => { setNotice(workout?.finished_at ? "Changes saved." : `${day.name} complete. Nice work.`); done(); }} />}
     </div>;
   }
@@ -1452,12 +1481,12 @@ export default function Home() {
   const selectedClient = state?.account ? state.clients.find((person) => person.id === client) : undefined;
 
   // Shows sets saved from an open workout in the workout list right away, without waiting for a refresh.
-  const logged = useCallback((assignment: string, day: number, sets: LoggedSet[]) => {
+  const logged = useCallback((assignment: string, day: number, sets: LoggedSet[], notes: LiftNote[]) => {
     setState((previous) => {
       if (!previous?.account) return previous;
       const current = previous.workouts.find((item) => item.assignment_id === assignment && item.day === day);
       const others = previous.workouts.filter((item) => item !== current);
-      const workout = { ...current, assignment_id: assignment, day, sets, completed_at: current?.completed_at ?? new Date().toISOString() };
+      const workout = { ...current, assignment_id: assignment, day, sets, notes, completed_at: current?.completed_at ?? new Date().toISOString() };
       return { ...previous, workouts: [workout, ...others] };
     });
   }, []);

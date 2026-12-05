@@ -117,6 +117,10 @@ export const sameSupersetColors = (a: Day[], b: Day[]) =>
   a.length === b.length && a.every((day, d) => day.lifts.length === b[d].lifts.length &&
     day.lifts.every((lift, i) => (lift.color ?? null) === (b[d].lifts[i].color ?? null)));
 
+/** A client's short note on one exercise in one logged session, e.g. "left knee felt off". */
+export type LiftNote = { lift: number; text: string };
+export const liftNoteMax = 200;
+
 export type LoggedSet = {
   lift: number;
   set: number;
