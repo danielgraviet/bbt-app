@@ -171,3 +171,31 @@ export const isAddedSet = (day: Day, set: Pick<LoggedSet, "lift" | "set">) =>
 /** How many prescribed sets are logged. Added sets don't count, so they never make a day look complete. */
 export const prescribedSetsLogged = (day: Day, sets: Pick<LoggedSet, "lift" | "set">[]) =>
   sets.filter((set) => !isAddedSet(day, set)).length;
+
+/** One set row in a logged workout: a prescribed slot (logged or not) or a set the client added. */
+export type WorkoutSetRow = { index: number; added: boolean; logged?: LoggedSet };
+
+/**
+ * A workout laid out per exercise the way the client's tracking screen shows it: every prescribed set row,
+ * plus any added rows, each with the set the client logged there (if any). Logged sets whose exercise is
+ * no longer in the day are kept at the end, grouped by exercise, so nothing the client entered is hidden.
+ * Kept separate from the UI so a "protocol vs actual" view can reuse it.
+ */
+export type WorkoutSetGroup = { lift?: Prescription; exercise: string; rows: WorkoutSetRow[] };
+
+export function workoutSetRows(day: Day, sets: LoggedSet[]): WorkoutSetGroup[] {
+  const groups: WorkoutSetGroup[] = day.lifts.map((lift, liftIndex) => {
+    const logged = sets.filter((set) => set.lift === liftIndex);
+    const count = Math.max(lift.sets, ...logged.map((set) => set.set + 1));
+    return { lift, exercise: lift.exercise, rows: Array.from({ length: count }, (_, index) => ({
+      index, added: index >= lift.sets, logged: logged.find((set) => set.set === index),
+    })) };
+  });
+  const orphans = sets.filter((set) => !day.lifts[set.lift]);
+  for (const lift of [...new Set(orphans.map((set) => set.lift))]) {
+    const logged = orphans.filter((set) => set.lift === lift).sort((a, b) => a.set - b.set);
+    groups.push({ exercise: logged[0].exercise,
+      rows: logged.map((set, index) => ({ index, added: false, logged: set })) });
+  }
+  return groups;
+}

@@ -4,7 +4,7 @@ import Script from "next/script";
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { googleSignIn, type GoogleConfig } from "../lib/google-browser";
 import { programTemplates } from "../lib/program-templates";
-import { chartReps, estimatedMax, exerciseGroupLabel, formatPrescription, exerciseGroups, exercises, isAddedSet, maxSetsPerLift, prescribedSetsLogged, sameSupersetColors, supersetColorName, supersetColors, weightFor, withSupersetColors, type Day, type LoggedSet, type Prescription, type SupersetColor, type Unit } from "../lib/training";
+import { chartReps, estimatedMax, exerciseGroupLabel, formatPrescription, exerciseGroups, exercises, maxSetsPerLift, prescribedSetsLogged, sameSupersetColors, supersetColorName, supersetColors, weightFor, withSupersetColors, workoutSetRows, type Day, type LoggedSet, type Prescription, type SupersetColor, type Unit } from "../lib/training";
 
 type Account = { id: string; name: string; email: string; role: "coach" | "client" };
 type Client = Pick<Account, "id" | "name" | "email">;
@@ -875,16 +875,35 @@ function WorkoutForm({ assignment, dayIndex, workout, refresh, onLogged, onFinis
   </form>;
 }
 
-function WorkoutLog({ workout, day }: { workout?: Workout; day?: Day }) {
-  if (!workout) return <p className="muted">No sets logged yet.</p>;
-  return <div className="table-wrap"><table>
-    <thead><tr><th>Exercise</th><th>Set</th><th>Weight</th><th>Reps</th><th>RPE</th><th>Est. 1RM</th></tr></thead>
-    <tbody>{workout.sets.map((set) => <tr key={`${set.lift}:${set.set}`}>
-      <td>{set.exercise}</td>
-      <td>{set.set + 1}{day && isAddedSet(day, set) && <small className="added-tag">Added</small>}</td><td>{set.weight} {set.unit}</td>
-      <td>{set.reps}</td><td>{set.rpe ?? "—"}</td><td>{setEstimate(set)}</td>
-    </tr>)}</tbody>
-  </table></div>;
+// Read-only copy of the client's tracking screen: one panel per exercise, superset colors, added sets tagged.
+// Prescribed rows the client left empty show a dash, so the coach sees exactly what was entered.
+function WorkoutLog({ workout, day, personal = false }: { workout?: Workout; day: Day; personal?: boolean }) {
+  if (!workout?.sets.length) return <p className="muted">No sets logged yet.</p>;
+  const groups = workoutSetRows(day, workout.sets);
+  return <div className="stack workout-review">
+    <p className="muted">{workout.finished_at ? `Finished ${date(workout.finished_at)}` : `In progress · last saved ${date(workout.completed_at)}`}</p>
+    {!personal && hasSupersets(day) && <p className="superset-hint">{supersetHint}</p>}
+    {groups.map(({ lift, exercise, rows }, groupIndex) => {
+      const color = personal ? undefined : lift?.color;
+      return <div className={`panel stack${color ? ` superset-${color}` : ""}`} key={groupIndex}>
+        <div><h3>{exercise}</h3>{!personal && lift && <p className="muted">{formatPrescription(lift)}</p>}<SupersetTag color={color} /></div>
+        <div className="set-grid review-sets" role="table" aria-label={`${exercise} sets`}>
+          <span role="columnheader">Set</span><span role="columnheader">Weight</span><span role="columnheader">Reps</span>
+          <span role="columnheader">RPE</span><span role="columnheader">Est. 1RM</span>
+          {rows.filter((row) => !personal || row.logged).map(({ index, added, logged }) => {
+            const tagged = added && !personal;
+            return <div role="row" className={`set-row${tagged ? " added-set" : ""}${logged ? "" : " empty-set"}`} key={index}>
+              <span role="cell" className="set-number">{index + 1}{tagged && <small className="added-tag">Added</small>}</span>
+              <span role="cell" className="set-value">{logged ? `${logged.weight} ${logged.unit}` : "—"}</span>
+              <span role="cell" className="set-value">{logged?.reps ?? "—"}</span>
+              <span role="cell" className="set-value">{logged?.rpe ?? "—"}</span>
+              <span role="cell" className="set-estimate">{logged ? setEstimate(logged) : "—"}</span>
+            </div>;
+          })}
+        </div>
+      </div>;
+    })}
+  </div>;
 }
 
 type PersonalLift = { exercise: string; sets: DraftSet[] };
@@ -1066,7 +1085,7 @@ function Training({ assignments, workouts, refresh, onLogged, readOnly = false }
           <h3>{day.name}</h3>
           {!assignment.personal && <ul className="prescription-list">{day.lifts.map((lift, i) =>
             <li key={i}>{lift.exercise} · {formatPrescription(lift)} <SupersetTag color={lift.color} /></li>)}</ul>}
-          <WorkoutLog workout={workout} day={assignment.personal ? undefined : day} />
+          <WorkoutLog workout={workout} day={day} personal={assignment.personal} />
         </div>
         : <WorkoutForm key={`${assignment.id}:${dayIndex}`} assignment={assignment} dayIndex={dayIndex}
           workout={workout} refresh={refresh} onLogged={(sets) => onLogged?.(assignment.id, dayIndex, sets)}
