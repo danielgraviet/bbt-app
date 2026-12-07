@@ -25,6 +25,7 @@ export const exerciseGroups = [
   { area: "Shoulders", group: null, exercises: [
     "DB Arnold Press", "Smith Machine Seated Overhead Press", "Machine Press", "Standing Barbell Press",
     "Landmine Unilateral Press", "Push Press", "Shoulder Press (Any)", "DB Lateral Raise", "Cable Lateral Raise",
+    "DB Curl Arnold Press Combo",
   ] },
   { area: "Abs", group: null, exercises: ["Leg Raises", "Plank", "Crunches", "Cable Crunches", "Decline Bench Sit-Ups"] },
 ] as const;
@@ -119,6 +120,10 @@ export function withSupersetColors(days: Day[], source: Day[]): Day[] {
     }) };
   });
 }
+
+/** A day's name and prescriptions as plain values, independent of key order and stored old names. */
+export const dayPrescription = (day: Day) => [day.name, day.lifts.map((lift) => [canonicalExercise(lift.exercise), lift.sets,
+  lift.reps, lift.repsMax ?? null, lift.rpe, lift.rpeMax ?? null, lift.note ?? null, lift.color ?? null])];
 
 export const sameSupersetColors = (a: Day[], b: Day[]) =>
   a.length === b.length && a.every((day, d) => day.lifts.length === b[d].lifts.length &&

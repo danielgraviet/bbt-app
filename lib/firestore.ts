@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { applicationDefault, cert, getApps, initializeApp } from "firebase-admin/app";
 import { FieldValue, getFirestore, type DocumentSnapshot } from "firebase-admin/firestore";
 import { coachEmailKeys, isCoachEmail } from "./coach-allowlist";
-import { canonicalExercise, sameSupersetColors, storedNamesFor, withSupersetColors, type Day, type LoggedSet } from "./training";
+import { canonicalExercise, dayPrescription, sameSupersetColors, storedNamesFor, withSupersetColors, type Day, type LoggedSet } from "./training";
 import type { Account, Assignment as AssignmentData, Invite, Message, Program, Store, Unread, Workout } from "./store";
 
 const DAY = 86_400_000;
@@ -288,6 +288,27 @@ export function firestoreStore(): Store {
           updated += 1;
         }
         return updated;
+      });
+    },
+    upgradeTemplateProgram(coach, program, isOld, days) {
+      const ref = programs.doc(program);
+      return db.runTransaction(async (transaction) => {
+        const stored = read<StoredProgram>(await transaction.get(ref));
+        if (stored?.coach !== coach || !isOld(stored.days)) return false;
+        const copies = (await transaction.get(assignments.where("program_id", "==", program))).docs
+          .map((doc) => ({ ref: doc.ref, copy: read<Assignment>(doc)! }))
+          .filter(({ copy }) => isOld(copy.days));
+        const changed = (copy: Assignment) => days.flatMap((day, i) => copy.days[i] &&
+          JSON.stringify(dayPrescription(day)) === JSON.stringify(dayPrescription(copy.days[i])) ? [] : [i]);
+        const safe = [];
+        for (const item of copies) {
+          const indexes = changed(item.copy);
+          const logs = indexes.length ? await transaction.getAll(...indexes.map((i) => workouts.doc(`${item.copy.id}-${i}`))) : [];
+          if (logs.every((log) => !log.exists)) safe.push(item);
+        }
+        transaction.update(ref, { days });
+        for (const item of safe) transaction.update(item.ref, { days });
+        return safe.length;
       });
     },
     assign(coach, client, program, assignment) {

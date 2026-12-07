@@ -2,6 +2,11 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { programTemplates } from "./program-templates";
 import type { Store } from "./store";
+import { dayPrescription, type Day } from "./training";
+
+/** Fingerprint of a program's days, used by a template's `replaces` list. Only prescription fields count. */
+export const templateFingerprint = (days: Day[]) =>
+  createHash("sha256").update(JSON.stringify(days.map(dayPrescription))).digest("hex");
 
 const uuidFrom = (value: string) => {
   const hex = createHash("sha256").update(value).digest("hex");
@@ -35,6 +40,9 @@ export async function autoAssignTemplates(db: Store, coach: string) {
         } catch {
           // Created by a request running at the same time.
         }
+      } else if (template.replaces?.includes(templateFingerprint(program.days))) {
+        const old = new Set(template.replaces);
+        await db.upgradeTemplateProgram(coach, program.id, (days) => old.has(templateFingerprint(days)), template.days);
       }
       if (client) {
         if (!(await db.assignedPrograms(client.id)).includes(program.id)) {

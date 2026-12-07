@@ -3,7 +3,10 @@ import type { Day } from "./training";
 // Ready-made programs a coach can copy into their Programs list with one tap.
 // `autoAssign` adds the program for the coach on their next visit and gives it to the client or
 // invite whose name starts with `client` (a Gmail address wins if several match). Invites get it when they first sign in.
-export type ProgramTemplate = { name: string; days: Day[]; autoAssign?: { client: string } };
+// `replaces` lists fingerprints (lib/auto-assign.ts templateFingerprint) of earlier versions of the template's days.
+// A coach's program still exactly equal to one of them is updated to the current days on their next visit, along with
+// client copies that are also unchanged and have nothing logged on the days that differ.
+export type ProgramTemplate = { name: string; days: Day[]; autoAssign?: { client: string }; replaces?: string[] };
 
 export const programTemplates: ProgramTemplate[] = [
 {
@@ -4383,6 +4386,9 @@ export const programTemplates: ProgramTemplate[] = [
   "autoAssign": {
     "client": "Laura"
   },
+  "replaces": [
+    "efa553ba18e77e53c0918d34c330c7aaf0fd60a49ba5ae35cf27645edd18bc46"
+  ],
   "days": [
     {
       "name": "Week 1 \u00b7 Day 1",
@@ -4601,7 +4607,8 @@ export const programTemplates: ProgramTemplate[] = [
         {
           "exercise": "Single Arm Pulldown (Any)",
           "sets": 3,
-          "reps": 10,
+          "reps": 6,
+          "repsMax": 8,
           "rpe": 8,
           "rpeMax": 9,
           "color": "red"
@@ -4656,7 +4663,7 @@ export const programTemplates: ProgramTemplate[] = [
           "color": "yellow"
         },
         {
-          "exercise": "Single Arm Iso Row",
+          "exercise": "Chest Supported Row",
           "sets": 3,
           "reps": 10,
           "rpe": 8,
@@ -4664,7 +4671,7 @@ export const programTemplates: ProgramTemplate[] = [
           "color": "red"
         },
         {
-          "exercise": "Chest Supported Row",
+          "exercise": "DB Curl Arnold Press Combo",
           "sets": 3,
           "reps": 10,
           "rpe": 8,

@@ -43,6 +43,12 @@ export interface Store {
   updateProgram(coach: string, program: Program): Promise<boolean>;
   /** Copies superset colors onto a program and every client copy assigned from it. Returns the number of client copies updated, or false. */
   applySupersetColors(coach: string, program: string, source: Day[]): Promise<number | false>;
+  /**
+   * Replaces the days of a program made from a template, if `isOld` says its days are an earlier template version,
+   * and of each client copy that is also an earlier version and has nothing logged on the days that change.
+   * Returns the number of client copies updated, or false when the program was not updated.
+   */
+  upgradeTemplateProgram(coach: string, program: string, isOld: (days: Day[]) => boolean, days: Day[]): Promise<number | false>;
   assign(coach: string, client: string, program: string, assignment: string): Promise<boolean>;
   /** Program ids already assigned to a client. */
   assignedPrograms(client: string): Promise<string[]>;
