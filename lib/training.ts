@@ -3,7 +3,7 @@ export const exerciseGroups = [
   { area: "Legs", group: "General", exercises: ["High Bar Squat", "Low Bar Squat", "Squat", "Conventional Deadlift", "Sumo Deadlift"] },
   { area: "Legs", group: "Glutes", exercises: ["Lunges", "Bulgarian Split Squats", "Glute Bridges", "Reverse Hack Squat", "Hatfield Split Squat SSB"] },
   { area: "Legs", group: "Hamstrings", exercises: ["RDL", "Machine Hamstring Curl", "B Stance RDL", "Hack Squat Good Morning"] },
-  { area: "Legs", group: "Quads", exercises: ["Leg Extensions", "Hack Squat", "Front Squat", "Leg Press", "Sissy Squat", "SSB Squat"] },
+  { area: "Legs", group: "Quads", exercises: ["Leg Extensions", "Hack Squat", "Front Squat", "Leg Press", "Sissy Squat", "SSB Squat", "Marrs Bar Squat"] },
   { area: "Upper Back", group: "Rows", exercises: [
     "Seated Cable Row", "Seated Cable Row (Unilateral)", "Dumbbell Row", "Barbell Row", "Landmine T-Bar Row",
     "Chest Supported Row", "Chest Supported Row (Unilateral)", "Single Arm Iso Row", "Row (Any)",

@@ -4378,4 +4378,891 @@ export const programTemplates: ProgramTemplate[] = [
   ]
 },
 
+{
+  "name": "Laura \u00b7 5-week strength",
+  "autoAssign": {
+    "client": "Laura"
+  },
+  "days": [
+    {
+      "name": "Week 1 \u00b7 Day 1",
+      "lifts": [
+        {
+          "exercise": "Squat",
+          "sets": 5,
+          "reps": 5,
+          "rpe": 6,
+          "rpeMax": 7,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Bench",
+          "sets": 1,
+          "reps": 3,
+          "rpe": 7,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Bench",
+          "sets": 4,
+          "reps": 5,
+          "rpe": 6,
+          "rpeMax": 7,
+          "color": "yellow"
+        },
+        {
+          "exercise": "RDL",
+          "sets": 4,
+          "reps": 6,
+          "rpe": 6,
+          "rpeMax": 7
+        },
+        {
+          "exercise": "Single Arm Pulldown (Any)",
+          "sets": 3,
+          "reps": 6,
+          "repsMax": 8,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "red"
+        },
+        {
+          "exercise": "Seated Cable Row",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "red"
+        },
+        {
+          "exercise": "Machine Press",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "red"
+        }
+      ]
+    },
+    {
+      "name": "Week 1 \u00b7 Day 2",
+      "lifts": [
+        {
+          "exercise": "Leg Press",
+          "sets": 4,
+          "reps": 8,
+          "rpe": 7
+        },
+        {
+          "exercise": "Conventional Deadlift",
+          "sets": 1,
+          "reps": 5,
+          "rpe": 6,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Conventional Deadlift",
+          "sets": 2,
+          "reps": 5,
+          "rpe": 7,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Conventional Deadlift",
+          "sets": 1,
+          "reps": 5,
+          "rpe": 8,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Bench",
+          "sets": 1,
+          "reps": 1,
+          "rpe": 8,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Bench",
+          "sets": 3,
+          "reps": 5,
+          "rpe": 7,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Chest Supported Row",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "red"
+        },
+        {
+          "exercise": "DB Curl Arnold Press Combo",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "red"
+        },
+        {
+          "exercise": "Tricep Press Downs",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "red"
+        }
+      ]
+    },
+    {
+      "name": "Week 1 \u00b7 Day 3",
+      "lifts": [
+        {
+          "exercise": "Marrs Bar Squat",
+          "sets": 4,
+          "reps": 5,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Incline Smith Machine",
+          "sets": 3,
+          "reps": 8,
+          "rpe": 8,
+          "rpeMax": 9,
+          "note": "Narrow grip",
+          "color": "yellow"
+        },
+        {
+          "exercise": "Leg Extensions",
+          "sets": 3,
+          "reps": 10,
+          "repsMax": 12,
+          "rpe": 8,
+          "rpeMax": 9
+        },
+        {
+          "exercise": "DB Lateral Raise",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9
+        },
+        {
+          "exercise": "Lat Pulldown",
+          "sets": 3,
+          "reps": 5,
+          "rpe": 8,
+          "rpeMax": 9
+        },
+        {
+          "exercise": "Dumbbell Row",
+          "sets": 3,
+          "reps": 8,
+          "rpe": 8,
+          "rpeMax": 9
+        }
+      ]
+    },
+    {
+      "name": "Week 2 \u00b7 Day 1",
+      "lifts": [
+        {
+          "exercise": "Squat",
+          "sets": 5,
+          "reps": 5,
+          "rpe": 6,
+          "rpeMax": 7,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Bench",
+          "sets": 1,
+          "reps": 3,
+          "rpe": 7,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Bench",
+          "sets": 4,
+          "reps": 5,
+          "rpe": 6,
+          "rpeMax": 7,
+          "color": "yellow"
+        },
+        {
+          "exercise": "RDL",
+          "sets": 4,
+          "reps": 6,
+          "rpe": 6,
+          "rpeMax": 7
+        },
+        {
+          "exercise": "Single Arm Pulldown (Any)",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "red"
+        },
+        {
+          "exercise": "Seated Cable Row",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "red"
+        },
+        {
+          "exercise": "Machine Press",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "red"
+        }
+      ]
+    },
+    {
+      "name": "Week 2 \u00b7 Day 2",
+      "lifts": [
+        {
+          "exercise": "Leg Press",
+          "sets": 4,
+          "reps": 8,
+          "rpe": 7
+        },
+        {
+          "exercise": "Conventional Deadlift",
+          "sets": 1,
+          "reps": 1,
+          "rpe": 8,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Conventional Deadlift",
+          "sets": 3,
+          "reps": 5,
+          "rpe": 6,
+          "rpeMax": 7,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Bench",
+          "sets": 4,
+          "reps": 5,
+          "rpe": 7,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Single Arm Iso Row",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "red"
+        },
+        {
+          "exercise": "Chest Supported Row",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "red"
+        },
+        {
+          "exercise": "Tricep Press Downs",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "red"
+        }
+      ]
+    },
+    {
+      "name": "Week 2 \u00b7 Day 3",
+      "lifts": [
+        {
+          "exercise": "Marrs Bar Squat",
+          "sets": 4,
+          "reps": 5,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Incline Smith Machine",
+          "sets": 3,
+          "reps": 8,
+          "rpe": 8,
+          "rpeMax": 9,
+          "note": "Narrow grip",
+          "color": "yellow"
+        },
+        {
+          "exercise": "Leg Extensions",
+          "sets": 3,
+          "reps": 10,
+          "repsMax": 12,
+          "rpe": 8,
+          "rpeMax": 9
+        },
+        {
+          "exercise": "DB Lateral Raise",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9
+        },
+        {
+          "exercise": "Lat Pulldown",
+          "sets": 3,
+          "reps": 5,
+          "rpe": 8,
+          "rpeMax": 9
+        },
+        {
+          "exercise": "Dumbbell Row",
+          "sets": 3,
+          "reps": 8,
+          "rpe": 8,
+          "rpeMax": 9
+        }
+      ]
+    },
+    {
+      "name": "Week 3 \u00b7 Day 1",
+      "lifts": [
+        {
+          "exercise": "Squat",
+          "sets": 5,
+          "reps": 5,
+          "rpe": 6,
+          "rpeMax": 7,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Bench",
+          "sets": 1,
+          "reps": 3,
+          "rpe": 7,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Bench",
+          "sets": 4,
+          "reps": 5,
+          "rpe": 6,
+          "rpeMax": 7,
+          "color": "yellow"
+        },
+        {
+          "exercise": "RDL",
+          "sets": 4,
+          "reps": 6,
+          "rpe": 6,
+          "rpeMax": 7
+        },
+        {
+          "exercise": "Single Arm Pulldown (Any)",
+          "sets": 3,
+          "reps": 6,
+          "repsMax": 8,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "red"
+        },
+        {
+          "exercise": "Seated Cable Row",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "red"
+        },
+        {
+          "exercise": "Machine Press",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "red"
+        }
+      ]
+    },
+    {
+      "name": "Week 3 \u00b7 Day 2",
+      "lifts": [
+        {
+          "exercise": "Leg Press",
+          "sets": 4,
+          "reps": 8,
+          "rpe": 7
+        },
+        {
+          "exercise": "Conventional Deadlift",
+          "sets": 1,
+          "reps": 5,
+          "rpe": 6,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Conventional Deadlift",
+          "sets": 2,
+          "reps": 5,
+          "rpe": 7,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Conventional Deadlift",
+          "sets": 1,
+          "reps": 5,
+          "rpe": 8,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Bench",
+          "sets": 1,
+          "reps": 1,
+          "rpe": 8,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Bench",
+          "sets": 3,
+          "reps": 5,
+          "rpe": 7,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Chest Supported Row",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "red"
+        },
+        {
+          "exercise": "DB Curl Arnold Press Combo",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "red"
+        },
+        {
+          "exercise": "Tricep Press Downs",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "red"
+        }
+      ]
+    },
+    {
+      "name": "Week 3 \u00b7 Day 3",
+      "lifts": [
+        {
+          "exercise": "Marrs Bar Squat",
+          "sets": 4,
+          "reps": 5,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Incline Smith Machine",
+          "sets": 3,
+          "reps": 8,
+          "rpe": 8,
+          "rpeMax": 9,
+          "note": "Narrow grip",
+          "color": "yellow"
+        },
+        {
+          "exercise": "Leg Extensions",
+          "sets": 3,
+          "reps": 10,
+          "repsMax": 12,
+          "rpe": 8,
+          "rpeMax": 9
+        },
+        {
+          "exercise": "DB Lateral Raise",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9
+        },
+        {
+          "exercise": "Lat Pulldown",
+          "sets": 3,
+          "reps": 5,
+          "rpe": 8,
+          "rpeMax": 9
+        },
+        {
+          "exercise": "Dumbbell Row",
+          "sets": 3,
+          "reps": 8,
+          "rpe": 8,
+          "rpeMax": 9
+        }
+      ]
+    },
+    {
+      "name": "Week 4 \u00b7 Day 1",
+      "lifts": [
+        {
+          "exercise": "Squat",
+          "sets": 5,
+          "reps": 5,
+          "rpe": 6,
+          "rpeMax": 7,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Bench",
+          "sets": 1,
+          "reps": 3,
+          "rpe": 7,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Bench",
+          "sets": 4,
+          "reps": 5,
+          "rpe": 6,
+          "rpeMax": 7,
+          "color": "yellow"
+        },
+        {
+          "exercise": "RDL",
+          "sets": 4,
+          "reps": 6,
+          "rpe": 6,
+          "rpeMax": 7
+        },
+        {
+          "exercise": "Single Arm Pulldown (Any)",
+          "sets": 3,
+          "reps": 6,
+          "repsMax": 8,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "red"
+        },
+        {
+          "exercise": "Seated Cable Row",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "red"
+        },
+        {
+          "exercise": "Machine Press",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "red"
+        }
+      ]
+    },
+    {
+      "name": "Week 4 \u00b7 Day 2",
+      "lifts": [
+        {
+          "exercise": "Leg Press",
+          "sets": 4,
+          "reps": 8,
+          "rpe": 7
+        },
+        {
+          "exercise": "Conventional Deadlift",
+          "sets": 1,
+          "reps": 1,
+          "rpe": 8,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Conventional Deadlift",
+          "sets": 3,
+          "reps": 5,
+          "rpe": 6,
+          "rpeMax": 7,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Bench",
+          "sets": 4,
+          "reps": 5,
+          "rpe": 7,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Chest Supported Row",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "red"
+        },
+        {
+          "exercise": "DB Curl Arnold Press Combo",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "red"
+        },
+        {
+          "exercise": "Tricep Press Downs",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "red"
+        }
+      ]
+    },
+    {
+      "name": "Week 4 \u00b7 Day 3",
+      "lifts": [
+        {
+          "exercise": "Marrs Bar Squat",
+          "sets": 4,
+          "reps": 5,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Incline Smith Machine",
+          "sets": 3,
+          "reps": 8,
+          "rpe": 8,
+          "rpeMax": 9,
+          "note": "Narrow grip",
+          "color": "yellow"
+        },
+        {
+          "exercise": "Leg Extensions",
+          "sets": 3,
+          "reps": 10,
+          "repsMax": 12,
+          "rpe": 8,
+          "rpeMax": 9
+        },
+        {
+          "exercise": "DB Lateral Raise",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9
+        },
+        {
+          "exercise": "Lat Pulldown",
+          "sets": 3,
+          "reps": 5,
+          "rpe": 8,
+          "rpeMax": 9
+        },
+        {
+          "exercise": "Dumbbell Row",
+          "sets": 3,
+          "reps": 8,
+          "rpe": 8,
+          "rpeMax": 9
+        }
+      ]
+    },
+    {
+      "name": "Week 5 \u00b7 Day 1",
+      "lifts": [
+        {
+          "exercise": "Squat",
+          "sets": 5,
+          "reps": 5,
+          "rpe": 6,
+          "rpeMax": 7,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Bench",
+          "sets": 1,
+          "reps": 3,
+          "rpe": 7,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Bench",
+          "sets": 4,
+          "reps": 5,
+          "rpe": 6,
+          "rpeMax": 7,
+          "color": "yellow"
+        },
+        {
+          "exercise": "RDL",
+          "sets": 4,
+          "reps": 6,
+          "rpe": 6,
+          "rpeMax": 7
+        },
+        {
+          "exercise": "Single Arm Pulldown (Any)",
+          "sets": 3,
+          "reps": 6,
+          "repsMax": 8,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "red"
+        },
+        {
+          "exercise": "Seated Cable Row",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "red"
+        },
+        {
+          "exercise": "Machine Press",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "red"
+        }
+      ]
+    },
+    {
+      "name": "Week 5 \u00b7 Day 2",
+      "lifts": [
+        {
+          "exercise": "Leg Press",
+          "sets": 4,
+          "reps": 8,
+          "rpe": 7
+        },
+        {
+          "exercise": "Conventional Deadlift",
+          "sets": 1,
+          "reps": 5,
+          "rpe": 6,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Conventional Deadlift",
+          "sets": 2,
+          "reps": 5,
+          "rpe": 7,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Conventional Deadlift",
+          "sets": 1,
+          "reps": 5,
+          "rpe": 8,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Bench",
+          "sets": 1,
+          "reps": 1,
+          "rpe": 8,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Bench",
+          "sets": 3,
+          "reps": 5,
+          "rpe": 7,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Chest Supported Row",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "red"
+        },
+        {
+          "exercise": "DB Curl Arnold Press Combo",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "red"
+        },
+        {
+          "exercise": "Tricep Press Downs",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9,
+          "color": "red"
+        }
+      ]
+    },
+    {
+      "name": "Week 5 \u00b7 Day 3",
+      "lifts": [
+        {
+          "exercise": "Marrs Bar Squat",
+          "sets": 4,
+          "reps": 5,
+          "rpe": 7,
+          "rpeMax": 8,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Incline Smith Machine",
+          "sets": 3,
+          "reps": 8,
+          "rpe": 8,
+          "rpeMax": 9,
+          "note": "Narrow grip",
+          "color": "yellow"
+        },
+        {
+          "exercise": "Leg Extensions",
+          "sets": 3,
+          "reps": 10,
+          "repsMax": 12,
+          "rpe": 8,
+          "rpeMax": 9
+        },
+        {
+          "exercise": "DB Lateral Raise",
+          "sets": 3,
+          "reps": 10,
+          "rpe": 8,
+          "rpeMax": 9
+        },
+        {
+          "exercise": "Lat Pulldown",
+          "sets": 3,
+          "reps": 5,
+          "rpe": 8,
+          "rpeMax": 9
+        },
+        {
+          "exercise": "Dumbbell Row",
+          "sets": 3,
+          "reps": 8,
+          "rpe": 8,
+          "rpeMax": 9
+        }
+      ]
+    }
+  ]
+},
+
 ];
