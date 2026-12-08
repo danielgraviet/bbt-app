@@ -254,6 +254,7 @@ function Auth({ google, refresh }: { google: GoogleConfig | null; refresh: () =>
   }
 
   return <section className="auth">
+    <img className="auth-logo" src="/logo.png" alt="Barbell Therapy" width="397" height="120" />
     <h1>Sign in</h1>
     <div className="panel stack">
       <p>Use your Google account to get started or return to your training.</p>
@@ -1656,8 +1657,9 @@ export default function Home() {
   }
 
   return <>
-    <header className="site-header"><div className="header-inner">
-      <div className="brand"><img src="/bbt.svg" alt="" width="30" height="30" />Barbell Therapy</div>
+    {/* The sign-in screen shows the full logo itself, so it has no header. */}
+    {state?.account !== null && <header className="site-header"><div className="header-inner">
+      <div className="brand"><img src="/logo.png" alt="Barbell Therapy" width="397" height="120" /></div>
       {account && <div className="account">
         <span>{account.name}</span>
         {account.can_switch && <div className="view-switch" role="group" aria-label="View">
@@ -1671,7 +1673,7 @@ export default function Home() {
           await resetAfterSignOut();
         })}>Sign out</button>
       </div>}
-    </div></header>
+    </div></header>}
     <main>
       <ErrorText error={action.error || loadingError} />
       {loadingError && <button onClick={() => void action.run(refresh)}>Retry</button>}
