@@ -47,6 +47,19 @@ const estimate = (weight: number, reps: number, rpe: number | null) => {
   const max = estimatedMax(weight, reps, rpe);
   return max == null ? null : Math.round(max).toLocaleString();
 };
+/** Live e1RM while a set is being typed: whole number, or "—" until weight (> 0) and reps are valid. Blank RPE counts as 10. */
+const liveEstimate = (weight: string, reps: string, rpe: string) => {
+  if (weight.trim() === "" || reps.trim() === "") return "—";
+  const rpeValue = rpe.trim() === "" ? null : Number(rpe);
+  if (rpeValue != null && (!(rpeValue >= 1) || rpeValue > 10)) return "—";
+  const pounds = Number(weight);
+  if (!(pounds > 0)) return "—";
+  return estimate(pounds, Number(reps), rpeValue) ?? "—";
+};
+function LiveEstimate({ weight, reps, rpe, unit, label }: { weight: string; reps: string; rpe: string; unit: Unit; label: string }) {
+  const value = liveEstimate(weight, reps, rpe);
+  return <output className="live-e1rm" aria-live="polite" aria-label={`${label}, estimated 1RM ${value === "—" ? "not available yet" : `${value} ${unit}`}`}>{value}</output>;
+}
 const longDate = (value: string) => new Date(value).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" });
 /** "250 lb × 5 @ 9", or "Bodyweight × 10" when no weight and no RPE. */
 const setLine = (set: LoggedSet) =>
@@ -1206,7 +1219,7 @@ function WorkoutForm({ assignment, dayIndex, workout, refresh, onLogged, onFinis
       </div>}
       {openHistory === liftIndex && <ExerciseHistory key={`${liftIndex}:${lift.exercise}:${revision}`} exercise={lift.exercise} />}
       <div className="set-grid workout-sets">
-        <span>Set</span><span>Weight</span><span>Reps</span><span>RPE</span><span />
+        <span>Set</span><span>Weight</span><span>Reps</span><span>RPE</span><span className="live-e1rm-head">e1RM</span><span />
         {Array.from({ length: rowCounts[liftIndex] }, (_, index) => {
           const key = `${liftIndex}:${index}`;
           const set = draft[key] ?? { weight: "", reps: String(lift.reps), rpe: "", unit };
@@ -1231,6 +1244,7 @@ function WorkoutForm({ assignment, dayIndex, workout, refresh, onLogged, onFinis
               onChange={(event) => edit("reps", event.target.value)} required={set.weight !== ""} />
             <input aria-label={`${label}, RPE`} type="number" inputMode="decimal" min="1" max="10" step="any"
               value={set.rpe} placeholder="—" onChange={(event) => edit("rpe", event.target.value)} />
+            <LiveEstimate weight={set.weight} reps={set.reps} rpe={set.rpe} unit={weightUnit} label={label} />
             {added ? <button className="remove-set" type="button" aria-label={`Remove ${label}`}
               onClick={() => removeSet(liftIndex, index)}>×</button> : <span />}
           </div>;
@@ -1401,7 +1415,7 @@ function PersonalWorkout({ assignment, workout, refresh, onClose, onSaved }: {
       </div>
       {history === index && <ExerciseHistory key={lift.exercise} exercise={lift.exercise} />}
       <div className="set-grid personal-sets">
-        <span>Set</span><span>Weight</span><span>Reps</span><span>RPE</span><span />
+        <span>Set</span><span>Weight</span><span>Reps</span><span>RPE</span><span className="live-e1rm-head">e1RM</span><span />
         {lift.sets.map((set, position) => {
           const label = `${lift.exercise}, set ${position + 1}`;
           function edit(field: "weight" | "reps" | "rpe", value: string) {
@@ -1416,6 +1430,7 @@ function PersonalWorkout({ assignment, workout, refresh, onClose, onSaved }: {
               onChange={(event) => edit("reps", event.target.value)} required />
             <input aria-label={`${label}, RPE`} type="number" inputMode="decimal" min="1" max="10" step="any"
               placeholder="—" value={set.rpe} onChange={(event) => edit("rpe", event.target.value)} />
+            <LiveEstimate weight={set.weight} reps={set.reps} rpe={set.rpe} unit={set.unit} label={label} />
             {lift.sets.length > 1 ? <button className="remove-set" type="button" aria-label={`Remove ${label}`}
               onClick={() => editLift(index, (current) => ({ ...current, sets: current.sets.filter((_, i) => i !== position) }))}>×</button> : <span />}
           </div>;

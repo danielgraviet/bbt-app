@@ -155,7 +155,7 @@ tbody tr:last-child td { border-bottom: 0; }
 .workout-list li.up-next .workout-mark { border-color: #3156A4; }
 .up-next-tag { display: block; width: fit-content; margin-bottom: .15rem; padding: .05rem .5rem; border-radius: 999px; background: #3156A4; color: #fff; font-size: .7rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
 .prescription-list { padding-left: 1.2rem; }
-.set-grid.personal-sets { grid-template-columns: 1.25rem minmax(0, 1.45fr) repeat(2, minmax(0, 1fr)) 2.15rem; }
+.set-grid.personal-sets { grid-template-columns: 1.25rem minmax(0, 1.45fr) repeat(2, minmax(0, 1fr)) minmax(2.6rem, auto) 2.15rem; }
 .remove-set { width: 100%; padding-inline: 0; font-size: 1.25rem; }
 .client-detail { border-top: 1px solid var(--line); padding-top: 1rem; }
 
@@ -218,7 +218,7 @@ tbody tr:last-child td { border-bottom: 0; }
 .superset-hint { padding: .6rem .8rem; border-radius: .375rem; background: var(--surface); border: 1px solid var(--line); font-size: .875rem; }
 
 /* Sets a client adds beyond the prescription */
-.set-grid.workout-sets { grid-template-columns: 2.6rem minmax(0, 1.5fr) repeat(2, minmax(0, 1fr)) 2.15rem; }
+.set-grid.workout-sets { grid-template-columns: 2.6rem minmax(0, 1.5fr) repeat(2, minmax(0, 1fr)) minmax(2.6rem, auto) 2.15rem; }
 .set-number { display: flex; flex-direction: column; line-height: 1.1; }
 .added-tag { display: block; width: fit-content; margin-top: .1rem; padding: .02rem .3rem; border-radius: 999px; background: color-mix(in srgb, #3156A4 14%, transparent); color: #3156A4; font-size: .62rem; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; }
 .added-set input { border-style: dashed; border-color: #3156A4; }
@@ -263,3 +263,17 @@ tbody tr:last-child td { border-bottom: 0; }
 .swap-from { font-weight: 400; font-size: 0.85em; color: var(--muted); }
 .link-button { background: none; border: 0; padding: 0; min-height: 0; color: inherit; text-decoration: underline; font: inherit; cursor: pointer; }
 .swap-picker { border-top: 1px solid var(--line); padding-top: 12px; }
+
+/* Live e1RM beside each set while logging */
+.live-e1rm, .set-grid > .live-e1rm-head { text-align: right; }
+.live-e1rm { font-weight: 650; font-variant-numeric: tabular-nums; color: #3156A4; white-space: nowrap; }
+@media (max-width: 34rem) {
+  .set-grid.workout-sets { grid-template-columns: 2.4rem minmax(0, 1.5fr) repeat(2, minmax(0, 1fr)) 2.5rem 1.75rem; gap: .3rem; }
+  .set-grid.personal-sets { grid-template-columns: 1rem minmax(0, 1.5fr) repeat(2, minmax(0, 1fr)) 2.5rem 1.75rem; gap: .3rem; }
+  .set-grid input { padding-inline: .35rem; appearance: textfield; }
+  .set-grid input::-webkit-inner-spin-button, .set-grid input::-webkit-outer-spin-button { appearance: none; }
+  .set-grid .weight-input input { padding-right: 1.35rem; }
+  .set-grid .weight-input span { right: .3rem; font-size: .75rem; }
+  .live-e1rm { font-size: .875rem; }
+  .set-grid .added-tag { font-size: .56rem; padding-inline: .2rem; }
+}
