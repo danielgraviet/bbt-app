@@ -47,11 +47,11 @@ const estimate = (weight: number, reps: number, rpe: number | null) => {
   const max = estimatedMax(weight, reps, rpe);
   return max == null ? null : Math.round(max).toLocaleString();
 };
-/** Live e1RM while a set is being typed: whole number, or "—" until weight (> 0) and reps are valid. Blank RPE counts as 10. */
+/** Live e1RM while a set is being typed: whole number, or "—" until weight (> 0), reps and RPE (1-10) are all filled in. */
 const liveEstimate = (weight: string, reps: string, rpe: string) => {
-  if (weight.trim() === "" || reps.trim() === "") return "—";
-  const rpeValue = rpe.trim() === "" ? null : Number(rpe);
-  if (rpeValue != null && (!(rpeValue >= 1) || rpeValue > 10)) return "—";
+  if (weight.trim() === "" || reps.trim() === "" || rpe.trim() === "") return "—";
+  const rpeValue = Number(rpe);
+  if (!(rpeValue >= 1) || rpeValue > 10) return "—";
   const pounds = Number(weight);
   if (!(pounds > 0)) return "—";
   return estimate(pounds, Number(reps), rpeValue) ?? "—";
