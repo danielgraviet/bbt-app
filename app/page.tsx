@@ -1183,7 +1183,7 @@ function WorkoutForm({ assignment, dayIndex, workout, refresh, onLogged, onFinis
         <option value="lb">lb</option><option value="kg">kg</option>
       </select></label>
     </div>
-    <p className="muted">Log the sets you completed. Enter 0 for an unweighted set. RPE is optional (1–10).</p>
+    <p className="muted">Log the sets you completed. Enter 0 for an unweighted set. RPE is optional (1–10), but sets without one get no e1RM and don’t count toward PR’s.</p>
     {hasSupersets(day) && <p className="superset-hint">{supersetHint}</p>}
     {day.lifts.map((prescribed, liftIndex) => {
       // The exercise the client is doing: their swap for this session, or the prescribed one. Same protocol either way.
@@ -1400,7 +1400,7 @@ function PersonalWorkout({ assignment, workout, refresh, onClose, onSaved }: {
           })));
         }}><option value="lb">lb</option><option value="kg">kg</option></select></label>
       </div>
-      <p className="muted">Enter 0 for an unweighted set. RPE is optional and runs from 1 to 10.</p>
+      <p className="muted">Enter 0 for an unweighted set. RPE is optional and runs from 1 to 10, but sets without one get no e1RM and don’t count toward PR’s.</p>
     </div>
     {lifts.map((lift, index) => <div className="panel stack" key={index}>
       <div className="section-heading">

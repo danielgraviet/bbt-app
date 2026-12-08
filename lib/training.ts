@@ -176,9 +176,10 @@ export function rpePercent(reps: number, rpe: number): number | null {
   return fraction === 0 ? lowPercent : lowPercent + (chartPercent[low] - lowPercent) * fraction;
 }
 
-/** Unrounded e1RM from the RPE chart. A set with no RPE is treated as RPE 10. Null when off the chart. */
+/** Unrounded e1RM from the RPE chart. Null when off the chart or the set has no RPE (no e1RM without an RPE). */
 export function estimatedMax(weight: number, reps: number, rpe?: number | null): number | null {
-  const percent = rpePercent(reps, rpe ?? 10);
+  if (rpe == null) return null;
+  const percent = rpePercent(reps, rpe);
   return percent == null ? null : weight / (percent / 100);
 }
 
@@ -243,22 +244,22 @@ export type PersonalRecords = { e1rm: { value: number; date: string; set: Person
 
 /**
  * A client's bests for one exercise from every logged set: the heaviest weight (lb, whole number) done for exactly
- * each rep count 1-10, and the highest e1RM (any reps on the RPE chart). Bodyweight sets (no weight) don't count.
- * Ties on weight go to the lower RPE (no RPE counts as 10), then to the first date it was done.
+ * each rep count 1-10, and the highest e1RM (any reps on the RPE chart). Bodyweight sets (no weight) and sets
+ * with no RPE don't count. Ties on weight go to the lower RPE, then to the first date it was done.
  */
 export function personalRecords(rows: { completed_at: string; logged_set: LoggedSet }[]): PersonalRecords {
   const byReps: (PersonalRecord | null)[] = prReps.map(() => null);
   let e1rm: PersonalRecords["e1rm"] = null;
-  const rpeOf = (record: PersonalRecord) => record.rpe ?? 10;
   for (const { completed_at, logged_set: set } of rows) {
     const pounds = setPounds(set);
-    if (!(pounds > 0) || !Number.isInteger(set.reps) || set.reps < 1) continue;
+    if (!(pounds > 0) || set.rpe == null || !Number.isInteger(set.reps) || set.reps < 1) continue;
+    const rpe = set.rpe;
     const record: PersonalRecord = { reps: set.reps, weight: Math.round(pounds), rpe: set.rpe, date: completed_at };
     const index = set.reps - 1;
     if (index < byReps.length) {
       const best = byReps[index];
-      if (!best || record.weight > best.weight || (record.weight === best.weight && (rpeOf(record) < rpeOf(best)
-        || (rpeOf(record) === rpeOf(best) && record.date < best.date)))) byReps[index] = record;
+      if (!best || record.weight > best.weight || (record.weight === best.weight && (rpe < (best.rpe ?? 10)
+        || (rpe === best.rpe && record.date < best.date)))) byReps[index] = record;
     }
     const max = estimatedMax(pounds, set.reps, set.rpe);
     if (max != null) {
