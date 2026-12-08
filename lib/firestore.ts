@@ -398,15 +398,15 @@ export function firestoreStore(): Store {
         });
       });
     },
-    async history(client, exercise) {
+    async history(client, exercise, all = false) {
       const snapshot = await workouts.where("client", "==", client)
         .where("exercises", "array-contains-any", storedNamesFor(exercise)).get();
-      // Whole sessions only (newest 12), sets in the order they were done, so a day is never cut in half.
+      // Whole sessions only (newest 12, or all for PRs), sets in the order they were done, so a day is never cut in half.
       return snapshot.docs.map((doc) => read<StoredWorkout>(doc)!).sort(recentWorkouts)
         .map(({ completed_at, day_name, sets }) => canonicalSets(sets).filter((set) => set.exercise === exercise)
           .sort((a, b) => a.lift - b.lift || a.set - b.set)
           .map((logged_set) => ({ completed_at, day_name, logged_set })))
-        .filter((rows) => rows.length).slice(0, 12).flat();
+        .filter((rows) => rows.length).slice(0, all ? undefined : 12).flat();
     },
     async messages(client, coach) {
       const [clientDoc, snapshot] = await Promise.all([

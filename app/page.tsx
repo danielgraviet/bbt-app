@@ -5,7 +5,7 @@ import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 
 import { googleSignIn, type GoogleConfig } from "../lib/google-browser";
 import { buildPrograms, checkImport, coachPrompt, importTemplate, sourceNumbers, unknownExercise, unknownKey, unsupportedNumbers, type ImportCheck, type ImportRow } from "../lib/import-csv";
 import { programTemplates } from "../lib/program-templates";
-import { chartReps, estimatedMax, exerciseGroupLabel, formatPrescription, exerciseGroups, exercises, liftNoteMax, maxSetsPerLift, noteLimit, performedExercise, prescribedSetsLogged, sameSupersetColors, supersetColorName, supersetColors, weightFor, withSupersetColors, workoutSetRows, type Day, type LiftNote, type LiftSwap, type LoggedSet, type Prescription, type SupersetColor, type Unit } from "../lib/training";
+import { chartReps, estimatedMax, exerciseGroupLabel, formatPrescription, exerciseGroups, exercises, liftNoteMax, maxSetsPerLift, noteLimit, performedExercise, personalRecords, prReps, prescribedSetsLogged, sameSupersetColors, supersetColorName, supersetColors, weightFor, withSupersetColors, workoutSetRows, type Day, type LiftNote, type LiftSwap, type LoggedSet, type Prescription, type SupersetColor, type Unit } from "../lib/training";
 
 /** can_switch is true for coaches, who can use the app as their own client; view says which side is showing. */
 type Account = { id: string; name: string; email: string; role: "coach" | "client"; can_switch?: boolean; view?: "coach" | "client" };
@@ -921,18 +921,74 @@ function ExerciseHistory({ exercise, client }: { exercise: string; client?: stri
   </div>;
 }
 
+function PersonalRecordsList({ exercise, client }: { exercise: string; client?: string }) {
+  const [result, setResult] = useState<HistoryRow[]>();
+  const [error, setError] = useState("");
+  useEffect(() => {
+    let active = true;
+    const query = new URLSearchParams({ exercise, all: "1", ...(client ? { client } : {}) });
+    api<HistoryRow[]>(`history?${query}`).then(
+      (rows) => { if (active) setResult(rows); },
+      (failure: Error) => { if (active) setError(failure.message); },
+    );
+    return () => { active = false; };
+  }, [exercise, client]);
+  if (error) return <ErrorText error={error} />;
+  if (!result) return <p className="muted" role="status">Loading PR’s…</p>;
+  const { e1rm, byReps } = personalRecords(result);
+  return <div className="pr-list">
+    <section>
+      <h3>Personal best e1RM</h3>
+      {e1rm ? <p className="pr-e1rm"><strong>{e1rm.value.toLocaleString()} lb</strong> <span className="muted">on {date(e1rm.date)}
+        {" "}({e1rm.set.weight.toLocaleString()} lb × {e1rm.set.reps}{e1rm.set.rpe != null ? ` @ ${e1rm.set.rpe}` : ""})</span></p>
+        : <p className="muted">N/A</p>}
+    </section>
+    <section>
+      <h3>Best weight for reps</h3>
+      <table className="pr-table">
+        <thead><tr><th scope="col">Reps</th><th scope="col">Weight</th><th scope="col">RPE</th><th scope="col">Date</th></tr></thead>
+        <tbody>{prReps.map((reps, index) => {
+          const record = byReps[index];
+          return <tr key={reps} className={record ? undefined : "pr-empty"}>
+            <th scope="row">{reps} ×</th>
+            {record ? <>
+              <td className="pr-weight">{record.weight.toLocaleString()} lb</td>
+              <td>{record.rpe != null ? `@ ${record.rpe}` : ""}</td>
+              <td>{date(record.date)}</td>
+            </> : <td colSpan={3}>N/A</td>}
+          </tr>;
+        })}</tbody>
+      </table>
+    </section>
+  </div>;
+}
+
+const historyViews = ["Search", "PR’s"] as const;
+
 function Library({ client, showHistory }: { client?: string; showHistory: boolean }) {
   const [exercise, setExercise] = useState<string>(exercises[0]);
+  const [view, setView] = useState<typeof historyViews[number]>("Search");
   return <section className="stack">
-    <h1>Exercises</h1>
-    {showHistory ? <div className="panel stack">
-      <label>Exercise<ExerciseSelect value={exercise} onChange={setExercise} /></label>
-      <h2>Recent history</h2>
-      <ExerciseHistory key={`${client ?? ""}:${exercise}`} exercise={exercise} client={client} />
-    </div> : <div className="panel stack">{exerciseGroups.map((group) => <div className="exercise-group" key={exerciseGroupLabel(group)}>
-      <h2>{exerciseGroupLabel(group)}</h2>
-      <ul className="exercise-list">{group.exercises.map((name) => <li key={name}>{name}</li>)}</ul>
-    </div>)}</div>}
+    <h1>History</h1>
+    {showHistory ? <>
+      <nav className="tabs secondary" aria-label="History">
+        {historyViews.map((item) => <button type="button" key={item}
+          aria-current={view === item ? "page" : undefined} onClick={() => setView(item)}>{item}</button>)}
+      </nav>
+      <div className="panel stack">
+        <label>Exercise<ExerciseSelect value={exercise} onChange={setExercise} /></label>
+        {view === "Search" ? <>
+          <h2>Recent history</h2>
+          <ExerciseHistory key={`${client ?? ""}:${exercise}`} exercise={exercise} client={client} />
+        </> : <PersonalRecordsList key={`${client ?? ""}:${exercise}`} exercise={exercise} client={client} />}
+      </div>
+    </> : <>
+      <p className="muted">Select a client under Clients to see their history and PR’s. The full exercise library is below.</p>
+      <div className="panel stack">{exerciseGroups.map((group) => <div className="exercise-group" key={exerciseGroupLabel(group)}>
+        <h2>{exerciseGroupLabel(group)}</h2>
+        <ul className="exercise-list">{group.exercises.map((name) => <li key={name}>{name}</li>)}</ul>
+      </div>)}</div>
+    </>}
   </section>;
 }
 
@@ -1537,7 +1593,7 @@ export default function Home() {
   const tabBadge = (item: string) => item === "Check-ins" ? unread.messages
     : item === "Clients" ? unread.messages + unread.workouts : 0;
   const clientCounts = unread.clients[client] ?? { messages: 0, workouts: 0 };
-  const tabs = coach ? ["Clients", "Programs", "Import", "Exercises", "Calculator"] : ["Training", "Check-ins", "Exercises", "Calculator"];
+  const tabs = coach ? ["Clients", "Programs", "Import", "History", "Calculator"] : ["Training", "Check-ins", "History", "Calculator"];
   const activeTab = tabs.includes(tab) ? tab : tabs[0];
 
   const selectedClient = state?.account ? state.clients.find((person) => person.id === client) : undefined;
@@ -1622,7 +1678,7 @@ export default function Home() {
           <Training assignments={state.assignments} workouts={state.workouts} refresh={refresh} onLogged={logged} />
         </section>}
         {activeTab === "Calculator" && <Calculator />}
-        {activeTab === "Exercises" && <Library showHistory={!coach || Boolean(client)} client={client || undefined} />}
+        {activeTab === "History" && <Library showHistory={!coach || Boolean(client)} client={client || undefined} />}
         {activeTab === "Check-ins" && (state.coach
           ? <CheckIns account={state.account} messages={state.messages} unread={unread.messages} refresh={refresh} />
           : <section className="stack"><h1>Check-ins</h1>

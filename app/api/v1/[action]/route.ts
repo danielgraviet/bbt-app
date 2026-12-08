@@ -163,7 +163,7 @@ async function get(db: Store, request: NextRequest, action: string) {
   if (action === "history") {
     if (!scope) throw new ApiError(400, "Select a client first.");
     const lift = exercise.parse(request.nextUrl.searchParams.get("exercise"));
-    return NextResponse.json(await db.history(scope, lift));
+    return NextResponse.json(await db.history(scope, lift, request.nextUrl.searchParams.get("all") === "1"));
   }
   if (action === "unread") return NextResponse.json(await db.unread(account));
   if (action !== "state") throw new ApiError(404, "Endpoint not found.");

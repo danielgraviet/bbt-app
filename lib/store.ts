@@ -62,7 +62,8 @@ export interface Store {
    */
   log(client: string, coach: string | null, assignment: string, day: number, dayName: string, sets: LoggedSet[],
     notes: LiftNote[] | undefined, swaps: LiftSwap[] | undefined, finish: boolean, isComplete: (sets: LoggedSet[]) => boolean): Promise<void>;
-  history(client: string, exercise: string): Promise<History[]>;
+  /** Logged sets of one exercise, newest session first: the newest 12 sessions, or every session when `all` is set. */
+  history(client: string, exercise: string, all?: boolean): Promise<History[]>;
   messages(client: string, coach: string): Promise<Message[]>;
   /** recipient is the account the message is unread for until they open the thread. */
   send(client: string, coach: string, recipient: string, message: Omit<Message, "created_at">): Promise<void>;

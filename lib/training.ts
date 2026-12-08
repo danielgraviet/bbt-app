@@ -230,3 +230,41 @@ export function workoutSetRows(day: Day, sets: LoggedSet[], swaps?: LiftSwap[]):
   }
   return groups;
 }
+
+const poundsPerKilogram = 2.20462;
+/** A logged weight in lb (kg sets are converted, unrounded). */
+export const setPounds = (set: Pick<LoggedSet, "weight" | "unit">) => set.unit === "kg" ? set.weight * poundsPerKilogram : set.weight;
+
+/** Rep counts shown on the PR's list. */
+export const prReps = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
+
+export type PersonalRecord = { reps: number; weight: number; rpe: number | null; date: string };
+export type PersonalRecords = { e1rm: { value: number; date: string; set: PersonalRecord } | null; byReps: (PersonalRecord | null)[] };
+
+/**
+ * A client's bests for one exercise from every logged set: the heaviest weight (lb, whole number) done for exactly
+ * each rep count 1-10, and the highest e1RM (any reps on the RPE chart). Bodyweight sets (no weight) don't count.
+ * Ties on weight go to the lower RPE (no RPE counts as 10), then to the first date it was done.
+ */
+export function personalRecords(rows: { completed_at: string; logged_set: LoggedSet }[]): PersonalRecords {
+  const byReps: (PersonalRecord | null)[] = prReps.map(() => null);
+  let e1rm: PersonalRecords["e1rm"] = null;
+  const rpeOf = (record: PersonalRecord) => record.rpe ?? 10;
+  for (const { completed_at, logged_set: set } of rows) {
+    const pounds = setPounds(set);
+    if (!(pounds > 0) || !Number.isInteger(set.reps) || set.reps < 1) continue;
+    const record: PersonalRecord = { reps: set.reps, weight: Math.round(pounds), rpe: set.rpe, date: completed_at };
+    const index = set.reps - 1;
+    if (index < byReps.length) {
+      const best = byReps[index];
+      if (!best || record.weight > best.weight || (record.weight === best.weight && (rpeOf(record) < rpeOf(best)
+        || (rpeOf(record) === rpeOf(best) && record.date < best.date)))) byReps[index] = record;
+    }
+    const max = estimatedMax(pounds, set.reps, set.rpe);
+    if (max != null) {
+      const value = Math.round(max);
+      if (!e1rm || value > e1rm.value || (value === e1rm.value && completed_at < e1rm.date)) e1rm = { value, date: completed_at, set: record };
+    }
+  }
+  return { e1rm, byReps };
+}
