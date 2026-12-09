@@ -1,10 +1,11 @@
 "use client";
 
 import Script from "next/script";
-import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { googleSignIn, type GoogleConfig } from "../lib/google-browser";
 import { buildPrograms, checkImport, coachPrompt, importTemplate, sourceNumbers, unknownExercise, unknownKey, unsupportedNumbers, type ImportCheck, type ImportRow } from "../lib/import-csv";
 import { programTemplates } from "../lib/program-templates";
+import { videoKeepDays, videoLength, videoMaxBytes, videoMaxSeconds, videoMegabytes, videoNoteMax, type MessageVideo } from "../lib/video";
 import { chartReps, estimatedMax, exerciseGroupLabel, formatPrescription, exerciseGroups, exercises, liftNoteMax, maxSetsPerLift, noteLimit, performedExercise, personalRecords, prReps, prescribedSetsLogged, sameSupersetColors, supersetColorName, supersetColors, weightFor, withSupersetColors, workoutSetRows, type Day, type LiftNote, type LiftSwap, type LoggedSet, type Prescription, type SupersetColor, type Unit } from "../lib/training";
 
 /** can_switch is true for coaches, who can use the app as their own client; view says which side is showing. */
@@ -21,7 +22,7 @@ type QueueItem = { kind: "workout"; client: string; client_name: string; at: str
 type ClientDetail = { assignments: Assignment[]; workouts: Workout[]; messages: Message[] };
 const noUnread: Unread = { messages: 0, workouts: 0, clients: {} };
 type Invite = { name: string; email: string; created_at: string; program?: string };
-type Message = { id: string; sender_id: string; sender: string; created_at: string; body: string };
+type Message = { id: string; sender_id: string; sender: string; created_at: string; body: string; video?: MessageVideo };
 type HistoryRow = { completed_at: string; day_name: string; logged_set: LoggedSet; client_note?: string; coach_note?: string };
 type State = {
   account: Account;
@@ -913,6 +914,138 @@ function Assign({ client, programs, refresh }: { client: string; programs: Progr
   </section>;
 }
 
+/** A video's length read in the browser, or undefined when this browser can't decode it (then only the size cap applies). */
+function videoDuration(file: File): Promise<number | undefined> {
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(file);
+    const video = document.createElement("video");
+    const done = (value?: number) => { clearTimeout(timer); URL.revokeObjectURL(url); resolve(value); };
+    const timer = setTimeout(() => done(undefined), 8000);
+    video.preload = "metadata";
+    video.muted = true;
+    video.onloadedmetadata = () => done(Number.isFinite(video.duration) && video.duration > 0 ? video.duration : undefined);
+    video.onerror = () => done(undefined);
+    video.src = url;
+  });
+}
+
+/** Phones sometimes leave a file's type empty; guess from the name so storage serves it as a video. */
+const videoType = (file: File) => file.type.startsWith("video/") ? file.type
+  : /\.mov$/i.test(file.name) ? "video/quicktime" : /\.webm$/i.test(file.name) ? "video/webm" : "video/mp4";
+
+function putFile(url: string, headers: Record<string, string>, file: File, onProgress: (percent: number) => void) {
+  return new Promise<void>((resolve, reject) => {
+    const request = new XMLHttpRequest();
+    request.open("PUT", url);
+    for (const [name, value] of Object.entries(headers)) request.setRequestHeader(name, value);
+    request.upload.onprogress = (event) => { if (event.lengthComputable) onProgress(Math.round(event.loaded / event.total * 100)); };
+    request.onload = () => request.status >= 200 && request.status < 300 ? resolve()
+      : reject(new Error("The upload failed. Check your connection and try again."));
+    request.onerror = () => reject(new Error("The upload failed. Check your connection and try again."));
+    request.send(file);
+  });
+}
+
+/**
+ * "Send video" for a form check. The file input lets a phone record with the camera or pick from the camera roll.
+ * The file goes straight to storage with a signed link, then shows up in the client's Check-ins thread and the coach's Queue.
+ */
+/** True on the client's own Training screens when they have a coach to send videos to. */
+const CanSendVideo = createContext(false);
+
+function SendVideo({ exercise, dayName, onSent }: { exercise?: string; dayName?: string; onSent?: () => void }) {
+  const input = useRef<HTMLInputElement>(null);
+  const [picked, setPicked] = useState<{ file: File; duration?: number; preview: string }>();
+  const [note, setNote] = useState("");
+  const [progress, setProgress] = useState<number>();
+  const [error, setError] = useState("");
+  const [sent, setSent] = useState(false);
+  const preview = picked?.preview;
+  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
+  const busy = progress != null;
+  const allowed = useContext(CanSendVideo);
+  if (!allowed && !picked) return null;
+
+  async function choose(file: File | undefined) {
+    if (input.current) input.current.value = "";
+    if (!file) return;
+    setError("");
+    setSent(false);
+    if (!videoType(file).startsWith("video/") || (file.type && !file.type.startsWith("video/"))) return setError("Choose a video file.");
+    if (file.size > videoMaxBytes) {
+      return setError(`That video is ${videoMegabytes(file.size)}. The limit is ${videoMegabytes(videoMaxBytes)}: trim it or record at 1080p instead of 4K.`);
+    }
+    const duration = await videoDuration(file);
+    if (duration != null && duration > videoMaxSeconds + 1) {
+      return setError(`That video is ${videoLength(duration)} long. Keep it to ${videoMaxSeconds} seconds: trim it in your Photos app first.`);
+    }
+    setPicked({ file, duration, preview: URL.createObjectURL(file) });
+  }
+
+  async function send() {
+    if (!picked) return;
+    setError("");
+    setProgress(0);
+    try {
+      const upload = await api<{ id: string; url: string; headers: Record<string, string> }>("video-upload", {
+        content_type: videoType(picked.file), size: picked.file.size,
+        ...(picked.duration != null ? { duration: picked.duration } : {}),
+        ...(exercise ? { exercise } : {}), ...(dayName ? { day_name: dayName } : {}),
+      });
+      await putFile(upload.url, upload.headers, picked.file, setProgress);
+      await api("video-send", { id: upload.id, ...(note.trim() ? { body: note.trim() } : {}) });
+      setPicked(undefined);
+      setNote("");
+      setSent(true);
+      onSent?.();
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : "The video could not be sent.");
+    } finally {
+      setProgress(undefined);
+    }
+  }
+
+  return <div className="send-video stack">
+    <input ref={input} type="file" accept="video/*" hidden onChange={(event) => void choose(event.target.files?.[0])} />
+    {!picked && <button type="button" className="send-video-button" onClick={() => input.current?.click()}>
+      {exercise ? `Send ${exercise} video` : "Send video"}</button>}
+    {picked && <div className="video-draft stack">
+      <video src={preview} controls playsInline muted preload="metadata" />
+      <small className="muted">{picked.duration != null ? `${videoLength(picked.duration)} · ` : ""}{videoMegabytes(picked.file.size)}</small>
+      <label>Note for your coach (optional)<textarea value={note} maxLength={videoNoteMax} rows={2} disabled={busy}
+        onChange={(event) => setNote(event.target.value)} placeholder={exercise ? `e.g. Top set, felt slow out of the hole` : undefined} /></label>
+      <div className="actions">
+        <button type="button" className="primary" disabled={busy} onClick={() => void send()}>
+          {busy ? `Uploading… ${progress}%` : "Send to coach"}</button>
+        <button type="button" disabled={busy} onClick={() => setPicked(undefined)}>Cancel</button>
+      </div>
+      {busy && <progress max={100} value={progress} aria-label="Upload progress" />}
+    </div>}
+    {sent && <p role="status" className="muted">Video sent. Your coach will see it in Check-ins.</p>}
+    <ErrorText error={error} />
+  </div>;
+}
+
+/** A video in a Check-ins message. The link lasts a few hours; the file itself is deleted after videoKeepDays. */
+function MessageVideoView({ video }: { video: MessageVideo }) {
+  const about = [video.exercise, video.day_name].filter(Boolean).join(" · ");
+  return <div className="message-video stack">
+    <small className="muted">Video{about ? ` · ${about}` : ""}{video.duration ? ` · ${videoLength(video.duration)}` : ""}</small>
+    {video.expired ? <p className="muted">This video was deleted after {videoKeepDays} days.</p>
+      : video.url ? <video controls playsInline preload="metadata" src={`${video.url}#t=0.1`} />
+      : <p className="muted">This video can’t be loaded right now.</p>}
+  </div>;
+}
+
+/** A message's text and video. A video sent without a note shows only the video. */
+function MessageContent({ message }: { message: Message }) {
+  const defaultBody = message.video && message.body === `Video: ${message.video.exercise ?? "Check-in"}`;
+  return <>
+    {!defaultBody && <p>{message.body}</p>}
+    {message.video && <MessageVideoView video={message.video} />}
+  </>;
+}
+
 function CheckIns({ account, messages, client, unread = 0, refresh }: {
   account: Account; messages: Message[]; client?: string; unread?: number; refresh: () => Promise<void>;
 }) {
@@ -945,7 +1078,7 @@ function CheckIns({ account, messages, client, unread = 0, refresh }: {
       {messages.map((message) => <li className="panel" key={message.id}>
         <div className="message-meta"><strong>{account.id === message.sender_id ? "You" : message.sender}</strong>
           <time dateTime={message.created_at}>{date(message.created_at)}</time></div>
-        <p>{message.body}</p>
+        <MessageContent message={message} />
       </li>)}
     </ol> : <p className="muted">No messages yet.</p>}
     <form className="panel stack" onSubmit={(event) => {
@@ -960,6 +1093,10 @@ function CheckIns({ account, messages, client, unread = 0, refresh }: {
       <button className="primary" disabled={action.pending || !body.trim()}>Send message</button>
       <ErrorText error={action.error} />
     </form>
+    {account.role === "client" && <div className="panel stack">
+      <p className="muted">Send a form check: record a video or pick one from your camera roll. Up to {videoMaxSeconds} seconds.</p>
+      <SendVideo onSent={() => void refresh()} />
+    </div>}
   </section>;
 }
 
@@ -1412,6 +1549,7 @@ function WorkoutForm({ assignment, dayIndex, workout, refresh, onLogged, onFinis
         setNotes((previous) => ({ ...previous, [liftIndex]: value }));
         autosave.schedule();
       }} />
+      <SendVideo key={lift.exercise} exercise={lift.exercise} dayName={day.name} />
     </div>;
     })}
     <div className="actions">
@@ -1555,7 +1693,7 @@ function QueueDetail({ item, onDone }: { item: QueueItem; onDone: () => void }) 
       {recent.map((message) => <li className="panel" key={message.id}>
         <div className="message-meta"><strong>{message.sender_id === item.client ? message.sender : "You"}</strong>
           <time dateTime={message.created_at}>{dateTime(message.created_at)}</time></div>
-        <p>{message.body}</p>
+        <MessageContent message={message} />
       </li>)}
     </ol>;
   }
@@ -1722,6 +1860,7 @@ function PersonalWorkout({ assignment, workout, refresh, onClose, onSaved }: {
       <button type="button" disabled={lift.sets.length >= 12}
         onClick={() => editLift(index, (current) => ({ ...current, sets: [...current.sets, emptySet()] }))}>Add set</button>
       <NoteInput exercise={lift.exercise} value={lift.note} onChange={(note) => editLift(index, (current) => ({ ...current, note }))} />
+      <SendVideo key={lift.exercise} exercise={lift.exercise} dayName={name} />
     </div>)}
     <ErrorText error={action.error} />
     <div className="actions">
@@ -1979,12 +2118,14 @@ export default function Home() {
             <button disabled={action.pending} onClick={() => void action.run(refresh)}>Refresh training</button>
           </div>
           <CoachConnection coach={state.coach} coaches={state.coaches} refresh={refresh} />
-          <Training assignments={state.assignments} workouts={state.workouts} refresh={refresh} onLogged={logged} />
+          <CanSendVideo.Provider value={Boolean(state.coach)}>
+            <Training assignments={state.assignments} workouts={state.workouts} refresh={refresh} onLogged={logged} />
+          </CanSendVideo.Provider>
         </section>}
         {activeTab === "Calculator" && <Calculator />}
         {activeTab === "History" && <Library showHistory={!coach || Boolean(client)} client={client || undefined} />}
         {activeTab === "Check-ins" && (state.coach
-          ? <CheckIns account={state.account} messages={state.messages} unread={unread.messages} refresh={refresh} />
+          ? <CanSendVideo.Provider value><CheckIns account={state.account} messages={state.messages} unread={unread.messages} refresh={refresh} /></CanSendVideo.Provider>
           : <section className="stack"><h1>Check-ins</h1>
             <CoachConnection coach={state.coach} coaches={state.coaches} refresh={refresh} />
           </section>)}

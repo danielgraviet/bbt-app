@@ -321,3 +321,11 @@ tbody tr:last-child td { border-bottom: 0; }
 .queue-kind.workout { background: var(--brand); color: #fff; }
 .queue-kind.messages { background: var(--brand-tint); color: var(--brand-dark); border: 1px solid var(--brand); }
 .queue-detail { border-top: 1px solid var(--line); padding-top: .75rem; }
+
+/* Client videos (form checks) */
+.send-video { gap: .5rem; }
+.send-video-button { justify-self: start; }
+.send-video-button::before { content: "▶"; font-size: .75em; margin-right: .45rem; color: var(--brand); }
+.video-draft video, .message-video video { width: 100%; max-height: 70vh; border-radius: 10px; background: #000; display: block; }
+.video-draft progress { width: 100%; accent-color: var(--brand); }
+.message-video { margin-top: .5rem; gap: .35rem; }

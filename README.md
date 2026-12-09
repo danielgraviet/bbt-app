@@ -21,6 +21,14 @@ The browser can see the Firebase web configuration. The service account and coac
 
 Set `FIREBASE_GOOGLE_CLIENT_ID` to the Firebase project's Google **web OAuth client ID** to use full-page Google sign-in. In Google Cloud, add the site origin to **Authorized JavaScript origins** and the site's absolute `/api/v1/google-callback` URL to **Authorized redirect URIs**, then redeploy. Register both URLs for each origin where you enable this mode. Google posts the credential to the app, which exchanges it with Firebase and returns the user to the dashboard. [Google sign-in setup guide](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid)
 
+## Client videos (form checks)
+
+Clients send videos from **Send video** under each exercise and in **Check-ins**. Phones offer to record or pick from the camera roll. Limits: 60 seconds, 100 MB. A video becomes a Check-ins message, so it shows in the coach's **Queue** and the coach replies in text.
+
+Files go to Firebase Storage under `videos/<client>/<id>`. The browser uploads with a 30-minute signed link from the server and plays with a 6-hour signed link, so the repo's `storage.rules` deny all direct access. On first use the server adds a CORS rule (PUT from any origin, safe because the link is the permission) and a lifecycle rule that deletes `videos/` files after 90 days.
+
+Setup: the Firebase project needs the Blaze (pay as you go) plan and a default Storage bucket (Firebase console → Storage → Get started, production mode). The app assumes the bucket is `<project id>.firebasestorage.app`; set `FIREBASE_STORAGE_BUCKET` if it is named differently (older projects use `<project id>.appspot.com`). If the service account can't change bucket settings, set them once in Cloud Shell with `gcloud storage buckets update gs://BUCKET --cors-file=cors.json --lifecycle-file=lifecycle.json`.
+
 ## Firebase emulator
 
 Run `firebase emulators:start --only auth,firestore --project demo-bbt`. In a separate terminal, set `FIREBASE_PROJECT_ID=demo-bbt`, `FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099`, and `FIRESTORE_EMULATOR_HOST=127.0.0.1:8080` before running the dev server. Use test web-config values and a test coach allowlist.

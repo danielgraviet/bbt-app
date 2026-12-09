@@ -4,7 +4,7 @@ import { applicationDefault, cert, getApps, initializeApp } from "firebase-admin
 import { FieldValue, getFirestore, type DocumentSnapshot } from "firebase-admin/firestore";
 import { coachEmailKeys, isCoachEmail } from "./coach-allowlist";
 import { canonicalExercise, dayPrescription, sameSupersetColors, storedNamesFor, withSupersetColors, type Day, type LoggedSet } from "./training";
-import type { Account, Assignment as AssignmentData, Invite, Message, Program, QueueItem, Store, Unread, Workout } from "./store";
+import type { Account, Assignment as AssignmentData, Invite, Message, Program, QueueItem, Store, Unread, VideoUpload, Workout } from "./store";
 
 const DAY = 86_400_000;
 const isoNow = () => new Date().toISOString();
@@ -98,6 +98,7 @@ export function firestoreStore(): Store {
   const workouts = db.collection("workouts");
   const messages = db.collection("messages");
   const invites = db.collection("clientInvites");
+  const videos = db.collection("videoUploads");
 
   return {
     googleAccount(identity, newId) {
@@ -450,10 +451,17 @@ export function firestoreStore(): Store {
       const user = read<StoredAccount>(clientDoc);
       if (user?.coach_id !== coach) return [];
       return snapshot.docs.flatMap((doc) => {
-        const { id, sender_id, sender, body, created_at, coach: senderCoach } = read<StoredMessage>(doc)!;
+        const { id, sender_id, sender, body, created_at, coach: senderCoach, video } = read<StoredMessage>(doc)!;
         const sameThread = senderCoach === coach || (!senderCoach && !user.coach_connected_at);
-        return sameThread ? [{ id, sender_id, sender, body, created_at }] : [];
+        return sameThread ? [{ id, sender_id, sender, body, created_at, ...(video ? { video } : {}) }] : [];
       }).sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id));
+    },
+    async createVideoUpload(upload) {
+      await videos.doc(upload.id).create({ ...upload, created_at: isoNow() });
+    },
+    async videoUpload(client, id) {
+      const upload = read<VideoUpload>(await videos.doc(id).get());
+      return upload?.client === client ? upload : undefined;
     },
     async send(client, coach, recipient, message) {
       await messages.doc(message.id).create({ ...message, client, coach, unread_by: recipient, created_at: isoNow() });

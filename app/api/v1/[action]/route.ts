@@ -4,7 +4,9 @@ import { z } from "zod";
 import { exchangeGoogleCredential, googleWebConfig, verifiedGoogleIdentity } from "../../../../lib/google-auth";
 import { autoAssignTemplates } from "../../../../lib/auto-assign";
 import { programTemplates } from "../../../../lib/program-templates";
-import { getStore, type Account, type Store } from "../../../../lib/store";
+import { getStore, type Account, type Message, type Store } from "../../../../lib/store";
+import { videoKeepDays, videoMaxBytes, videoMaxSeconds, videoNoteMax, type MessageVideo } from "../../../../lib/video";
+import { deleteVideo, ensureVideoBucket, uploadedVideo, videoPath, videoPlayUrl, videoUploadUrl, VideoStorageError } from "../../../../lib/video-storage";
 import { canonicalExercise, knownExercises, liftNoteMax, maxSetsPerLift, noteLimit, prescribedSetsLogged, supersetColors, units, type Day, type LiftNote, type LiftSwap, type LoggedSet } from "../../../../lib/training";
 
 const token = () => randomBytes(32).toString("hex");
@@ -60,6 +62,25 @@ function liftSwaps(swaps: LiftSwap[], day: Day): LiftSwap[] {
   const seen = new Set<number>();
   return swaps.filter((swap) => day.lifts[swap.lift] && swap.exercise !== canonicalExercise(day.lifts[swap.lift].exercise)
     && !seen.has(swap.lift) && seen.add(swap.lift)).sort((a, b) => a.lift - b.lift);
+}
+
+/**
+ * Messages as the browser sees them: a video's storage path becomes a play link that lasts a few hours,
+ * or expired once the bucket's lifecycle rule has deleted the file. A storage problem never blocks the thread.
+ */
+async function publicMessages(messages: Message[]) {
+  return Promise.all(messages.map(async ({ video, ...message }) => {
+    if (!video) return message;
+    const { path, ...about } = video;
+    const out: MessageVideo = { ...about };
+    if (Date.now() - new Date(message.created_at).getTime() > (videoKeepDays - 1) * 86_400_000) out.expired = true;
+    else {
+      try { out.url = await videoPlayUrl(path); } catch (error) {
+        console.error("BBT video link failed", error instanceof Error ? error.message : error);
+      }
+    }
+    return { ...message, video: out };
+  }));
 }
 
 type Context = { params: Promise<{ action: string }> };
@@ -175,7 +196,7 @@ async function get(db: Store, request: NextRequest, action: string) {
     coachOnly(account);
     if (!scope) throw new ApiError(400, "Select a client first.");
     const [assignments, workouts, messages] = await Promise.all([db.assignments(scope), db.workouts(scope), db.messages(scope, account.id)]);
-    return NextResponse.json({ assignments, workouts, messages });
+    return NextResponse.json({ assignments, workouts, messages: await publicMessages(messages) });
   }
   if (action !== "state") throw new ApiError(404, "Endpoint not found.");
 
@@ -192,7 +213,8 @@ async function get(db: Store, request: NextRequest, action: string) {
     account.role === "client" && !coach ? db.coaches() : [],
     db.unread(account),
   ]);
-  return NextResponse.json({ account: { ...account, can_switch: user.canSwitch, view: user.view }, clients, invites, programs, assignments, workouts, messages, unread, coach: coach ? { id: coach.id, name: coach.name } : null,
+  return NextResponse.json({ account: { ...account, can_switch: user.canSwitch, view: user.view }, clients, invites, programs, assignments, workouts,
+    messages: await publicMessages(messages), unread, coach: coach ? { id: coach.id, name: coach.name } : null,
     coaches: coaches.map(({ id, name }) => ({ id, name })) });
 }
 
@@ -365,6 +387,53 @@ async function post(db: Store, request: NextRequest, action: string) {
       await db.send(scope, coach, recipient, { id: randomUUID(), sender_id: account.id, sender: account.name, body: input.body });
       break;
     }
+    case "video-upload": {
+      // Step 1 of sending a video: the client gets a signed link and uploads the file straight to storage.
+      if (account.role !== "client") throw new ApiError(403, "Only clients can send videos.");
+      const coach = account.coach_id ? (await db.coachProfile(account.coach_id))?.id : undefined;
+      if (!coach) throw new ApiError(409, "Connect with a coach before sending a video.");
+      const input = z.object({
+        content_type: z.string().trim().toLowerCase().regex(/^video\/[a-z0-9.+-]{1,40}$/, "Choose a video file."),
+        size: z.number().int().min(1).max(videoMaxBytes, `Videos can be up to ${videoMaxBytes / 1024 / 1024} MB.`),
+        duration: z.number().min(0).max(videoMaxSeconds + 1.5, `Videos can be up to ${videoMaxSeconds} seconds.`).optional(),
+        exercise: z.string().trim().min(1).max(80).optional(),
+        day_name: z.string().trim().min(1).max(80).optional(),
+      }).parse(body);
+      const videoId = randomUUID();
+      const path = videoPath(account.id, videoId);
+      const upload = await videoUploadUrl(path, input.content_type);
+      await db.createVideoUpload({ id: videoId, client: account.id, coach, path, content_type: input.content_type,
+        ...(input.duration != null ? { duration: Math.round(input.duration) } : {}),
+        ...(input.exercise ? { exercise: input.exercise } : {}), ...(input.day_name ? { day_name: input.day_name } : {}) });
+      return NextResponse.json({ id: videoId, ...upload });
+    }
+    case "video-send": {
+      // Step 2: once the upload finished, the video goes into the client's Check-ins thread, unread for the coach.
+      if (account.role !== "client") throw new ApiError(403, "Only clients can send videos.");
+      const coach = account.coach_id ? (await db.coachProfile(account.coach_id))?.id : undefined;
+      if (!coach) throw new ApiError(409, "Connect with a coach before sending a video.");
+      const input = z.object({ id, body: z.string().trim().max(videoNoteMax).optional() }).parse(body);
+      const upload = requireValue(await db.videoUpload(account.id, input.id), "Video not found.");
+      await ensureVideoBucket();
+      const file = await uploadedVideo(upload.path);
+      if (!file) throw new ApiError(409, "The video did not finish uploading. Try again.");
+      if (file.size > videoMaxBytes || !file.contentType.startsWith("video/")) {
+        await deleteVideo(upload.path);
+        throw new ApiError(400, "That file is not a video under the size limit.");
+      }
+      const about = upload.exercise ?? "Check-in";
+      try {
+        await db.send(account.id, coach, coach, { id: upload.id, sender_id: account.id, sender: account.name,
+          body: input.body || `Video: ${about}`,
+          video: { path: upload.path, ...(upload.exercise ? { exercise: upload.exercise } : {}),
+            ...(upload.day_name ? { day_name: upload.day_name } : {}), ...(upload.duration != null ? { duration: upload.duration } : {}) } });
+      } catch (error) {
+        // The message id is the upload id, so a second tap cannot post the same video twice.
+        if ((error as { code?: number }).code === 6) throw new ApiError(409, "This video was already sent.");
+        throw error;
+      }
+      break;
+    }
     case "read-messages": {
       const input = z.object({ client: id.optional() }).parse(body);
       const scope = await clientScope(db, account, input.client ?? null);
@@ -394,6 +463,10 @@ async function handle(request: NextRequest, context: Context) {
     response.headers.set("Cache-Control", "no-store");
     return response;
   } catch (error) {
+    if (error instanceof VideoStorageError) {
+      console.error("BBT video storage", error.message);
+      return NextResponse.json({ error: `${error.message} Ask your coach to finish the video setup.` }, { status: 503 });
+    }
     if (error instanceof ApiError) return NextResponse.json({ error: error.message }, { status: error.status });
     if (error instanceof z.ZodError) {
       const issue = error.issues[0];

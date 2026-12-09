@@ -1,0 +1,10 @@
+rules_version = '2';
+// Client videos are only reached through short-lived signed links the server hands out after checking
+// that the viewer is the client or their coach. Nobody reads or writes the bucket directly.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

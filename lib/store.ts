@@ -18,7 +18,12 @@ export type Workout = { assignment_id: string; day: number; sets: LoggedSet[]; n
 export type History = { completed_at: string; day_name: string; logged_set: LoggedSet; client_note?: string; coach_note?: string };
 export type Invite = { name: string; email: string; created_at: string; program?: string };
 export type AddClientResult = "linked" | "invited" | "has-coach" | "is-coach";
-export type Message = { id: string; sender_id: string; sender: string; body: string; created_at: string };
+/** video points at a client's uploaded clip in storage; the API swaps path for a short-lived play link. */
+export type StoredMessageVideo = { path: string; exercise?: string; day_name?: string; duration?: number };
+export type Message = { id: string; sender_id: string; sender: string; body: string; created_at: string; video?: StoredMessageVideo };
+/** An upload a client started. The video's message uses the same id, so one upload can only be sent once. */
+export type VideoUpload = { id: string; client: string; coach: string; path: string; content_type: string; created_at: string;
+  duration?: number; exercise?: string; day_name?: string };
 /** Unread counts for badges. Coaches get one entry per client on their roster; clients get their own thread only. */
 export type Unread = { messages: number; workouts: number; clients: Record<string, { messages: number; workouts: number }> };
 /**
@@ -82,6 +87,8 @@ export interface Store {
   /** Logged sets of one exercise, newest session first: the newest 12 sessions, or every session when `all` is set. */
   history(client: string, exercise: string, all?: boolean): Promise<History[]>;
   messages(client: string, coach: string): Promise<Message[]>;
+  createVideoUpload(upload: Omit<VideoUpload, "created_at">): Promise<void>;
+  videoUpload(client: string, id: string): Promise<VideoUpload | undefined>;
   /** recipient is the account the message is unread for until they open the thread. */
   send(client: string, coach: string, recipient: string, message: Omit<Message, "created_at">): Promise<void>;
   unread(account: Account): Promise<Unread>;
