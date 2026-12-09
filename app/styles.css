@@ -298,3 +298,4 @@ tbody tr:last-child td { border-bottom: 0; }
   .live-e1rm { font-size: .875rem; }
   .set-grid .added-tag { font-size: .56rem; padding-inline: .2rem; }
 }
+.confirm-delete { margin-top: .5rem; }

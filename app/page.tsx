@@ -1,7 +1,7 @@
 "use client";
 
 import Script from "next/script";
-import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { googleSignIn, type GoogleConfig } from "../lib/google-browser";
 import { buildPrograms, checkImport, coachPrompt, importTemplate, sourceNumbers, unknownExercise, unknownKey, unsupportedNumbers, type ImportCheck, type ImportRow } from "../lib/import-csv";
 import { programTemplates } from "../lib/program-templates";
@@ -569,13 +569,47 @@ function Programs({ programs, refresh }: { programs: Program[]; refresh: () => P
     {!programs.length && !editor && <p className="panel muted">No programs yet. Create a reusable plan here or assign a workout from a client’s page.</p>}
     {programs.map((program) => <details className="panel" key={program.id}>
       <summary>{program.name} <span className="muted">· {program.days.length} {program.days.length === 1 ? "workout" : "workouts"}</span></summary>
-      {program.days.map((day, index) => <div className="program-preview" key={index}>
+      {program.days.map((day, index) => <div className="program-preview" key={`${index}:${day.name}`}>
         <h3>{day.name}</h3>
         <ul>{day.lifts.map((lift, i) => <li key={i}>{lift.exercise} · {formatPrescription(lift)} <SupersetTag color={lift.color} /></li>)}</ul>
+        {program.days.length > 1 && <ConfirmDelete label="Delete workout"
+          question={<>Delete <strong>{day.name}</strong> from {program.name}? {keptNote}</>}
+          onConfirm={async () => {
+            await api("program", { id: program.id, name: program.name, days: program.days.filter((_, i) => i !== index) });
+            await refresh();
+          }} />}
       </div>)}
-      <button type="button" className="details-body" onClick={() => setEditor(program)}>Edit program</button>
+      <div className="actions details-body">
+        <button type="button" onClick={() => setEditor(program)}>Edit program</button>
+        <ConfirmDelete label={program.days.length === 1 ? "Delete workout" : "Delete program"}
+          question={<>Delete <strong>{program.name}</strong>{program.days.length > 1 ? ` and all ${program.days.length} workouts in it` : ""}? {keptNote}</>}
+          onConfirm={async () => {
+            await api("delete-program", { program: program.id });
+            await refresh();
+          }} />
+      </div>
     </details>)}
   </section>;
+}
+
+const keptNote = "Clients you already assigned it to keep their copy and every set they logged. This can't be undone.";
+
+/** A delete button that asks first, in place, before anything is removed. */
+function ConfirmDelete({ label, question, onConfirm }: { label: string; question: ReactNode; onConfirm: () => Promise<void> }) {
+  const action = useAction();
+  const [confirming, setConfirming] = useState(false);
+  if (!confirming) return <button type="button" onClick={() => setConfirming(true)}>{label}</button>;
+  return <div className="panel stack confirm-delete">
+    <p>{question}</p>
+    <div className="actions">
+      <button type="button" className="danger" disabled={action.pending} onClick={() => void action.run(async () => {
+        await onConfirm();
+        setConfirming(false);
+      })}>Yes, delete</button>
+      <button type="button" disabled={action.pending} onClick={() => setConfirming(false)}>Cancel</button>
+    </div>
+    <ErrorText error={action.error} />
+  </div>;
 }
 
 function ProgramTemplates({ programs, refresh }: { programs: Program[]; refresh: () => Promise<void> }) {

@@ -47,6 +47,11 @@ export interface Store {
   programs(coach: string): Promise<Program[]>;
   createProgram(coach: string, program: Program): Promise<void>;
   updateProgram(coach: string, program: Program): Promise<boolean>;
+  /**
+   * Deletes one of the coach's saved programs. Copies already assigned to clients are separate documents,
+   * so they and every set logged against them are kept.
+   */
+  deleteProgram(coach: string, program: string): Promise<boolean>;
   /** Copies superset colors onto a program and every client copy assigned from it. Returns the number of client copies updated, or false. */
   applySupersetColors(coach: string, program: string, source: Day[]): Promise<number | false>;
   /**

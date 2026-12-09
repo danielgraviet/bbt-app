@@ -35,6 +35,8 @@ export async function autoAssignTemplates(db: Store, coach: string) {
       let program = programs.find((item) => item.name === template.name);
       if (!program) {
         program = { id: uuidFrom(`template:${coach}:${template.name}`), name: template.name, days: template.days };
+        // The client already got it and the coach has since deleted it from Programs: don't bring it back.
+        if (client && (await db.assignedPrograms(client.id)).includes(program.id)) continue;
         try {
           await db.createProgram(coach, program);
         } catch {

@@ -266,6 +266,12 @@ async function post(db: Store, request: NextRequest, action: string) {
       }
       return NextResponse.json({ id: program.id }, { status: input.id ? 200 : 201 });
     }
+    case "delete-program": {
+      coachOnly(account);
+      const input = z.object({ program: id }).parse(body);
+      if (!await db.deleteProgram(account.id, input.program)) throw new ApiError(404, "Program not found.");
+      break;
+    }
     case "template-colors": {
       coachOnly(account);
       const input = z.object({ program: id }).parse(body);

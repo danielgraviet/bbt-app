@@ -284,6 +284,15 @@ export function firestoreStore(): Store {
         return true;
       });
     },
+    deleteProgram(coach, program) {
+      const ref = programs.doc(program);
+      return db.runTransaction(async (transaction) => {
+        const previous = read<StoredProgram>(await transaction.get(ref));
+        if (previous?.coach !== coach) return false;
+        transaction.delete(ref);
+        return true;
+      });
+    },
     applySupersetColors(coach, program, source) {
       const ref = programs.doc(program);
       return db.runTransaction(async (transaction) => {
