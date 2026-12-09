@@ -19,7 +19,7 @@ type Unread = Counts & { clients: Record<string, Counts> };
 const noUnread: Unread = { messages: 0, workouts: 0, clients: {} };
 type Invite = { name: string; email: string; created_at: string; program?: string };
 type Message = { id: string; sender_id: string; sender: string; created_at: string; body: string };
-type HistoryRow = { completed_at: string; day_name: string; logged_set: LoggedSet };
+type HistoryRow = { completed_at: string; day_name: string; logged_set: LoggedSet; client_note?: string; coach_note?: string };
 type State = {
   account: Account;
   coach: Coach | null;
@@ -913,12 +913,12 @@ function ExerciseHistory({ exercise, client }: { exercise: string; client?: stri
   if (!result) return <p className="muted" role="status">Loading history…</p>;
   if (!result.length) return <p className="muted">No sets logged for this exercise yet.</p>;
   // One block per session, newest first: a bold date heading, then one line per set.
-  const sessions: { key: string; completed_at: string; day_name: string; sets: LoggedSet[] }[] = [];
-  for (const { completed_at, day_name, logged_set } of result) {
+  const sessions: { key: string; completed_at: string; day_name: string; sets: LoggedSet[]; client_note?: string; coach_note?: string }[] = [];
+  for (const { completed_at, day_name, logged_set, client_note, coach_note } of result) {
     const key = `${completed_at}|${day_name}`;
     const last = sessions.at(-1);
     if (last?.key === key) last.sets.push(logged_set);
-    else sessions.push({ key, completed_at, day_name, sets: [logged_set] });
+    else sessions.push({ key, completed_at, day_name, sets: [logged_set], client_note, coach_note });
   }
   return <div className="history-list">
     {sessions.map((session) => <section key={session.key} className="history-session">
@@ -931,6 +931,8 @@ function ExerciseHistory({ exercise, client }: { exercise: string; client?: stri
         <span>{setLine(set)}</span>
         <span className="history-e1rm" aria-label={`e1RM ${setEstimate(set)}`}>{setEstimate(set)}</span>
       </li>)}</ul>
+      {session.coach_note && <p className="history-note"><strong>Coach note:</strong> {session.coach_note}</p>}
+      {session.client_note && <p className="history-note"><strong>Client note:</strong> {session.client_note}</p>}
     </section>)}
   </div>;
 }

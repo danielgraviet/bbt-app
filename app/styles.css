@@ -117,6 +117,8 @@ details summary { cursor: pointer; font-weight: 600; }
 .history-session li { display: flex; justify-content: space-between; gap: 1rem; padding: .25rem 0; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
 .history-session li:last-child { border-bottom: 0; }
 .history-e1rm { font-weight: 600; }
+.history-note { margin: .25rem 0 0; font-size: .9rem; overflow-wrap: anywhere; }
+.history-note strong { color: #3156A4; }
 .pr-list { display: grid; gap: 1.1rem; }
 .pr-list h3 { border-bottom: 2px solid #3156A4; padding-bottom: .2rem; margin: 0 0 .4rem; }
 .pr-e1rm { margin: 0; }

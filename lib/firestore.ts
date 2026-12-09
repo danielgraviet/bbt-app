@@ -402,11 +402,25 @@ export function firestoreStore(): Store {
       const snapshot = await workouts.where("client", "==", client)
         .where("exercises", "array-contains-any", storedNamesFor(exercise)).get();
       // Whole sessions only (newest 12, or all for PRs), sets in the order they were done, so a day is never cut in half.
-      return snapshot.docs.map((doc) => read<StoredWorkout>(doc)!).sort(recentWorkouts)
-        .map(({ completed_at, day_name, sets }) => canonicalSets(sets).filter((set) => set.exercise === exercise)
-          .sort((a, b) => a.lift - b.lift || a.set - b.set)
-          .map((logged_set) => ({ completed_at, day_name, logged_set })))
-        .filter((rows) => rows.length).slice(0, all ? undefined : 12).flat();
+      const sessions = snapshot.docs.map((doc) => read<StoredWorkout>(doc)!).sort(recentWorkouts)
+        .map((workout) => ({ workout, sets: canonicalSets(workout.sets).filter((set) => set.exercise === exercise)
+          .sort((a, b) => a.lift - b.lift || a.set - b.set) }))
+        .filter(({ sets }) => sets.length).slice(0, all ? undefined : 12);
+      // Notes only for the recent list; PR's reads every session and shows none. Coach notes come from the prescription
+      // the client was given (the assigned copy), at the same exercise position the sets were logged under.
+      const programIds = all ? [] : [...new Set(sessions.map(({ workout }) => workout.assignment_id))];
+      const programDocs = programIds.length ? await db.getAll(...programIds.map((id) => assignments.doc(id))) : [];
+      const programsById = new Map(programDocs.map((doc) => [doc.id, read<Assignment>(doc)]));
+      const join = (texts: (string | undefined)[]) => [...new Set(texts.map((text) => text?.trim()).filter(Boolean))].join(" · ") || undefined;
+      return sessions.flatMap(({ workout: { assignment_id, day, day_name, completed_at, notes }, sets }) => {
+        const lifts = [...new Set(sets.map((set) => set.lift))];
+        const program = programsById.get(assignment_id);
+        const client_note = all ? undefined : join(lifts.map((lift) => notes?.find((note) => note.lift === lift)?.text));
+        const coach_note = all || !program || program.client !== client || program.personal ? undefined
+          : join(lifts.map((lift) => program.days[day]?.lifts[lift]?.note));
+        return sets.map((logged_set) => ({ completed_at, day_name, logged_set,
+          ...(client_note ? { client_note } : {}), ...(coach_note ? { coach_note } : {}) }));
+      });
     },
     async messages(client, coach) {
       const [clientDoc, snapshot] = await Promise.all([

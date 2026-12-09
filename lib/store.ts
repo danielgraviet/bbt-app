@@ -14,7 +14,8 @@ export type Program = { id: string; name: string; days: Day[] };
 export type Assignment = Program & { personal?: boolean };
 /** finished_at is set when the client taps Finish workout; auto-saves leave it unset. */
 export type Workout = { assignment_id: string; day: number; sets: LoggedSet[]; notes?: LiftNote[]; swaps?: LiftSwap[]; completed_at: string; finished_at?: string; needs_review?: boolean };
-export type History = { completed_at: string; day_name: string; logged_set: LoggedSet };
+/** client_note / coach_note: the client's note and the program's prescription note for this exercise in that session, on every row of it. */
+export type History = { completed_at: string; day_name: string; logged_set: LoggedSet; client_note?: string; coach_note?: string };
 export type Invite = { name: string; email: string; created_at: string; program?: string };
 export type AddClientResult = "linked" | "invited" | "has-coach" | "is-coach";
 export type Message = { id: string; sender_id: string; sender: string; body: string; created_at: string };
