@@ -241,6 +241,18 @@ export function firestoreStore(): Store {
         if (invite?.coach === coach) transaction.delete(ref);
       });
     },
+    removeClient(coach, client) {
+      const ref = accounts.doc(client);
+      return db.runTransaction(async (transaction) => {
+        const user = read<StoredAccount>(await transaction.get(ref));
+        if (!user || user.self_of || !isClientRecord(user) || user.coach_id !== coach) return false;
+        const inviteRef = invites.doc(keyForEmail(user.email.toLowerCase()));
+        const invite = read<StoredInvite>(await transaction.get(inviteRef));
+        if (invite?.coach === coach) transaction.delete(inviteRef);
+        transaction.update(ref, { coach_id: FieldValue.delete(), coach_connected_at: FieldValue.delete() });
+        return true;
+      });
+    },
     setInviteProgram(coach, email, program) {
       const ref = invites.doc(keyForEmail(email));
       return db.runTransaction(async (transaction) => {

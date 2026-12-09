@@ -367,6 +367,25 @@ function AddClient({ invites, programs = [], refresh }: { invites: Invite[]; pro
   </section>;
 }
 
+/** Takes a client off the coach's list. Their workouts and messages stay saved; adding the email again brings them back. */
+function RemoveClient({ person, onRemoved }: { person: { id: string; name: string; email: string }; onRemoved: () => Promise<void> }) {
+  const action = useAction();
+  const [confirming, setConfirming] = useState(false);
+  return <div className="stack remove-client">
+    {confirming ? <div className="panel stack">
+      <p>Remove <strong>{person.name}</strong> ({person.email}) from your client list? Their logged workouts and messages stay saved. Add the same email again to bring them back.</p>
+      <div className="actions">
+        <button type="button" className="danger" disabled={action.pending} onClick={() => void action.run(async () => {
+          await api("remove-client", { client: person.id });
+          await onRemoved();
+        })}>Yes, remove</button>
+        <button type="button" disabled={action.pending} onClick={() => setConfirming(false)}>Cancel</button>
+      </div>
+    </div> : <div className="actions"><button type="button" onClick={() => setConfirming(true)}>Remove client</button></div>}
+    <ErrorText error={action.error} />
+  </div>;
+}
+
 function SupersetTag({ color }: { color?: SupersetColor }) {
   return color ? <span className={`superset-tag superset-${color}`}>{supersetColorName(color)} superset</span> : null;
 }
@@ -1748,6 +1767,8 @@ export default function Home() {
               <Training assignments={state.assignments} workouts={state.workouts} refresh={refresh} readOnly client={client} />
             </> : <CheckIns account={state.account} messages={state.messages} client={client} unread={clientCounts.messages} refresh={refresh} />}
           </div>}
+          {selectedClient && selectedClient.email !== account?.email && <RemoveClient person={selectedClient}
+            onRemoved={async () => { selectClient(""); }} />}
           {!selectedClient && <AddClient invites={state.invites ?? []} programs={state.programs ?? []} refresh={refresh} />}
         </section>}
       </>}

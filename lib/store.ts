@@ -36,6 +36,11 @@ export interface Store {
   addClient(coach: string, name: string, email: string): Promise<AddClientResult>;
   invites(coach: string): Promise<Invite[]>;
   cancelInvite(coach: string, email: string): Promise<void>;
+  /**
+   * Takes a client off the coach's roster. Their account, programs, logged workouts and messages are kept,
+   * so adding the same email again brings everything back. A coach's own client profile cannot be removed.
+   */
+  removeClient(coach: string, client: string): Promise<boolean>;
   /** Sets the program an invited client gets when they first sign in. */
   setInviteProgram(coach: string, email: string, program: string): Promise<boolean>;
   ownsClient(coach: string, client: string): Promise<boolean>;

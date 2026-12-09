@@ -249,6 +249,12 @@ async function post(db: Store, request: NextRequest, action: string) {
       await db.cancelInvite(account.id, input.email);
       break;
     }
+    case "remove-client": {
+      coachOnly(account);
+      const input = z.object({ client: id }).parse(body);
+      if (!await db.removeClient(account.id, input.client)) throw new ApiError(404, "That client isn’t on your list, or is your own client view.");
+      break;
+    }
     case "program": {
       coachOnly(account);
       const input = z.object({ id: id.optional(), name: label, days: z.array(day).min(1).max(36) }).parse(body);
