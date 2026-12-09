@@ -166,6 +166,17 @@ async function get(db: Store, request: NextRequest, action: string) {
     return NextResponse.json(await db.history(scope, lift, request.nextUrl.searchParams.get("all") === "1"));
   }
   if (action === "unread") return NextResponse.json(await db.unread(account));
+  if (action === "queue") {
+    coachOnly(account);
+    return NextResponse.json(await db.queue(account.id));
+  }
+  if (action === "client-detail") {
+    // One client's programs, logs and thread, for opening a queue item without leaving the Queue tab. Reads nothing as seen.
+    coachOnly(account);
+    if (!scope) throw new ApiError(400, "Select a client first.");
+    const [assignments, workouts, messages] = await Promise.all([db.assignments(scope), db.workouts(scope), db.messages(scope, account.id)]);
+    return NextResponse.json({ assignments, workouts, messages });
+  }
   if (action !== "state") throw new ApiError(404, "Endpoint not found.");
 
   if (account.role === "coach") await autoAssignTemplates(db, account.id);

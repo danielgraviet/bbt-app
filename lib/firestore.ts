@@ -4,7 +4,7 @@ import { applicationDefault, cert, getApps, initializeApp } from "firebase-admin
 import { FieldValue, getFirestore, type DocumentSnapshot } from "firebase-admin/firestore";
 import { coachEmailKeys, isCoachEmail } from "./coach-allowlist";
 import { canonicalExercise, dayPrescription, sameSupersetColors, storedNamesFor, withSupersetColors, type Day, type LoggedSet } from "./training";
-import type { Account, Assignment as AssignmentData, Invite, Message, Program, Store, Unread, Workout } from "./store";
+import type { Account, Assignment as AssignmentData, Invite, Message, Program, QueueItem, Store, Unread, Workout } from "./store";
 
 const DAY = 86_400_000;
 const isoNow = () => new Date().toISOString();
@@ -487,6 +487,43 @@ export function firestoreStore(): Store {
         result.workouts += 1;
       }
       return result;
+    },
+    async queue(coach) {
+      const [roster, messageDocs, workoutDocs] = await Promise.all([
+        accounts.where("coach_id", "==", coach).select("name", "email", "coach_id", "self_of").get(),
+        messages.where("unread_by", "==", coach).select("client", "coach", "body", "created_at").get(),
+        workouts.where("review_coach", "==", coach)
+          .select("client", "assignment_id", "day", "day_name", "done_at", "finished_at", "completed_at").get(),
+      ]);
+      const names = new Map(roster.docs.map((doc) => [doc.id, read<StoredAccount>(doc)!] as const)
+        .filter(([, account]) => isClientRecord(account)).map(([id, account]) => [id, account.name]));
+      const threads = new Map<string, { count: number; at: string; latest: string; latest_at: string }>();
+      for (const doc of messageDocs.docs) {
+        const { client, coach: threadCoach, body, created_at } = read<StoredMessage>(doc)!;
+        if (!client || threadCoach !== coach || !names.has(client)) continue;
+        const thread = threads.get(client);
+        if (!thread) threads.set(client, { count: 1, at: created_at, latest: body, latest_at: created_at });
+        else {
+          thread.count += 1;
+          if (created_at < thread.at) thread.at = created_at;
+          if (created_at > thread.latest_at) { thread.latest = body; thread.latest_at = created_at; }
+        }
+      }
+      const pending = workoutDocs.docs.map((doc) => read<StoredWorkout>(doc)!).filter((workout) => names.has(workout.client));
+      const programIds = [...new Set(pending.map((workout) => workout.assignment_id))];
+      const programDocs = programIds.length
+        ? await db.getAll(...programIds.map((id) => assignments.doc(id)), { fieldMask: ["name"] }) : [];
+      const programNames = new Map(programDocs.map((doc) => [doc.id, read<{ name?: string }>(doc)?.name ?? ""]));
+      const items: QueueItem[] = [
+        ...pending.map((workout): QueueItem => ({
+          kind: "workout", client: workout.client, client_name: names.get(workout.client)!,
+          at: workout.done_at ?? workout.finished_at ?? workout.completed_at,
+          assignment_id: workout.assignment_id, day: workout.day, day_name: workout.day_name,
+          program: programNames.get(workout.assignment_id) ?? "",
+        })),
+        ...[...threads].map(([client, thread]): QueueItem => ({ kind: "messages", client, client_name: names.get(client)!, ...thread })),
+      ];
+      return items.sort((a, b) => a.at.localeCompare(b.at) || a.client.localeCompare(b.client));
     },
     async markMessagesRead(reader, client) {
       const snapshot = await messages.where("unread_by", "==", reader).select("client").get();

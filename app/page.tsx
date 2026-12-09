@@ -16,6 +16,9 @@ type Assignment = Program & { personal?: boolean };
 type Workout = { assignment_id: string; day: number; sets: LoggedSet[]; notes?: LiftNote[]; swaps?: LiftSwap[]; completed_at: string; finished_at?: string; needs_review?: boolean };
 type Counts = { messages: number; workouts: number };
 type Unread = Counts & { clients: Record<string, Counts> };
+type QueueItem = { kind: "workout"; client: string; client_name: string; at: string; assignment_id: string; day: number; day_name: string; program: string }
+  | { kind: "messages"; client: string; client_name: string; at: string; count: number; latest: string; latest_at: string };
+type ClientDetail = { assignments: Assignment[]; workouts: Workout[]; messages: Message[] };
 const noUnread: Unread = { messages: 0, workouts: 0, clients: {} };
 type Invite = { name: string; email: string; created_at: string; program?: string };
 type Message = { id: string; sender_id: string; sender: string; created_at: string; body: string };
@@ -43,6 +46,16 @@ async function api<T>(path: string, body?: object, keepalive = false): Promise<T
 }
 
 const date = (value: string) => new Date(value).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+const dateTime = (value: string) => new Date(value).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+/** How long a queue item has waited: "5 min", "3 h", "2 days". */
+const waited = (value: string) => {
+  const minutes = Math.max(0, Math.round((Date.now() - new Date(value).getTime()) / 60_000));
+  if (minutes < 60) return `${minutes} min`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 48) return `${hours} h`;
+  return `${Math.round(hours / 24)} days`;
+};
+const queueKey = (item: QueueItem) => item.kind === "workout" ? `w:${item.client}:${item.assignment_id}:${item.day}` : `m:${item.client}`;
 const estimate = (weight: number, reps: number, rpe: number | null) => {
   const max = estimatedMax(weight, reps, rpe);
   return max == null ? null : Math.round(max).toLocaleString();
@@ -1442,6 +1455,127 @@ function WorkoutLog({ workout, day, personal = false }: { workout?: Workout; day
   </div>;
 }
 
+/**
+ * The coach's queue: every finished workout to review and every unread message thread, across all clients, oldest first.
+ * Opening an item shows it here without marking anything; it leaves the queue when the coach marks it reviewed / read or replies.
+ */
+function Queue({ total, onChanged }: { total: number; onChanged: () => void }) {
+  const [items, setItems] = useState<QueueItem[]>();
+  const [loadError, setLoadError] = useState("");
+  const [openKey, setOpenKey] = useState("");
+  const load = useCallback(async () => {
+    try {
+      setItems(await api<QueueItem[]>("queue"));
+      setLoadError("");
+    } catch (error) {
+      setLoadError(error instanceof Error ? error.message : "Unable to load the queue.");
+    }
+  }, []);
+  // Reloads whenever the badge counts change, so new workouts and messages show up with the minute poll.
+  useEffect(() => { void load(); }, [load, total]);
+  const finish = (key: string) => {
+    setItems((current) => current?.filter((item) => queueKey(item) !== key));
+    setOpenKey("");
+    onChanged();
+  };
+
+  return <section className="stack">
+    <div className="section-heading"><h1>Queue</h1>
+      <button type="button" onClick={() => void load()}>Refresh queue</button>
+    </div>
+    <ErrorText error={loadError} />
+    {!items && !loadError && <p className="muted" role="status">Loading…</p>}
+    {items && !items.length && <p className="panel muted">All caught up. Finished workouts and new messages from your clients will show up here, oldest first.</p>}
+    {items && items.length > 0 && <>
+      <p className="muted">{items.length} to do · oldest first</p>
+      <ol className="queue-list">
+        {items.map((item) => {
+          const key = queueKey(item);
+          const open = key === openKey;
+          return <li key={key} className={`panel stack${open ? " open" : ""}`}>
+            <div className="queue-row">
+              <span className={`queue-kind ${item.kind}`}>{item.kind === "workout" ? "Workout" : "Message"}</span>
+              <div className="queue-text">
+                <strong>{item.client_name}</strong>
+                {item.kind === "workout"
+                  ? <small>{item.day_name}{item.program ? ` · ${item.program}` : ""}</small>
+                  : <small className="queue-preview">{item.count > 1 ? `${item.count} new · ` : ""}{item.latest}</small>}
+                <small className="muted"><time dateTime={item.at}>{item.kind === "workout" ? "Finished" : "Sent"} {dateTime(item.at)}</time> · waiting {waited(item.at)}</small>
+              </div>
+              <button type="button" aria-expanded={open} className={open ? undefined : "primary"}
+                onClick={() => setOpenKey(open ? "" : key)}>{open ? "Close" : item.kind === "workout" ? "Review" : "Open"}</button>
+            </div>
+            {open && <QueueDetail item={item} onDone={() => finish(key)} />}
+          </li>;
+        })}
+      </ol>
+    </>}
+  </section>;
+}
+
+function QueueDetail({ item, onDone }: { item: QueueItem; onDone: () => void }) {
+  const action = useAction();
+  const [detail, setDetail] = useState<ClientDetail>();
+  const [loadError, setLoadError] = useState("");
+  const [body, setBody] = useState("");
+  useEffect(() => {
+    let active = true;
+    api<ClientDetail>(`client-detail?client=${encodeURIComponent(item.client)}`)
+      .then((next) => { if (active) setDetail(next); })
+      .catch((error: Error) => { if (active) setLoadError(error.message); });
+    return () => { active = false; };
+  }, [item.client]);
+  const markDone = () => item.kind === "workout"
+    ? api("reviewed", { client: item.client, assignment: item.assignment_id, day: item.day })
+    : api("read-messages", { client: item.client });
+  const send = () => action.run(async () => {
+    await api("message", { client: item.client, body });
+    await markDone();
+    setBody("");
+    onDone();
+  });
+
+  if (loadError) return <ErrorText error={loadError} />;
+  if (!detail) return <p className="muted" role="status">Loading…</p>;
+  const first = item.client_name.split(" ")[0];
+  let content: ReactNode;
+  if (item.kind === "workout") {
+    const assignment = detail.assignments.find((program) => program.id === item.assignment_id);
+    const day = assignment ? assignment.days[item.day] : undefined;
+    const workout = detail.workouts.find((log) => log.assignment_id === item.assignment_id && log.day === item.day);
+    content = assignment && day ? <>
+      {!assignment.personal && <ul className="prescription-list">{day.lifts.map((lift, i) =>
+        <li key={i}>{lift.exercise} · {formatPrescription(lift)} <SupersetTag color={lift.color} /></li>)}</ul>}
+      <WorkoutLog workout={workout} day={day} personal={assignment.personal} />
+    </> : <p className="muted">This workout’s program was removed, so there is nothing left to show.</p>;
+  } else {
+    // The unread messages plus a little of what came before, for context.
+    const recent = detail.messages.slice(-Math.max(item.count + 3, 5));
+    content = <ol className="messages">
+      {recent.map((message) => <li className="panel" key={message.id}>
+        <div className="message-meta"><strong>{message.sender_id === item.client ? message.sender : "You"}</strong>
+          <time dateTime={message.created_at}>{dateTime(message.created_at)}</time></div>
+        <p>{message.body}</p>
+      </li>)}
+    </ol>;
+  }
+
+  return <div className="stack queue-detail">
+    {content}
+    <form className="stack" onSubmit={(event) => { event.preventDefault(); void send(); }}>
+      <label>{item.kind === "workout" ? `Feedback to ${first} (optional)` : `Reply to ${first}`}
+        <textarea value={body} onChange={(event) => setBody(event.target.value)} maxLength={3000} rows={3} /></label>
+      <div className="actions">
+        <button className="primary" disabled={action.pending || !body.trim()}>
+          {item.kind === "workout" ? "Send and mark reviewed" : "Send reply"}</button>
+        <button type="button" disabled={action.pending} onClick={() => void action.run(async () => { await markDone(); onDone(); })}>
+          {item.kind === "workout" ? "Mark reviewed" : "Mark read, no reply"}</button>
+      </div>
+      <ErrorText error={action.error} />
+    </form>
+  </div>;
+}
+
 type PersonalLift = { exercise: string; sets: DraftSet[]; note: string };
 
 function PersonalWorkout({ assignment, workout, refresh, onClose, onSaved }: {
@@ -1754,10 +1888,14 @@ export default function Home() {
     document.addEventListener("visibilitychange", check);
     return () => { active = false; clearInterval(timer); document.removeEventListener("visibilitychange", check); };
   }, [signedIn]);
+  const checkUnread = useCallback(() => {
+    api<Unread>("unread").then(setUnread).catch(() => undefined);
+  }, []);
+  // The coach's total lives on Queue only, so the same count isn't shown twice; Clients keeps the per-client counts.
   const tabBadge = (item: string) => item === "Check-ins" ? unread.messages
-    : item === "Clients" ? unread.messages + unread.workouts : 0;
+    : item === "Queue" ? unread.messages + unread.workouts : 0;
   const clientCounts = unread.clients[client] ?? { messages: 0, workouts: 0 };
-  const tabs = coach ? ["Clients", "Programs", "Import", "History", "Calculator"] : ["Training", "Check-ins", "History", "Calculator"];
+  const tabs = coach ? ["Queue", "Clients", "Programs", "Import", "History", "Calculator"] : ["Training", "Check-ins", "History", "Calculator"];
   const activeTab = tabs.includes(tab) ? tab : tabs[0];
 
   const selectedClient = state?.account ? state.clients.find((person) => person.id === client) : undefined;
@@ -1830,8 +1968,9 @@ export default function Home() {
       {state?.account && <>
         <nav aria-label="Main" className="tabs">
           {tabs.map((item) => <button type="button" key={item} aria-current={activeTab === item ? "page" : undefined}
-            onClick={() => setTab(item)}>{item}<Badge count={tabBadge(item)} label={item === "Clients" ? "new" : "unread"} /></button>)}
+            onClick={() => setTab(item)}>{item}<Badge count={tabBadge(item)} label={item === "Queue" ? "to do" : "unread"} /></button>)}
         </nav>
+        {activeTab === "Queue" && <Queue total={unread.messages + unread.workouts} onChanged={checkUnread} />}
         {activeTab === "Programs" && <Programs programs={state.programs} refresh={refresh} />}
         {activeTab === "Import" && <Import programs={state.programs} clients={state.clients} refresh={refresh} />}
         {/* Training stays mounted while another tab is open, so an open workout and its entries are still there on return. */}

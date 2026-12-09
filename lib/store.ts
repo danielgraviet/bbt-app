@@ -21,6 +21,12 @@ export type AddClientResult = "linked" | "invited" | "has-coach" | "is-coach";
 export type Message = { id: string; sender_id: string; sender: string; body: string; created_at: string };
 /** Unread counts for badges. Coaches get one entry per client on their roster; clients get their own thread only. */
 export type Unread = { messages: number; workouts: number; clients: Record<string, { messages: number; workouts: number }> };
+/**
+ * One entry in a coach's queue. A finished workout waiting for review is one entry, dated when it was done.
+ * A client's unread messages are one entry per thread, dated by the oldest unread message, so the wait shows from the start.
+ */
+export type QueueItem = { kind: "workout"; client: string; client_name: string; at: string; assignment_id: string; day: number; day_name: string; program: string }
+  | { kind: "messages"; client: string; client_name: string; at: string; count: number; latest: string; latest_at: string };
 
 export interface Store {
   googleAccount(identity: GoogleIdentity, newId: string): Promise<Account | undefined>;
@@ -79,6 +85,8 @@ export interface Store {
   /** recipient is the account the message is unread for until they open the thread. */
   send(client: string, coach: string, recipient: string, message: Omit<Message, "created_at">): Promise<void>;
   unread(account: Account): Promise<Unread>;
+  /** The coach's queue: workouts to review and unread message threads across their roster, oldest first. Same sources as the unread counts. */
+  queue(coach: string): Promise<QueueItem[]>;
   /** Clears unread messages for reader in one client's thread. */
   markMessagesRead(reader: string, client: string): Promise<void>;
   /** Clears a completed workout from the coach's review count. */

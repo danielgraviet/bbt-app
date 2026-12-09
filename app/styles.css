@@ -308,3 +308,16 @@ tbody tr:last-child td { border-bottom: 0; }
 .swipe-action { position: absolute; top: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center; overflow: hidden;
   padding: 0; min-height: 0; border: 0; border-radius: .375rem; background: #d92d20; color: #fff; font-weight: 700; transition: width .2s ease; }
 .swipe-action span { white-space: nowrap; }
+
+/* Coach queue */
+.queue-list { list-style: none; padding: 0; display: grid; gap: .6rem; }
+.queue-list li.open { border-color: var(--brand); }
+.queue-row { display: flex; align-items: center; gap: .75rem; }
+.queue-row > button { flex-shrink: 0; }
+.queue-text { flex: 1; min-width: 0; display: grid; }
+.queue-text small { display: block; }
+.queue-preview { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.queue-kind { flex-shrink: 0; width: 4.6rem; text-align: center; padding: .1rem .4rem; border-radius: 999px; font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; }
+.queue-kind.workout { background: var(--brand); color: #fff; }
+.queue-kind.messages { background: var(--brand-tint); color: var(--brand-dark); border: 1px solid var(--brand); }
+.queue-detail { border-top: 1px solid var(--line); padding-top: .75rem; }
