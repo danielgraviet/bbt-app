@@ -1128,6 +1128,80 @@ const swapList = (swaps: Record<number, string>, day: Day): LiftSwap[] => Object
   .map(([lift, exercise]) => ({ lift: +lift, exercise })).filter((swap) => day.lifts[swap.lift] && swap.exercise !== day.lifts[swap.lift].exercise)
   .sort((a, b) => a.lift - b.lift);
 
+const swipeActionWidth = 84;
+
+// Swipe left on a touch screen to reveal a red action button (like iOS lists); tap it to run the action.
+// Only horizontal drags are taken over: touch-action pan-y leaves vertical page scrolling to the browser,
+// and a drag that starts mostly vertical is ignored. Mouse users keep the visible buttons as the fallback.
+function SwipeToDelete({ actionLabel = "Delete", label, onAction, disabled = false, className, outerClassName = "", children }: {
+  actionLabel?: string; label: string; onAction: () => void; disabled?: boolean; className: string; outerClassName?: string; children: ReactNode;
+}) {
+  const [offset, setOffset] = useState(0);
+  const [dragging, setDragging] = useState(false);
+  const offsetRef = useRef(0);
+  const root = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ x: number; y: number; id: number; base: number; horizontal: boolean | null } | null>(null);
+  const swiped = useRef(false);
+  const open = offset !== 0 && !dragging;
+  const move = (value: number) => { offsetRef.current = value; setOffset(value); };
+  const pressed = useRef<number | null>(null);
+  const ranOnPointer = useRef(false);
+  const runAction = () => { move(0); onAction(); };
+
+  // Tapping anywhere else closes an open row, so only one is open at a time.
+  useEffect(() => {
+    if (!open) return;
+    const close = (event: PointerEvent) => { if (!root.current?.contains(event.target as Node)) move(0); };
+    document.addEventListener("pointerdown", close);
+    return () => document.removeEventListener("pointerdown", close);
+  }, [open]);
+  useEffect(() => { if (disabled) move(0); }, [disabled]);
+
+  if (disabled) return <div className={`${outerClassName} swipe`.trim()}><div className={`${className} swipe-content`}>{children}</div></div>;
+  return <div ref={root} className={`${outerClassName} swipe`.trim()}>
+    <div className={`${className} swipe-content`} style={{ transform: offset ? `translateX(${offset}px)` : undefined, transition: dragging ? "none" : undefined }}
+      onPointerDown={(event) => {
+        if (event.pointerType === "mouse") return;
+        swiped.current = false;
+        drag.current = { x: event.clientX, y: event.clientY, id: event.pointerId, base: offsetRef.current, horizontal: null };
+      }}
+      onPointerMove={(event) => {
+        const current = drag.current;
+        if (!current || current.id !== event.pointerId) return;
+        const dx = event.clientX - current.x, dy = event.clientY - current.y;
+        if (current.horizontal === null) {
+          if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+          current.horizontal = Math.abs(dx) > Math.abs(dy) * 1.3;
+          if (!current.horizontal) { drag.current = null; return; }
+          swiped.current = true;
+          setDragging(true);
+          event.currentTarget.setPointerCapture(event.pointerId);
+          (document.activeElement as HTMLElement | null)?.blur?.();
+        }
+        move(Math.max(-swipeActionWidth * 1.5, Math.min(0, current.base + dx)));
+      }}
+      onPointerUp={() => {
+        if (drag.current?.horizontal) move(offsetRef.current < -swipeActionWidth / 2 ? -swipeActionWidth : 0);
+        drag.current = null;
+        setDragging(false);
+      }}
+      onPointerCancel={() => { if (drag.current?.horizontal) move(0); drag.current = null; setDragging(false); }}
+      onClickCapture={(event) => {
+        // A swipe that ends on a button or input is not a tap.
+        if (swiped.current) { event.preventDefault(); event.stopPropagation(); swiped.current = false; }
+      }}>
+      {children}
+    </div>
+    {offset !== 0 && <button type="button" className="swipe-action" style={{ width: -offset, transition: dragging ? "none" : undefined }}
+      aria-label={`${actionLabel} ${label}`}
+      // Touch runs the action on lift-off: a tap right after a swipe can be read as a double tap and lose its click.
+      onPointerDown={(event) => { pressed.current = event.pointerType === "mouse" ? null : event.pointerId; }}
+      onPointerUp={(event) => { if (pressed.current === event.pointerId) { pressed.current = null; ranOnPointer.current = true; runAction(); } }}
+      onPointerCancel={() => { pressed.current = null; }}
+      onClick={() => { if (ranOnPointer.current) { ranOnPointer.current = false; return; } runAction(); }}><span>{actionLabel}</span></button>}
+  </div>;
+}
+
 function WorkoutForm({ assignment, dayIndex, workout, refresh, onLogged, onFinished }: {
   assignment: Program; dayIndex: number; workout?: Workout; refresh: () => Promise<void>;
   onLogged: (sets: LoggedSet[], notes: LiftNote[], swaps: LiftSwap[]) => void; onFinished: () => void;
@@ -1214,6 +1288,16 @@ function WorkoutForm({ assignment, dayIndex, workout, refresh, onLogged, onFinis
     autosave.schedule();
   }
 
+  // Swipe "Clear" on a prescribed set: empties the row and drops its logged values on the next background save.
+  // The row itself stays, because the coach prescribed it.
+  function clearSet(liftIndex: number, position: number) {
+    setDraft((previous) => {
+      const { [`${liftIndex}:${position}`]: _cleared, ...rest } = previous;
+      return rest;
+    });
+    autosave.schedule();
+  }
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     void action.run(() => autosave.exclusive(async () => {
@@ -1239,7 +1323,7 @@ function WorkoutForm({ assignment, dayIndex, workout, refresh, onLogged, onFinis
         <option value="lb">lb</option><option value="kg">kg</option>
       </select></label>
     </div>
-    <p className="muted">Log the sets you completed. Enter 0 for an unweighted set. RPE is optional (1–10), but sets without one get no e1RM and don’t count toward PR’s.</p>
+    <p className="muted">Log the sets you completed. Enter 0 for an unweighted set. RPE is optional (1–10), but sets without one get no e1RM and don’t count toward PR’s. On a phone, swipe a set left to delete a set you added or clear a logged one.</p>
     {hasSupersets(day) && <p className="superset-hint">{supersetHint}</p>}
     {day.lifts.map((prescribed, liftIndex) => {
       // The exercise the client is doing: their swap for this session, or the prescribed one. Same protocol either way.
@@ -1289,7 +1373,10 @@ function WorkoutForm({ assignment, dayIndex, workout, refresh, onLogged, onFinis
             });
             autosave.schedule();
           }
-          return <div className={`set-row${added ? " added-set" : ""}`} key={key}>
+          const hasValues = Boolean(draft[key] && (set.weight !== "" || set.rpe !== "" || set.saved));
+          return <SwipeToDelete key={key} outerClassName="swipe-row" className={`set-row${added ? " added-set" : ""}`}
+            label={label} actionLabel={added ? "Delete" : "Clear"} disabled={!added && !hasValues}
+            onAction={() => added ? removeSet(liftIndex, index) : clearSet(liftIndex, index)}>
             <span className="set-number">{index + 1}{added && <small className="added-tag">Added</small>}</span>
             <div className="weight-input">
               <input aria-label={`${label}, weight in ${weightUnit}`} type="number" inputMode="decimal"
@@ -1303,7 +1390,7 @@ function WorkoutForm({ assignment, dayIndex, workout, refresh, onLogged, onFinis
             <LiveEstimate weight={set.weight} reps={set.reps} rpe={set.rpe} unit={weightUnit} label={label} />
             {added ? <button className="remove-set" type="button" aria-label={`Remove ${label}`}
               onClick={() => removeSet(liftIndex, index)}>×</button> : <span />}
-          </div>;
+          </SwipeToDelete>;
         })}
       </div>
       <button type="button" className="add-set" disabled={rowCounts[liftIndex] >= maxSetsPerLift}
@@ -1418,6 +1505,13 @@ function PersonalWorkout({ assignment, workout, refresh, onClose, onSaved }: {
   function editLift(index: number, update: (lift: PersonalLift) => PersonalLift) {
     setLifts((current) => current.map((lift, i) => i === index ? update(lift) : lift));
   }
+  function removeLift(index: number) {
+    setLifts((current) => current.filter((_, i) => i !== index));
+    setHistory(undefined);
+  }
+  function removePersonalSet(index: number, position: number) {
+    editLift(index, (current) => ({ ...current, sets: current.sets.filter((_, i) => i !== position) }));
+  }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -1456,19 +1550,17 @@ function PersonalWorkout({ assignment, workout, refresh, onClose, onSaved }: {
           })));
         }}><option value="lb">lb</option><option value="kg">kg</option></select></label>
       </div>
-      <p className="muted">Enter 0 for an unweighted set. RPE is optional and runs from 1 to 10, but sets without one get no e1RM and don’t count toward PR’s.</p>
+      <p className="muted">Enter 0 for an unweighted set. RPE is optional and runs from 1 to 10, but sets without one get no e1RM and don’t count toward PR’s. On a phone, swipe a set or an exercise left to delete it.</p>
     </div>
     {lifts.map((lift, index) => <div className="panel stack" key={index}>
-      <div className="section-heading">
+      <SwipeToDelete className="section-heading" outerClassName="swipe-heading" label={lift.exercise}
+        disabled={lifts.length < 2} onAction={() => removeLift(index)}>
         <label>Exercise<ExerciseSelect value={lift.exercise} onChange={(exercise) => editLift(index, (current) => ({ ...current, exercise }))} /></label>
         <div className="actions">
           <button type="button" aria-expanded={history === index} onClick={() => setHistory(history === index ? undefined : index)}>Recent history</button>
-          {lifts.length > 1 && <button type="button" onClick={() => {
-            setLifts(lifts.filter((_, i) => i !== index));
-            setHistory(undefined);
-          }}>Remove exercise</button>}
+          {lifts.length > 1 && <button type="button" onClick={() => removeLift(index)}>Remove exercise</button>}
         </div>
-      </div>
+      </SwipeToDelete>
       {history === index && <ExerciseHistory key={lift.exercise} exercise={lift.exercise} />}
       <div className="set-grid personal-sets">
         <span>Set</span><span>Weight</span><span>Reps</span><span>RPE</span><span className="live-e1rm-head">e1RM</span><span />
@@ -1477,7 +1569,8 @@ function PersonalWorkout({ assignment, workout, refresh, onClose, onSaved }: {
           function edit(field: "weight" | "reps" | "rpe", value: string) {
             editLift(index, (current) => ({ ...current, sets: current.sets.map((item, i) => i === position ? { ...item, [field]: value } : item) }));
           }
-          return <div className="set-row" key={set.id ?? position}>
+          return <SwipeToDelete key={set.id ?? position} outerClassName="swipe-row" className="set-row" label={label}
+            disabled={lift.sets.length < 2} onAction={() => removePersonalSet(index, position)}>
             <span>{position + 1}</span>
             <div className="weight-input"><input aria-label={`${label}, weight in ${set.unit}`} type="number"
               inputMode="decimal" min="0" max="2000" step="any" placeholder="—" value={set.weight} required
@@ -1488,8 +1581,8 @@ function PersonalWorkout({ assignment, workout, refresh, onClose, onSaved }: {
               placeholder="—" value={set.rpe} onChange={(event) => edit("rpe", event.target.value)} />
             <LiveEstimate weight={set.weight} reps={set.reps} rpe={set.rpe} unit={set.unit} label={label} />
             {lift.sets.length > 1 ? <button className="remove-set" type="button" aria-label={`Remove ${label}`}
-              onClick={() => editLift(index, (current) => ({ ...current, sets: current.sets.filter((_, i) => i !== position) }))}>×</button> : <span />}
-          </div>;
+              onClick={() => removePersonalSet(index, position)}>×</button> : <span />}
+          </SwipeToDelete>;
         })}
       </div>
       <button type="button" disabled={lift.sets.length >= 12}
