@@ -24,12 +24,12 @@ const exercise = z.enum(knownExercises).transform(canonicalExercise);
 const day = z.object({
   name: label,
   lifts: z.array(z.object({
-    exercise, sets: volume.max(12), reps: volume, repsMax: volume.optional(),
+    exercise, sets: volume.max(12), reps: z.number().int().min(0).max(100), repsMax: volume.optional(),
     rpe: rpe.nullable(), rpeMax: rpe.optional(), note: z.string().trim().max(noteLimit).optional(),
     color: z.enum(supersetColors).optional(),
   }).transform(({ repsMax, rpeMax, note, color, ...lift }) => ({
     ...lift,
-    ...(repsMax != null && repsMax > lift.reps ? { repsMax } : {}),
+    ...(repsMax != null && lift.reps > 0 && repsMax > lift.reps ? { repsMax } : {}),
     ...(rpeMax != null && lift.rpe != null && rpeMax > lift.rpe ? { rpeMax } : {}),
     ...(note ? { note } : {}),
     ...(color ? { color } : {}),

@@ -534,10 +534,10 @@ function ProgramBuilder({ initial, client, singleWorkout, title, onSaved, onCanc
             <label>Exercise<ExerciseSelect value={lift.exercise} onChange={(exercise) => edit({ exercise })} /></label>
             <label>Sets<input type="number" min="1" max="12" required value={lift.sets || ""}
               onChange={(event) => edit({ sets: +event.target.value })} /></label>
-            <label>Reps<input type="number" min="1" max="100" required value={lift.reps || ""}
-              onChange={(event) => edit({ reps: +event.target.value })} /></label>
+            <label>Reps<input type="number" min="1" max="100" placeholder="—" value={lift.reps || ""}
+              onChange={(event) => edit({ reps: +event.target.value, ...(event.target.value ? {} : { repsMax: undefined }) })} /></label>
             <label>to<input type="number" min={lift.reps || 1} max="100" placeholder="—" aria-label="Top of rep range (optional)"
-              value={lift.repsMax ?? ""} onChange={(event) => edit({ repsMax: event.target.value ? +event.target.value : undefined })} /></label>
+              disabled={!lift.reps} value={lift.repsMax ?? ""} onChange={(event) => edit({ repsMax: event.target.value ? +event.target.value : undefined })} /></label>
             <label>RPE<input type="number" min="1" max="10" step="any" placeholder="—" value={lift.rpe ?? ""}
               onChange={(event) => edit({ rpe: event.target.value ? +event.target.value : null })} /></label>
             <label>to<input type="number" min={lift.rpe ?? 1} max="10" step="any" placeholder="—" aria-label="Top of RPE range (optional)"
@@ -1284,7 +1284,7 @@ function WorkoutForm({ assignment, dayIndex, workout, refresh, onLogged, onFinis
     setDraft((previous) => {
       const before = previous[`${liftIndex}:${position - 1}`];
       return { ...previous, [`${liftIndex}:${position}`]: {
-        weight: "", reps: before?.reps || String(day.lifts[liftIndex].reps), rpe: "", unit,
+        weight: "", reps: before?.reps || (day.lifts[liftIndex].reps ? String(day.lifts[liftIndex].reps) : ""), rpe: "", unit,
       } };
     });
     setRowCounts((counts) => counts.map((count, i) => i === liftIndex ? count + 1 : count));
@@ -1375,7 +1375,7 @@ function WorkoutForm({ assignment, dayIndex, workout, refresh, onLogged, onFinis
         <span>Set</span><span>Weight</span><span>Reps</span><span>RPE</span><span className="live-e1rm-head">e1RM</span><span />
         {Array.from({ length: rowCounts[liftIndex] }, (_, index) => {
           const key = `${liftIndex}:${index}`;
-          const set = draft[key] ?? { weight: "", reps: String(lift.reps), rpe: "", unit };
+          const set = draft[key] ?? { weight: "", reps: lift.reps ? String(lift.reps) : "", rpe: "", unit };
           const weightUnit = set.weight === "" ? unit : set.unit;
           const added = index >= lift.sets;
           const label = `${lift.exercise}, ${added ? "added " : ""}set ${index + 1}`;

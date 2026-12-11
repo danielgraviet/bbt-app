@@ -82,7 +82,7 @@ export const noteLimit = 120;
 export type Prescription = {
   exercise: string;
   sets: number;
-  /** Reps, or the low end of a rep range when `repsMax` is set. */
+  /** Reps, or the low end of a rep range when `repsMax` is set. 0 when the coach gives no rep target (blank sets). */
   reps: number;
   repsMax?: number;
   /** Target RPE, or the low end of an RPE range when `rpeMax` is set. Null when the coach gives no RPE. */
@@ -96,10 +96,11 @@ export type Prescription = {
 
 const range = (low: number, high?: number) => high != null && high !== low ? `${low}–${high}` : `${low}`;
 
-/** "3 × 8–10 @ RPE 7–8 · BW" */
+/** "3 × 8–10 @ RPE 7–8 · BW", or "4 sets" when there is no rep target. */
 export function formatPrescription(lift: Prescription): string {
   const rpe = lift.rpe == null ? "" : ` @ RPE ${range(lift.rpe, lift.rpeMax)}`;
-  return `${lift.sets} × ${range(lift.reps, lift.repsMax)}${rpe}${lift.note ? ` · ${lift.note}` : ""}`;
+  const volume = lift.reps > 0 ? `${lift.sets} × ${range(lift.reps, lift.repsMax)}` : `${lift.sets} ${lift.sets === 1 ? "set" : "sets"}`;
+  return `${volume}${rpe}${lift.note ? ` · ${lift.note}` : ""}`;
 }
 
 export type Day = { name: string; lifts: Prescription[] };

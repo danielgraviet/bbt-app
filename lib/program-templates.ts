@@ -10,6 +10,539 @@ export type ProgramTemplate = { name: string; days: Day[]; autoAssign?: { client
 
 export const programTemplates: ProgramTemplate[] = [
 {
+  "name": "Barbell Therapy 2 Day Basic Strength",
+  "days": [
+    {
+      "name": "Week 1 \u00b7 Day 1",
+      "lifts": [
+        {
+          "exercise": "Squat",
+          "sets": 4,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Bench",
+          "sets": 4,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Conventional Deadlift",
+          "sets": 4,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Lat Pulldown",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end"
+        },
+        {
+          "exercise": "Row (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end"
+        },
+        {
+          "exercise": "Shoulder Press (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end"
+        }
+      ]
+    },
+    {
+      "name": "Week 1 \u00b7 Day 2",
+      "lifts": [
+        {
+          "exercise": "Squat",
+          "sets": 4,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Bench",
+          "sets": 4,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Conventional Deadlift",
+          "sets": 4,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Lat Pulldown",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end"
+        },
+        {
+          "exercise": "Row (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end"
+        },
+        {
+          "exercise": "Shoulder Press (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end"
+        }
+      ]
+    },
+    {
+      "name": "Week 2 \u00b7 Day 1",
+      "lifts": [
+        {
+          "exercise": "Squat",
+          "sets": 4,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Bench",
+          "sets": 4,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Conventional Deadlift",
+          "sets": 4,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Lat Pulldown",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end"
+        },
+        {
+          "exercise": "Row (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end"
+        },
+        {
+          "exercise": "Shoulder Press (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end"
+        }
+      ]
+    },
+    {
+      "name": "Week 2 \u00b7 Day 2",
+      "lifts": [
+        {
+          "exercise": "Squat",
+          "sets": 4,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Bench",
+          "sets": 4,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Conventional Deadlift",
+          "sets": 4,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Lat Pulldown",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end"
+        },
+        {
+          "exercise": "Row (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end"
+        },
+        {
+          "exercise": "Shoulder Press (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end"
+        }
+      ]
+    },
+    {
+      "name": "Week 3 \u00b7 Day 1",
+      "lifts": [
+        {
+          "exercise": "Squat",
+          "sets": 4,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Bench",
+          "sets": 4,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Conventional Deadlift",
+          "sets": 4,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Lat Pulldown",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end"
+        },
+        {
+          "exercise": "Row (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end"
+        },
+        {
+          "exercise": "Shoulder Press (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end"
+        }
+      ]
+    },
+    {
+      "name": "Week 3 \u00b7 Day 2",
+      "lifts": [
+        {
+          "exercise": "Squat",
+          "sets": 4,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Bench",
+          "sets": 4,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Conventional Deadlift",
+          "sets": 4,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Lat Pulldown",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end"
+        },
+        {
+          "exercise": "Row (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end"
+        },
+        {
+          "exercise": "Shoulder Press (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end"
+        }
+      ]
+    },
+    {
+      "name": "Week 4 \u00b7 Day 1",
+      "lifts": [
+        {
+          "exercise": "Squat",
+          "sets": 4,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Bench",
+          "sets": 4,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Conventional Deadlift",
+          "sets": 4,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Lat Pulldown",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end"
+        },
+        {
+          "exercise": "Row (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end"
+        },
+        {
+          "exercise": "Shoulder Press (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end"
+        }
+      ]
+    },
+    {
+      "name": "Week 4 \u00b7 Day 2",
+      "lifts": [
+        {
+          "exercise": "Squat",
+          "sets": 4,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Bench",
+          "sets": 4,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Conventional Deadlift",
+          "sets": 4,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Lat Pulldown",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end"
+        },
+        {
+          "exercise": "Row (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end"
+        },
+        {
+          "exercise": "Shoulder Press (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end"
+        }
+      ]
+    },
+    {
+      "name": "Week 5 \u00b7 Day 1",
+      "lifts": [
+        {
+          "exercise": "Squat",
+          "sets": 4,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Bench",
+          "sets": 4,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Conventional Deadlift",
+          "sets": 4,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Lat Pulldown",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end"
+        },
+        {
+          "exercise": "Row (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end"
+        },
+        {
+          "exercise": "Shoulder Press (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end"
+        }
+      ]
+    },
+    {
+      "name": "Week 5 \u00b7 Day 2",
+      "lifts": [
+        {
+          "exercise": "Squat",
+          "sets": 4,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Bench",
+          "sets": 4,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Conventional Deadlift",
+          "sets": 4,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Lat Pulldown",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end"
+        },
+        {
+          "exercise": "Row (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end"
+        },
+        {
+          "exercise": "Shoulder Press (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end"
+        }
+      ]
+    },
+    {
+      "name": "Week 6 \u00b7 Day 1",
+      "lifts": [
+        {
+          "exercise": "Squat",
+          "sets": 4,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Bench",
+          "sets": 4,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Conventional Deadlift",
+          "sets": 4,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Lat Pulldown",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end"
+        },
+        {
+          "exercise": "Row (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end"
+        },
+        {
+          "exercise": "Shoulder Press (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end"
+        }
+      ]
+    },
+    {
+      "name": "Week 6 \u00b7 Day 2",
+      "lifts": [
+        {
+          "exercise": "Squat",
+          "sets": 4,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Bench",
+          "sets": 4,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Conventional Deadlift",
+          "sets": 4,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Lat Pulldown",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end"
+        },
+        {
+          "exercise": "Row (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end"
+        },
+        {
+          "exercise": "Shoulder Press (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end"
+        }
+      ]
+    }
+  ]
+},
+{
   "name": "Becky \u00b7 5-week strength",
   "days": [
     {
