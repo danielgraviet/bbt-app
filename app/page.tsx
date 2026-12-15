@@ -1834,7 +1834,8 @@ function Training({ assignments, workouts, refresh, onLogged, readOnly = false, 
         const target = day.lifts.reduce((count, lift) => count + lift.sets, 0);
         // Added sets don't count toward the target, so an extra set can't stand in for a prescribed one.
         const logged = log ? prescribedSetsLogged(day, log.sets) : 0;
-        // Finished means the client tapped Finish workout (or logged every prescribed set). Auto-saved partial logs stay in progress.
+        // Finished means the client tapped Finish workout, logged every prescribed set, or the server auto-finished a partial log
+        // (3 hours after its last save, or once the client logged a different workout).
         const finished = Boolean(log?.finished_at) || (target > 0 && logged >= target);
         return { day, index, log, target, logged, finished };
       });

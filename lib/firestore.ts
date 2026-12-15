@@ -29,7 +29,21 @@ type Assignment = AssignmentData & { client: string; created_at: string; program
  * done_at is when the workout first counted as done; review_coach holds the coach id while it waits for that coach to open it.
  * Workouts done before badges shipped have neither, so they never show up as new.
  */
-type StoredWorkout = Workout & { client: string; day_name: string; exercises: string[]; done_at?: string; review_coach?: string };
+type StoredWorkout = Workout & {
+  client: string; day_name: string; exercises: string[]; done_at?: string; review_coach?: string;
+  /** When the client last saved this workout. Missing on workouts saved before auto-finish existed. */
+  saved_at?: string;
+  /** The coach id while the workout is partly logged and not yet finished, so the coach's app can auto-finish it. */
+  open_coach?: string;
+};
+
+/**
+ * Clients often skip logging accessories and never tap Finish, so a partly logged workout finishes by itself
+ * once this long has passed since its last save, or as soon as the client saves a different assigned workout.
+ * Long enough that nobody is still mid-session.
+ */
+const AUTO_FINISH_AFTER = 3 * 3_600_000;
+const isOpen = (workout: StoredWorkout) => !workout.finished_at && !workout.done_at && workout.sets.length > 0;
 
 function read<T>(document: DocumentSnapshot) {
   return document.data() as T | undefined;
@@ -99,6 +113,41 @@ export function firestoreStore(): Store {
   const messages = db.collection("messages");
   const invites = db.collection("clientInvites");
   const templateAdds = db.collection("templateAdds");
+
+  /**
+   * Finishes the partly logged workouts among docs whose last save is AUTO_FINISH_AFTER old (or all of them with now),
+   * dated at their last save, and sends them to the coach's review queue. Workouts saved before auto-finish existed
+   * are only marked finished, so old sessions don't flood the queue. Returns true if anything changed.
+   */
+  async function autoFinish(docs: DocumentSnapshot[], now = false) {
+    const stale = (workout: StoredWorkout) =>
+      isOpen(workout) && (now || Date.now() - Date.parse(workout.saved_at ?? workout.completed_at) >= AUTO_FINISH_AFTER);
+    const candidates = docs.filter((doc) => { const workout = read<StoredWorkout>(doc); // Self-logged workouts never get swaps or saved_at; skip them without a read. Assigned logs saved before
+      // swaps existed (early December 2026) are skipped too.
+      return workout && ("swaps" in workout || workout.saved_at) && stale(workout); });
+    let changed = false;
+    for (const doc of candidates) {
+      changed = await db.runTransaction(async (transaction) => {
+        // Re-read so a save that lands meanwhile (the client came back to it) is never finished out from under them.
+        const workout = read<StoredWorkout>(await transaction.get(doc.ref));
+        if (!workout || !stale(workout)) return false;
+        // Self-logged workouts share this collection but have no Finish step or review.
+        const program = read<Assignment>(await transaction.get(assignments.doc(workout.assignment_id)));
+        if (!program || program.personal) return false;
+        const at = workout.saved_at ?? workout.completed_at;
+        transaction.update(doc.ref, {
+          finished_at: at, done_at: at, auto_finished: true, open_coach: FieldValue.delete(),
+          ...(workout.saved_at && workout.open_coach && !workout.review_coach ? { review_coach: workout.open_coach } : {}),
+        });
+        return true;
+      }) || changed;
+    }
+    return changed;
+  }
+
+  async function autoFinishForCoach(coach: string) {
+    await autoFinish((await workouts.where("open_coach", "==", coach).get()).docs);
+  }
 
   return {
     googleAccount(identity, newId) {
@@ -394,7 +443,8 @@ export function firestoreStore(): Store {
       });
     },
     async workouts(client) {
-      const snapshot = await workouts.where("client", "==", client).get();
+      let snapshot = await workouts.where("client", "==", client).get();
+      if (await autoFinish(snapshot.docs)) snapshot = await workouts.where("client", "==", client).get();
       return snapshot.docs.map((doc) => {
         const { assignment_id, day, sets, notes, swaps, completed_at, finished_at, review_coach } = read<StoredWorkout>(doc)!;
         return {
@@ -406,7 +456,7 @@ export function firestoreStore(): Store {
     },
     async log(client, coach, assignment, day, dayName, prescribedSets, notes, swaps, finish, isComplete) {
       const ref = workouts.doc(`${assignment}-${day}`);
-      await db.runTransaction(async (transaction) => {
+      const editedFinished = await db.runTransaction(async (transaction) => {
         const previous = read<StoredWorkout>(await transaction.get(ref));
         // A save that sends no swaps (e.g. from a page loaded before swaps existed) keeps the saved ones,
         // and sets are always stored under the exercise actually done, so history and e1RM follow it.
@@ -422,6 +472,8 @@ export function firestoreStore(): Store {
         const newlyDone = !wasDone && (finish || isComplete(sets));
         const done_at = previous?.done_at ?? (newlyDone ? isoNow() : undefined);
         const review_coach = previous?.review_coach ?? (newlyDone && coach ? coach : undefined);
+        const now = isoNow();
+        const open = !finished_at && !done_at && sets.length > 0;
         transaction.set(ref, {
           client, assignment_id: assignment, day, day_name: dayName, sets,
           // A save that sends no notes (e.g. from a page loaded before notes existed) keeps the saved ones.
@@ -432,8 +484,16 @@ export function firestoreStore(): Store {
           ...(finished_at ? { finished_at } : {}),
           ...(done_at ? { done_at } : {}),
           ...(review_coach ? { review_coach } : {}),
+          saved_at: now,
+          ...(open && coach ? { open_coach: coach } : {}),
         });
+        return Boolean(previous?.finished_at || previous?.done_at);
       });
+      // Logging a new assigned workout means the client has moved on from any other partly logged one.
+      // Editing an already finished workout (e.g. fixing last week's numbers) doesn't count.
+      if (editedFinished) return;
+      const others = await workouts.where("client", "==", client).get();
+      await autoFinish(others.docs.filter((doc) => doc.id !== ref.id), true);
     },
     async history(client, exercise, all = false) {
       const snapshot = await workouts.where("client", "==", client)
@@ -483,6 +543,7 @@ export function firestoreStore(): Store {
           .filter((doc) => read<StoredMessage>(doc)!.coach === account.coach_id).length;
         return result;
       }
+      await autoFinishForCoach(account.id);
       const [roster, messageDocs, workoutDocs] = await Promise.all([
         accounts.where("coach_id", "==", account.id).select("email", "coach_id", "self_of").get(),
         unreadMessages,
@@ -505,6 +566,7 @@ export function firestoreStore(): Store {
       return result;
     },
     async queue(coach) {
+      await autoFinishForCoach(coach);
       const [roster, messageDocs, workoutDocs] = await Promise.all([
         accounts.where("coach_id", "==", coach).select("name", "email", "coach_id", "self_of").get(),
         messages.where("unread_by", "==", coach).select("client", "coach", "body", "created_at").get(),
