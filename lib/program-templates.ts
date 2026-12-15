@@ -12,6 +12,602 @@ export type ProgramTemplate = { name: string; days: Day[]; autoAssign?: { client
 
 export const programTemplates: ProgramTemplate[] = [
 {
+  "name": "Macie \u00b7 2 Day Basic Strength",
+  "days": [
+    {
+      "name": "Week 1 \u00b7 Day 1",
+      "lifts": [
+        {
+          "exercise": "Hack Squat",
+          "sets": 4,
+          "reps": 0,
+          "rpe": null,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Bench",
+          "sets": 4,
+          "reps": 0,
+          "rpe": null,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Conventional Deadlift",
+          "sets": 4,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Lat Pulldown",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end",
+          "color": "red"
+        },
+        {
+          "exercise": "Row (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end",
+          "color": "red"
+        },
+        {
+          "exercise": "Shoulder Press (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end",
+          "color": "red"
+        }
+      ]
+    },
+    {
+      "name": "Week 1 \u00b7 Day 2",
+      "lifts": [
+        {
+          "exercise": "Hack Squat",
+          "sets": 4,
+          "reps": 0,
+          "rpe": null,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Bench",
+          "sets": 4,
+          "reps": 0,
+          "rpe": null,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Conventional Deadlift",
+          "sets": 4,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Lat Pulldown",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end",
+          "color": "red"
+        },
+        {
+          "exercise": "Row (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end",
+          "color": "red"
+        },
+        {
+          "exercise": "Shoulder Press (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end",
+          "color": "red"
+        }
+      ]
+    },
+    {
+      "name": "Week 2 \u00b7 Day 1",
+      "lifts": [
+        {
+          "exercise": "Hack Squat",
+          "sets": 4,
+          "reps": 0,
+          "rpe": null,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Bench",
+          "sets": 4,
+          "reps": 0,
+          "rpe": null,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Conventional Deadlift",
+          "sets": 4,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Lat Pulldown",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end",
+          "color": "red"
+        },
+        {
+          "exercise": "Row (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end",
+          "color": "red"
+        },
+        {
+          "exercise": "Shoulder Press (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end",
+          "color": "red"
+        }
+      ]
+    },
+    {
+      "name": "Week 2 \u00b7 Day 2",
+      "lifts": [
+        {
+          "exercise": "Hack Squat",
+          "sets": 4,
+          "reps": 0,
+          "rpe": null,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Bench",
+          "sets": 4,
+          "reps": 0,
+          "rpe": null,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Conventional Deadlift",
+          "sets": 4,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Lat Pulldown",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end",
+          "color": "red"
+        },
+        {
+          "exercise": "Row (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end",
+          "color": "red"
+        },
+        {
+          "exercise": "Shoulder Press (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end",
+          "color": "red"
+        }
+      ]
+    },
+    {
+      "name": "Week 3 \u00b7 Day 1",
+      "lifts": [
+        {
+          "exercise": "Hack Squat",
+          "sets": 4,
+          "reps": 0,
+          "rpe": null,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Bench",
+          "sets": 4,
+          "reps": 0,
+          "rpe": null,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Conventional Deadlift",
+          "sets": 4,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Lat Pulldown",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end",
+          "color": "red"
+        },
+        {
+          "exercise": "Row (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end",
+          "color": "red"
+        },
+        {
+          "exercise": "Shoulder Press (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end",
+          "color": "red"
+        }
+      ]
+    },
+    {
+      "name": "Week 3 \u00b7 Day 2",
+      "lifts": [
+        {
+          "exercise": "Hack Squat",
+          "sets": 4,
+          "reps": 0,
+          "rpe": null,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Bench",
+          "sets": 4,
+          "reps": 0,
+          "rpe": null,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Conventional Deadlift",
+          "sets": 4,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Lat Pulldown",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end",
+          "color": "red"
+        },
+        {
+          "exercise": "Row (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end",
+          "color": "red"
+        },
+        {
+          "exercise": "Shoulder Press (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end",
+          "color": "red"
+        }
+      ]
+    },
+    {
+      "name": "Week 4 \u00b7 Day 1",
+      "lifts": [
+        {
+          "exercise": "Hack Squat",
+          "sets": 4,
+          "reps": 0,
+          "rpe": null,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Bench",
+          "sets": 4,
+          "reps": 0,
+          "rpe": null,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Conventional Deadlift",
+          "sets": 4,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Lat Pulldown",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end",
+          "color": "red"
+        },
+        {
+          "exercise": "Row (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end",
+          "color": "red"
+        },
+        {
+          "exercise": "Shoulder Press (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end",
+          "color": "red"
+        }
+      ]
+    },
+    {
+      "name": "Week 4 \u00b7 Day 2",
+      "lifts": [
+        {
+          "exercise": "Hack Squat",
+          "sets": 4,
+          "reps": 0,
+          "rpe": null,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Bench",
+          "sets": 4,
+          "reps": 0,
+          "rpe": null,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Conventional Deadlift",
+          "sets": 4,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Lat Pulldown",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end",
+          "color": "red"
+        },
+        {
+          "exercise": "Row (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end",
+          "color": "red"
+        },
+        {
+          "exercise": "Shoulder Press (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end",
+          "color": "red"
+        }
+      ]
+    },
+    {
+      "name": "Week 5 \u00b7 Day 1",
+      "lifts": [
+        {
+          "exercise": "Hack Squat",
+          "sets": 4,
+          "reps": 0,
+          "rpe": null,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Bench",
+          "sets": 4,
+          "reps": 0,
+          "rpe": null,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Conventional Deadlift",
+          "sets": 4,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Lat Pulldown",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end",
+          "color": "red"
+        },
+        {
+          "exercise": "Row (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end",
+          "color": "red"
+        },
+        {
+          "exercise": "Shoulder Press (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end",
+          "color": "red"
+        }
+      ]
+    },
+    {
+      "name": "Week 5 \u00b7 Day 2",
+      "lifts": [
+        {
+          "exercise": "Hack Squat",
+          "sets": 4,
+          "reps": 0,
+          "rpe": null,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Bench",
+          "sets": 4,
+          "reps": 0,
+          "rpe": null,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Conventional Deadlift",
+          "sets": 4,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Lat Pulldown",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end",
+          "color": "red"
+        },
+        {
+          "exercise": "Row (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end",
+          "color": "red"
+        },
+        {
+          "exercise": "Shoulder Press (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end",
+          "color": "red"
+        }
+      ]
+    },
+    {
+      "name": "Week 6 \u00b7 Day 1",
+      "lifts": [
+        {
+          "exercise": "Hack Squat",
+          "sets": 4,
+          "reps": 0,
+          "rpe": null,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Bench",
+          "sets": 4,
+          "reps": 0,
+          "rpe": null,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Conventional Deadlift",
+          "sets": 4,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Lat Pulldown",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end",
+          "color": "red"
+        },
+        {
+          "exercise": "Row (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end",
+          "color": "red"
+        },
+        {
+          "exercise": "Shoulder Press (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end",
+          "color": "red"
+        }
+      ]
+    },
+    {
+      "name": "Week 6 \u00b7 Day 2",
+      "lifts": [
+        {
+          "exercise": "Hack Squat",
+          "sets": 4,
+          "reps": 0,
+          "rpe": null,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Bench",
+          "sets": 4,
+          "reps": 0,
+          "rpe": null,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Conventional Deadlift",
+          "sets": 4,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Lat Pulldown",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end",
+          "color": "red"
+        },
+        {
+          "exercise": "Row (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end",
+          "color": "red"
+        },
+        {
+          "exercise": "Shoulder Press (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end",
+          "color": "red"
+        }
+      ]
+    }
+  ],
+  "autoAssign": {
+    "client": "Macie"
+  }
+},
+{
   "name": "KJ \u00b7 2 Day Basic Strength",
   "days": [
     {
