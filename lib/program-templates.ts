@@ -617,40 +617,54 @@ export const programTemplates: ProgramTemplate[] = [
           "exercise": "Leg Press",
           "sets": 4,
           "reps": 0,
-          "rpe": null
+          "rpe": null,
+          "color": "yellow"
         },
         {
           "exercise": "Bench",
           "sets": 4,
           "reps": 0,
-          "rpe": null
+          "rpe": null,
+          "color": "yellow"
         },
         {
           "exercise": "Conventional Deadlift",
           "sets": 4,
           "reps": 0,
-          "rpe": null
+          "rpe": null,
+          "color": "red"
+        },
+        {
+          "exercise": "Pec Fly Machine",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end",
+          "color": "red"
         },
         {
           "exercise": "Lat Pulldown",
           "sets": 3,
           "reps": 0,
           "rpe": null,
-          "note": "5\u201310 reps, hard by the end"
+          "note": "5\u201310 reps, hard by the end",
+          "color": "green"
         },
         {
           "exercise": "Row (Any)",
           "sets": 3,
           "reps": 0,
           "rpe": null,
-          "note": "5\u201310 reps, hard by the end"
+          "note": "5\u201310 reps, hard by the end",
+          "color": "green"
         },
         {
           "exercise": "Shoulder Press (Any)",
           "sets": 3,
           "reps": 0,
           "rpe": null,
-          "note": "5\u201310 reps, hard by the end"
+          "note": "5\u201310 reps, hard by the end",
+          "color": "green"
         }
       ]
     },
@@ -661,40 +675,54 @@ export const programTemplates: ProgramTemplate[] = [
           "exercise": "Leg Press",
           "sets": 4,
           "reps": 0,
-          "rpe": null
+          "rpe": null,
+          "color": "yellow"
         },
         {
           "exercise": "Bench",
           "sets": 4,
           "reps": 0,
-          "rpe": null
+          "rpe": null,
+          "color": "yellow"
         },
         {
           "exercise": "Conventional Deadlift",
           "sets": 4,
           "reps": 0,
-          "rpe": null
+          "rpe": null,
+          "color": "red"
+        },
+        {
+          "exercise": "Pec Fly Machine",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end",
+          "color": "red"
         },
         {
           "exercise": "Lat Pulldown",
           "sets": 3,
           "reps": 0,
           "rpe": null,
-          "note": "5\u201310 reps, hard by the end"
+          "note": "5\u201310 reps, hard by the end",
+          "color": "green"
         },
         {
           "exercise": "Row (Any)",
           "sets": 3,
           "reps": 0,
           "rpe": null,
-          "note": "5\u201310 reps, hard by the end"
+          "note": "5\u201310 reps, hard by the end",
+          "color": "green"
         },
         {
           "exercise": "Shoulder Press (Any)",
           "sets": 3,
           "reps": 0,
           "rpe": null,
-          "note": "5\u201310 reps, hard by the end"
+          "note": "5\u201310 reps, hard by the end",
+          "color": "green"
         }
       ]
     },
@@ -705,40 +733,54 @@ export const programTemplates: ProgramTemplate[] = [
           "exercise": "Leg Press",
           "sets": 4,
           "reps": 0,
-          "rpe": null
+          "rpe": null,
+          "color": "yellow"
         },
         {
           "exercise": "Bench",
           "sets": 4,
           "reps": 0,
-          "rpe": null
+          "rpe": null,
+          "color": "yellow"
         },
         {
           "exercise": "Conventional Deadlift",
           "sets": 4,
           "reps": 0,
-          "rpe": null
+          "rpe": null,
+          "color": "red"
+        },
+        {
+          "exercise": "Pec Fly Machine",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end",
+          "color": "red"
         },
         {
           "exercise": "Lat Pulldown",
           "sets": 3,
           "reps": 0,
           "rpe": null,
-          "note": "5\u201310 reps, hard by the end"
+          "note": "5\u201310 reps, hard by the end",
+          "color": "green"
         },
         {
           "exercise": "Row (Any)",
           "sets": 3,
           "reps": 0,
           "rpe": null,
-          "note": "5\u201310 reps, hard by the end"
+          "note": "5\u201310 reps, hard by the end",
+          "color": "green"
         },
         {
           "exercise": "Shoulder Press (Any)",
           "sets": 3,
           "reps": 0,
           "rpe": null,
-          "note": "5\u201310 reps, hard by the end"
+          "note": "5\u201310 reps, hard by the end",
+          "color": "green"
         }
       ]
     },
@@ -749,40 +791,54 @@ export const programTemplates: ProgramTemplate[] = [
           "exercise": "Leg Press",
           "sets": 4,
           "reps": 0,
-          "rpe": null
+          "rpe": null,
+          "color": "yellow"
         },
         {
           "exercise": "Bench",
           "sets": 4,
           "reps": 0,
-          "rpe": null
+          "rpe": null,
+          "color": "yellow"
         },
         {
           "exercise": "Conventional Deadlift",
           "sets": 4,
           "reps": 0,
-          "rpe": null
+          "rpe": null,
+          "color": "red"
+        },
+        {
+          "exercise": "Pec Fly Machine",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end",
+          "color": "red"
         },
         {
           "exercise": "Lat Pulldown",
           "sets": 3,
           "reps": 0,
           "rpe": null,
-          "note": "5\u201310 reps, hard by the end"
+          "note": "5\u201310 reps, hard by the end",
+          "color": "green"
         },
         {
           "exercise": "Row (Any)",
           "sets": 3,
           "reps": 0,
           "rpe": null,
-          "note": "5\u201310 reps, hard by the end"
+          "note": "5\u201310 reps, hard by the end",
+          "color": "green"
         },
         {
           "exercise": "Shoulder Press (Any)",
           "sets": 3,
           "reps": 0,
           "rpe": null,
-          "note": "5\u201310 reps, hard by the end"
+          "note": "5\u201310 reps, hard by the end",
+          "color": "green"
         }
       ]
     },
@@ -793,40 +849,54 @@ export const programTemplates: ProgramTemplate[] = [
           "exercise": "Leg Press",
           "sets": 4,
           "reps": 0,
-          "rpe": null
+          "rpe": null,
+          "color": "yellow"
         },
         {
           "exercise": "Bench",
           "sets": 4,
           "reps": 0,
-          "rpe": null
+          "rpe": null,
+          "color": "yellow"
         },
         {
           "exercise": "Conventional Deadlift",
           "sets": 4,
           "reps": 0,
-          "rpe": null
+          "rpe": null,
+          "color": "red"
+        },
+        {
+          "exercise": "Pec Fly Machine",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end",
+          "color": "red"
         },
         {
           "exercise": "Lat Pulldown",
           "sets": 3,
           "reps": 0,
           "rpe": null,
-          "note": "5\u201310 reps, hard by the end"
+          "note": "5\u201310 reps, hard by the end",
+          "color": "green"
         },
         {
           "exercise": "Row (Any)",
           "sets": 3,
           "reps": 0,
           "rpe": null,
-          "note": "5\u201310 reps, hard by the end"
+          "note": "5\u201310 reps, hard by the end",
+          "color": "green"
         },
         {
           "exercise": "Shoulder Press (Any)",
           "sets": 3,
           "reps": 0,
           "rpe": null,
-          "note": "5\u201310 reps, hard by the end"
+          "note": "5\u201310 reps, hard by the end",
+          "color": "green"
         }
       ]
     },
@@ -837,40 +907,54 @@ export const programTemplates: ProgramTemplate[] = [
           "exercise": "Leg Press",
           "sets": 4,
           "reps": 0,
-          "rpe": null
+          "rpe": null,
+          "color": "yellow"
         },
         {
           "exercise": "Bench",
           "sets": 4,
           "reps": 0,
-          "rpe": null
+          "rpe": null,
+          "color": "yellow"
         },
         {
           "exercise": "Conventional Deadlift",
           "sets": 4,
           "reps": 0,
-          "rpe": null
+          "rpe": null,
+          "color": "red"
+        },
+        {
+          "exercise": "Pec Fly Machine",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end",
+          "color": "red"
         },
         {
           "exercise": "Lat Pulldown",
           "sets": 3,
           "reps": 0,
           "rpe": null,
-          "note": "5\u201310 reps, hard by the end"
+          "note": "5\u201310 reps, hard by the end",
+          "color": "green"
         },
         {
           "exercise": "Row (Any)",
           "sets": 3,
           "reps": 0,
           "rpe": null,
-          "note": "5\u201310 reps, hard by the end"
+          "note": "5\u201310 reps, hard by the end",
+          "color": "green"
         },
         {
           "exercise": "Shoulder Press (Any)",
           "sets": 3,
           "reps": 0,
           "rpe": null,
-          "note": "5\u201310 reps, hard by the end"
+          "note": "5\u201310 reps, hard by the end",
+          "color": "green"
         }
       ]
     },
@@ -881,40 +965,54 @@ export const programTemplates: ProgramTemplate[] = [
           "exercise": "Leg Press",
           "sets": 4,
           "reps": 0,
-          "rpe": null
+          "rpe": null,
+          "color": "yellow"
         },
         {
           "exercise": "Bench",
           "sets": 4,
           "reps": 0,
-          "rpe": null
+          "rpe": null,
+          "color": "yellow"
         },
         {
           "exercise": "Conventional Deadlift",
           "sets": 4,
           "reps": 0,
-          "rpe": null
+          "rpe": null,
+          "color": "red"
+        },
+        {
+          "exercise": "Pec Fly Machine",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end",
+          "color": "red"
         },
         {
           "exercise": "Lat Pulldown",
           "sets": 3,
           "reps": 0,
           "rpe": null,
-          "note": "5\u201310 reps, hard by the end"
+          "note": "5\u201310 reps, hard by the end",
+          "color": "green"
         },
         {
           "exercise": "Row (Any)",
           "sets": 3,
           "reps": 0,
           "rpe": null,
-          "note": "5\u201310 reps, hard by the end"
+          "note": "5\u201310 reps, hard by the end",
+          "color": "green"
         },
         {
           "exercise": "Shoulder Press (Any)",
           "sets": 3,
           "reps": 0,
           "rpe": null,
-          "note": "5\u201310 reps, hard by the end"
+          "note": "5\u201310 reps, hard by the end",
+          "color": "green"
         }
       ]
     },
@@ -925,40 +1023,54 @@ export const programTemplates: ProgramTemplate[] = [
           "exercise": "Leg Press",
           "sets": 4,
           "reps": 0,
-          "rpe": null
+          "rpe": null,
+          "color": "yellow"
         },
         {
           "exercise": "Bench",
           "sets": 4,
           "reps": 0,
-          "rpe": null
+          "rpe": null,
+          "color": "yellow"
         },
         {
           "exercise": "Conventional Deadlift",
           "sets": 4,
           "reps": 0,
-          "rpe": null
+          "rpe": null,
+          "color": "red"
+        },
+        {
+          "exercise": "Pec Fly Machine",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end",
+          "color": "red"
         },
         {
           "exercise": "Lat Pulldown",
           "sets": 3,
           "reps": 0,
           "rpe": null,
-          "note": "5\u201310 reps, hard by the end"
+          "note": "5\u201310 reps, hard by the end",
+          "color": "green"
         },
         {
           "exercise": "Row (Any)",
           "sets": 3,
           "reps": 0,
           "rpe": null,
-          "note": "5\u201310 reps, hard by the end"
+          "note": "5\u201310 reps, hard by the end",
+          "color": "green"
         },
         {
           "exercise": "Shoulder Press (Any)",
           "sets": 3,
           "reps": 0,
           "rpe": null,
-          "note": "5\u201310 reps, hard by the end"
+          "note": "5\u201310 reps, hard by the end",
+          "color": "green"
         }
       ]
     },
@@ -969,40 +1081,54 @@ export const programTemplates: ProgramTemplate[] = [
           "exercise": "Leg Press",
           "sets": 4,
           "reps": 0,
-          "rpe": null
+          "rpe": null,
+          "color": "yellow"
         },
         {
           "exercise": "Bench",
           "sets": 4,
           "reps": 0,
-          "rpe": null
+          "rpe": null,
+          "color": "yellow"
         },
         {
           "exercise": "Conventional Deadlift",
           "sets": 4,
           "reps": 0,
-          "rpe": null
+          "rpe": null,
+          "color": "red"
+        },
+        {
+          "exercise": "Pec Fly Machine",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end",
+          "color": "red"
         },
         {
           "exercise": "Lat Pulldown",
           "sets": 3,
           "reps": 0,
           "rpe": null,
-          "note": "5\u201310 reps, hard by the end"
+          "note": "5\u201310 reps, hard by the end",
+          "color": "green"
         },
         {
           "exercise": "Row (Any)",
           "sets": 3,
           "reps": 0,
           "rpe": null,
-          "note": "5\u201310 reps, hard by the end"
+          "note": "5\u201310 reps, hard by the end",
+          "color": "green"
         },
         {
           "exercise": "Shoulder Press (Any)",
           "sets": 3,
           "reps": 0,
           "rpe": null,
-          "note": "5\u201310 reps, hard by the end"
+          "note": "5\u201310 reps, hard by the end",
+          "color": "green"
         }
       ]
     },
@@ -1013,40 +1139,54 @@ export const programTemplates: ProgramTemplate[] = [
           "exercise": "Leg Press",
           "sets": 4,
           "reps": 0,
-          "rpe": null
+          "rpe": null,
+          "color": "yellow"
         },
         {
           "exercise": "Bench",
           "sets": 4,
           "reps": 0,
-          "rpe": null
+          "rpe": null,
+          "color": "yellow"
         },
         {
           "exercise": "Conventional Deadlift",
           "sets": 4,
           "reps": 0,
-          "rpe": null
+          "rpe": null,
+          "color": "red"
+        },
+        {
+          "exercise": "Pec Fly Machine",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end",
+          "color": "red"
         },
         {
           "exercise": "Lat Pulldown",
           "sets": 3,
           "reps": 0,
           "rpe": null,
-          "note": "5\u201310 reps, hard by the end"
+          "note": "5\u201310 reps, hard by the end",
+          "color": "green"
         },
         {
           "exercise": "Row (Any)",
           "sets": 3,
           "reps": 0,
           "rpe": null,
-          "note": "5\u201310 reps, hard by the end"
+          "note": "5\u201310 reps, hard by the end",
+          "color": "green"
         },
         {
           "exercise": "Shoulder Press (Any)",
           "sets": 3,
           "reps": 0,
           "rpe": null,
-          "note": "5\u201310 reps, hard by the end"
+          "note": "5\u201310 reps, hard by the end",
+          "color": "green"
         }
       ]
     },
@@ -1057,40 +1197,54 @@ export const programTemplates: ProgramTemplate[] = [
           "exercise": "Leg Press",
           "sets": 4,
           "reps": 0,
-          "rpe": null
+          "rpe": null,
+          "color": "yellow"
         },
         {
           "exercise": "Bench",
           "sets": 4,
           "reps": 0,
-          "rpe": null
+          "rpe": null,
+          "color": "yellow"
         },
         {
           "exercise": "Conventional Deadlift",
           "sets": 4,
           "reps": 0,
-          "rpe": null
+          "rpe": null,
+          "color": "red"
+        },
+        {
+          "exercise": "Pec Fly Machine",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end",
+          "color": "red"
         },
         {
           "exercise": "Lat Pulldown",
           "sets": 3,
           "reps": 0,
           "rpe": null,
-          "note": "5\u201310 reps, hard by the end"
+          "note": "5\u201310 reps, hard by the end",
+          "color": "green"
         },
         {
           "exercise": "Row (Any)",
           "sets": 3,
           "reps": 0,
           "rpe": null,
-          "note": "5\u201310 reps, hard by the end"
+          "note": "5\u201310 reps, hard by the end",
+          "color": "green"
         },
         {
           "exercise": "Shoulder Press (Any)",
           "sets": 3,
           "reps": 0,
           "rpe": null,
-          "note": "5\u201310 reps, hard by the end"
+          "note": "5\u201310 reps, hard by the end",
+          "color": "green"
         }
       ]
     },
@@ -1101,47 +1255,64 @@ export const programTemplates: ProgramTemplate[] = [
           "exercise": "Leg Press",
           "sets": 4,
           "reps": 0,
-          "rpe": null
+          "rpe": null,
+          "color": "yellow"
         },
         {
           "exercise": "Bench",
           "sets": 4,
           "reps": 0,
-          "rpe": null
+          "rpe": null,
+          "color": "yellow"
         },
         {
           "exercise": "Conventional Deadlift",
           "sets": 4,
           "reps": 0,
-          "rpe": null
+          "rpe": null,
+          "color": "red"
+        },
+        {
+          "exercise": "Pec Fly Machine",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "5\u201310 reps, hard by the end",
+          "color": "red"
         },
         {
           "exercise": "Lat Pulldown",
           "sets": 3,
           "reps": 0,
           "rpe": null,
-          "note": "5\u201310 reps, hard by the end"
+          "note": "5\u201310 reps, hard by the end",
+          "color": "green"
         },
         {
           "exercise": "Row (Any)",
           "sets": 3,
           "reps": 0,
           "rpe": null,
-          "note": "5\u201310 reps, hard by the end"
+          "note": "5\u201310 reps, hard by the end",
+          "color": "green"
         },
         {
           "exercise": "Shoulder Press (Any)",
           "sets": 3,
           "reps": 0,
           "rpe": null,
-          "note": "5\u201310 reps, hard by the end"
+          "note": "5\u201310 reps, hard by the end",
+          "color": "green"
         }
       ]
     }
   ],
   "autoAssign": {
     "client": "KJ"
-  }
+  },
+  "replaces": [
+    "20f7261b99210ad1e515e52c5e018bb7b7b4f700ddfea9243918a132d0f9b588"
+  ]
 },
 {
   "name": "Travis \u00b7 2 Day Basic Strength",
