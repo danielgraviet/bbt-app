@@ -12,6 +12,7 @@ export const exerciseGroups = [
     "Lat Pulldown", "Machine Lat Pulldown", "Pull-Ups (Assisted)", "Single Arm Cable Pulldown",
     "Single Arm Machine Pulldown", "Single Arm Pulldown (Any)", "Narrow Grip Cable Pulldown", "Elevated Seated Row", "Dumbbell Lat Row",
   ] },
+  { area: "Upper Back", group: "Traps", exercises: ["Shrugs"] },
   { area: "Lower Back", group: null, exercises: ["Back Extensions", "Plank"] },
   { area: "Chest", group: null, exercises: [
     "Bench", "Dumbbell Bench", "Incline Barbell", "Incline Dumbbell", "Decline Barbell", "Incline Smith Machine",
@@ -27,7 +28,7 @@ export const exerciseGroups = [
     "Landmine Unilateral Press", "Push Press", "Shoulder Press (Any)", "DB Lateral Raise", "Cable Lateral Raise",
     "DB Curl Arnold Press Combo",
   ] },
-  { area: "Abs", group: null, exercises: ["Leg Raises", "Plank", "Crunches", "Cable Crunches", "Decline Bench Sit-Ups"] },
+  { area: "Abs", group: null, exercises: ["Leg Raises", "Plank", "Crunches", "Cable Crunches", "Decline Bench Sit-Ups", "Abs (Any)"] },
 ] as const;
 
 // An exercise can sit in more than one group (Plank, Dips). It is still one exercise with one history.

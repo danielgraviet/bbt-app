@@ -38,8 +38,11 @@ export async function autoAssignTemplates(db: Store, coach: string) {
   }
   for (const template of templates) {
     try {
-      const client = matchByName(clients, template.autoAssign!.client);
-      const invite = client ? undefined : matchByName(invites, template.autoAssign!.client);
+      const { client: name, own } = template.autoAssign!;
+      // `own`: only the coach's own client-view profile (same id as selfClientId in lib/firestore.ts), and only for the named coach.
+      const self = clients.find((person) => person.id === uuidFrom(`self-client:${coach}`));
+      const client = own ? (self && matchByName([self], name)) : matchByName(clients, name);
+      const invite = client || own ? undefined : matchByName(invites, name);
       // Only the coach who has this client (or invite) gets the program; other coaches are left alone.
       if (!client && !invite) continue;
       let program = programs.find((item) => item.name === template.name);

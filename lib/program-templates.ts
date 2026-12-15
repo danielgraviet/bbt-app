@@ -3,12 +3,13 @@ import type { Day } from "./training";
 // Ready-made programs a coach can copy into their Programs list with one tap.
 // `autoAssign` adds the program for the coach on their next visit and gives it to the client or
 // invite whose name starts with `client` (a Gmail address wins if several match). Invites get it when they first sign in.
+// With `own`, it goes only to the coach's own client-view profile, and only for the coach whose name starts with `client`.
 // `replaces` lists fingerprints (lib/auto-assign.ts templateFingerprint) of earlier versions of the template's days.
 // A coach's program still exactly equal to one of them is updated to the current days on their next visit, along with
 // client copies that are also unchanged and have nothing logged on the days that differ.
 // `autoAdd` puts the program in every coach's Programs once, without assigning it. If the coach deletes it, it stays deleted
 // (it can still be added again from the "Ready to add" card).
-export type ProgramTemplate = { name: string; days: Day[]; autoAssign?: { client: string }; autoAdd?: boolean; replaces?: string[] };
+export type ProgramTemplate = { name: string; days: Day[]; autoAssign?: { client: string; own?: boolean }; autoAdd?: boolean; replaces?: string[] };
 
 export const programTemplates: ProgramTemplate[] = [
 {
@@ -7642,6 +7643,1150 @@ export const programTemplates: ProgramTemplate[] = [
           "reps": 8,
           "rpe": 8,
           "rpeMax": 9
+        }
+      ]
+    }
+  ]
+},
+
+{
+  "name": "Jake \u00b7 6-week split",
+  "autoAssign": {
+    "client": "Jake",
+    "own": true
+  },
+  "days": [
+    {
+      "name": "Week 1 \u00b7 Day 1 Upper",
+      "lifts": [
+        {
+          "exercise": "Bench",
+          "sets": 1,
+          "reps": 1,
+          "rpe": 8
+        },
+        {
+          "exercise": "Biceps (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "Hard sets"
+        },
+        {
+          "exercise": "Shoulder Press (Any)",
+          "sets": 3,
+          "reps": 5,
+          "rpe": 8,
+          "repsMax": 7,
+          "rpeMax": 9
+        },
+        {
+          "exercise": "Pec Fly Machine",
+          "sets": 3,
+          "reps": 10,
+          "rpe": null
+        },
+        {
+          "exercise": "Skull Crushers / DB Rollbacks",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null,
+          "note": "Close to failure"
+        }
+      ]
+    },
+    {
+      "name": "Week 1 \u00b7 Day 2 Lower",
+      "lifts": [
+        {
+          "exercise": "Glute Bridges",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null,
+          "note": "Single leg"
+        },
+        {
+          "exercise": "Lunges",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null,
+          "note": "Walking"
+        },
+        {
+          "exercise": "Machine Hamstring Curl",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Sissy Squat",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null,
+          "note": "Hack sissy squat"
+        }
+      ]
+    },
+    {
+      "name": "Week 1 \u00b7 Day 3 Back/Core",
+      "lifts": [
+        {
+          "exercise": "Single Arm Pulldown (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Row (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Bench",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Abs (Any)",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Shrugs",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null
+        }
+      ]
+    },
+    {
+      "name": "Week 1 \u00b7 Day 4 Deadlift",
+      "lifts": [
+        {
+          "exercise": "Conventional Deadlift",
+          "sets": 2,
+          "reps": 8,
+          "rpe": 6,
+          "rpeMax": 7
+        },
+        {
+          "exercise": "Sumo Deadlift",
+          "sets": 2,
+          "reps": 5,
+          "rpe": 6,
+          "rpeMax": 7,
+          "note": "Deficit, touch and go"
+        }
+      ]
+    },
+    {
+      "name": "Week 1 \u00b7 Day 5 Upper 2",
+      "lifts": [
+        {
+          "exercise": "Bench",
+          "sets": 2,
+          "reps": 5,
+          "rpe": 8
+        },
+        {
+          "exercise": "Decline Barbell",
+          "sets": 2,
+          "reps": 8,
+          "rpe": 8,
+          "note": "Camber bar"
+        },
+        {
+          "exercise": "Dips (Weighted or Assisted)",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null,
+          "note": "Weighted, hard sets"
+        },
+        {
+          "exercise": "Biceps (Any)",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null,
+          "note": "Hard sets"
+        },
+        {
+          "exercise": "Triceps (Any)",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null,
+          "note": "Hard sets"
+        }
+      ]
+    },
+    {
+      "name": "Week 1 \u00b7 Day 6 Legs 2",
+      "lifts": [
+        {
+          "exercise": "Hack Squat",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null,
+          "note": "Banded"
+        },
+        {
+          "exercise": "RDL",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Leg Extensions",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null
+        }
+      ]
+    },
+    {
+      "name": "Week 2 \u00b7 Day 1 Upper",
+      "lifts": [
+        {
+          "exercise": "Bench",
+          "sets": 1,
+          "reps": 1,
+          "rpe": 8
+        },
+        {
+          "exercise": "Biceps (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "Hard sets"
+        },
+        {
+          "exercise": "Shoulder Press (Any)",
+          "sets": 3,
+          "reps": 5,
+          "rpe": 8,
+          "repsMax": 7,
+          "rpeMax": 9
+        },
+        {
+          "exercise": "Pec Fly Machine",
+          "sets": 3,
+          "reps": 10,
+          "rpe": null
+        },
+        {
+          "exercise": "Skull Crushers / DB Rollbacks",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null,
+          "note": "Close to failure"
+        }
+      ]
+    },
+    {
+      "name": "Week 2 \u00b7 Day 2 Lower",
+      "lifts": [
+        {
+          "exercise": "Glute Bridges",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null,
+          "note": "Single leg"
+        },
+        {
+          "exercise": "Lunges",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null,
+          "note": "Walking"
+        },
+        {
+          "exercise": "Machine Hamstring Curl",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Sissy Squat",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null,
+          "note": "Hack sissy squat"
+        }
+      ]
+    },
+    {
+      "name": "Week 2 \u00b7 Day 3 Back/Core",
+      "lifts": [
+        {
+          "exercise": "Single Arm Pulldown (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Row (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Bench",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Abs (Any)",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Shrugs",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null
+        }
+      ]
+    },
+    {
+      "name": "Week 2 \u00b7 Day 4 Deadlift",
+      "lifts": [
+        {
+          "exercise": "Conventional Deadlift",
+          "sets": 2,
+          "reps": 8,
+          "rpe": 6,
+          "rpeMax": 7
+        },
+        {
+          "exercise": "Sumo Deadlift",
+          "sets": 2,
+          "reps": 5,
+          "rpe": 6,
+          "rpeMax": 7,
+          "note": "Deficit, touch and go"
+        }
+      ]
+    },
+    {
+      "name": "Week 2 \u00b7 Day 5 Upper 2",
+      "lifts": [
+        {
+          "exercise": "Bench",
+          "sets": 2,
+          "reps": 5,
+          "rpe": 8
+        },
+        {
+          "exercise": "Decline Barbell",
+          "sets": 2,
+          "reps": 8,
+          "rpe": 8,
+          "note": "Camber bar"
+        },
+        {
+          "exercise": "Dips (Weighted or Assisted)",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null,
+          "note": "Weighted, hard sets"
+        },
+        {
+          "exercise": "Biceps (Any)",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null,
+          "note": "Hard sets"
+        },
+        {
+          "exercise": "Triceps (Any)",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null,
+          "note": "Hard sets"
+        }
+      ]
+    },
+    {
+      "name": "Week 2 \u00b7 Day 6 Legs 2",
+      "lifts": [
+        {
+          "exercise": "Hack Squat",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null,
+          "note": "Banded"
+        },
+        {
+          "exercise": "RDL",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Leg Extensions",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null
+        }
+      ]
+    },
+    {
+      "name": "Week 3 \u00b7 Day 1 Upper",
+      "lifts": [
+        {
+          "exercise": "Bench",
+          "sets": 1,
+          "reps": 1,
+          "rpe": 8
+        },
+        {
+          "exercise": "Biceps (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "Hard sets"
+        },
+        {
+          "exercise": "Shoulder Press (Any)",
+          "sets": 3,
+          "reps": 5,
+          "rpe": 8,
+          "repsMax": 7,
+          "rpeMax": 9
+        },
+        {
+          "exercise": "Pec Fly Machine",
+          "sets": 3,
+          "reps": 10,
+          "rpe": null
+        },
+        {
+          "exercise": "Skull Crushers / DB Rollbacks",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null,
+          "note": "Close to failure"
+        }
+      ]
+    },
+    {
+      "name": "Week 3 \u00b7 Day 2 Lower",
+      "lifts": [
+        {
+          "exercise": "Glute Bridges",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null,
+          "note": "Single leg"
+        },
+        {
+          "exercise": "Lunges",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null,
+          "note": "Walking"
+        },
+        {
+          "exercise": "Machine Hamstring Curl",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Sissy Squat",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null,
+          "note": "Hack sissy squat"
+        }
+      ]
+    },
+    {
+      "name": "Week 3 \u00b7 Day 3 Back/Core",
+      "lifts": [
+        {
+          "exercise": "Single Arm Pulldown (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Row (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Bench",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Abs (Any)",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Shrugs",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null
+        }
+      ]
+    },
+    {
+      "name": "Week 3 \u00b7 Day 4 Deadlift",
+      "lifts": [
+        {
+          "exercise": "Conventional Deadlift",
+          "sets": 2,
+          "reps": 8,
+          "rpe": 6,
+          "rpeMax": 7
+        },
+        {
+          "exercise": "Sumo Deadlift",
+          "sets": 2,
+          "reps": 5,
+          "rpe": 6,
+          "rpeMax": 7,
+          "note": "Deficit, touch and go"
+        }
+      ]
+    },
+    {
+      "name": "Week 3 \u00b7 Day 5 Upper 2",
+      "lifts": [
+        {
+          "exercise": "Bench",
+          "sets": 2,
+          "reps": 5,
+          "rpe": 8
+        },
+        {
+          "exercise": "Decline Barbell",
+          "sets": 2,
+          "reps": 8,
+          "rpe": 8,
+          "note": "Camber bar"
+        },
+        {
+          "exercise": "Dips (Weighted or Assisted)",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null,
+          "note": "Weighted, hard sets"
+        },
+        {
+          "exercise": "Biceps (Any)",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null,
+          "note": "Hard sets"
+        },
+        {
+          "exercise": "Triceps (Any)",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null,
+          "note": "Hard sets"
+        }
+      ]
+    },
+    {
+      "name": "Week 3 \u00b7 Day 6 Legs 2",
+      "lifts": [
+        {
+          "exercise": "Hack Squat",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null,
+          "note": "Banded"
+        },
+        {
+          "exercise": "RDL",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Leg Extensions",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null
+        }
+      ]
+    },
+    {
+      "name": "Week 4 \u00b7 Day 1 Upper",
+      "lifts": [
+        {
+          "exercise": "Bench",
+          "sets": 1,
+          "reps": 1,
+          "rpe": 8
+        },
+        {
+          "exercise": "Biceps (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "Hard sets"
+        },
+        {
+          "exercise": "Shoulder Press (Any)",
+          "sets": 3,
+          "reps": 5,
+          "rpe": 8,
+          "repsMax": 7,
+          "rpeMax": 9
+        },
+        {
+          "exercise": "Pec Fly Machine",
+          "sets": 3,
+          "reps": 10,
+          "rpe": null
+        },
+        {
+          "exercise": "Skull Crushers / DB Rollbacks",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null,
+          "note": "Close to failure"
+        }
+      ]
+    },
+    {
+      "name": "Week 4 \u00b7 Day 2 Lower",
+      "lifts": [
+        {
+          "exercise": "Glute Bridges",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null,
+          "note": "Single leg"
+        },
+        {
+          "exercise": "Lunges",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null,
+          "note": "Walking"
+        },
+        {
+          "exercise": "Machine Hamstring Curl",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Sissy Squat",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null,
+          "note": "Hack sissy squat"
+        }
+      ]
+    },
+    {
+      "name": "Week 4 \u00b7 Day 3 Back/Core",
+      "lifts": [
+        {
+          "exercise": "Single Arm Pulldown (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Row (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Bench",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Abs (Any)",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Shrugs",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null
+        }
+      ]
+    },
+    {
+      "name": "Week 4 \u00b7 Day 4 Deadlift",
+      "lifts": [
+        {
+          "exercise": "Conventional Deadlift",
+          "sets": 2,
+          "reps": 8,
+          "rpe": 6,
+          "rpeMax": 7
+        },
+        {
+          "exercise": "Sumo Deadlift",
+          "sets": 2,
+          "reps": 5,
+          "rpe": 6,
+          "rpeMax": 7,
+          "note": "Deficit, touch and go"
+        }
+      ]
+    },
+    {
+      "name": "Week 4 \u00b7 Day 5 Upper 2",
+      "lifts": [
+        {
+          "exercise": "Bench",
+          "sets": 2,
+          "reps": 5,
+          "rpe": 8
+        },
+        {
+          "exercise": "Decline Barbell",
+          "sets": 2,
+          "reps": 8,
+          "rpe": 8,
+          "note": "Camber bar"
+        },
+        {
+          "exercise": "Dips (Weighted or Assisted)",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null,
+          "note": "Weighted, hard sets"
+        },
+        {
+          "exercise": "Biceps (Any)",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null,
+          "note": "Hard sets"
+        },
+        {
+          "exercise": "Triceps (Any)",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null,
+          "note": "Hard sets"
+        }
+      ]
+    },
+    {
+      "name": "Week 4 \u00b7 Day 6 Legs 2",
+      "lifts": [
+        {
+          "exercise": "Hack Squat",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null,
+          "note": "Banded"
+        },
+        {
+          "exercise": "RDL",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Leg Extensions",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null
+        }
+      ]
+    },
+    {
+      "name": "Week 5 \u00b7 Day 1 Upper",
+      "lifts": [
+        {
+          "exercise": "Bench",
+          "sets": 1,
+          "reps": 1,
+          "rpe": 8
+        },
+        {
+          "exercise": "Biceps (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "Hard sets"
+        },
+        {
+          "exercise": "Shoulder Press (Any)",
+          "sets": 3,
+          "reps": 5,
+          "rpe": 8,
+          "repsMax": 7,
+          "rpeMax": 9
+        },
+        {
+          "exercise": "Pec Fly Machine",
+          "sets": 3,
+          "reps": 10,
+          "rpe": null
+        },
+        {
+          "exercise": "Skull Crushers / DB Rollbacks",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null,
+          "note": "Close to failure"
+        }
+      ]
+    },
+    {
+      "name": "Week 5 \u00b7 Day 2 Lower",
+      "lifts": [
+        {
+          "exercise": "Glute Bridges",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null,
+          "note": "Single leg"
+        },
+        {
+          "exercise": "Lunges",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null,
+          "note": "Walking"
+        },
+        {
+          "exercise": "Machine Hamstring Curl",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Sissy Squat",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null,
+          "note": "Hack sissy squat"
+        }
+      ]
+    },
+    {
+      "name": "Week 5 \u00b7 Day 3 Back/Core",
+      "lifts": [
+        {
+          "exercise": "Single Arm Pulldown (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Row (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Bench",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Abs (Any)",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Shrugs",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null
+        }
+      ]
+    },
+    {
+      "name": "Week 5 \u00b7 Day 4 Deadlift",
+      "lifts": [
+        {
+          "exercise": "Conventional Deadlift",
+          "sets": 2,
+          "reps": 8,
+          "rpe": 6,
+          "rpeMax": 7
+        },
+        {
+          "exercise": "Sumo Deadlift",
+          "sets": 2,
+          "reps": 5,
+          "rpe": 6,
+          "rpeMax": 7,
+          "note": "Deficit, touch and go"
+        }
+      ]
+    },
+    {
+      "name": "Week 5 \u00b7 Day 5 Upper 2",
+      "lifts": [
+        {
+          "exercise": "Bench",
+          "sets": 2,
+          "reps": 5,
+          "rpe": 8
+        },
+        {
+          "exercise": "Decline Barbell",
+          "sets": 2,
+          "reps": 8,
+          "rpe": 8,
+          "note": "Camber bar"
+        },
+        {
+          "exercise": "Dips (Weighted or Assisted)",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null,
+          "note": "Weighted, hard sets"
+        },
+        {
+          "exercise": "Biceps (Any)",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null,
+          "note": "Hard sets"
+        },
+        {
+          "exercise": "Triceps (Any)",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null,
+          "note": "Hard sets"
+        }
+      ]
+    },
+    {
+      "name": "Week 5 \u00b7 Day 6 Legs 2",
+      "lifts": [
+        {
+          "exercise": "Hack Squat",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null,
+          "note": "Banded"
+        },
+        {
+          "exercise": "RDL",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Leg Extensions",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null
+        }
+      ]
+    },
+    {
+      "name": "Week 6 \u00b7 Day 1 Upper",
+      "lifts": [
+        {
+          "exercise": "Bench",
+          "sets": 1,
+          "reps": 1,
+          "rpe": 8
+        },
+        {
+          "exercise": "Biceps (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "note": "Hard sets"
+        },
+        {
+          "exercise": "Shoulder Press (Any)",
+          "sets": 3,
+          "reps": 5,
+          "rpe": 8,
+          "repsMax": 7,
+          "rpeMax": 9
+        },
+        {
+          "exercise": "Pec Fly Machine",
+          "sets": 3,
+          "reps": 10,
+          "rpe": null
+        },
+        {
+          "exercise": "Skull Crushers / DB Rollbacks",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null,
+          "note": "Close to failure"
+        }
+      ]
+    },
+    {
+      "name": "Week 6 \u00b7 Day 2 Lower",
+      "lifts": [
+        {
+          "exercise": "Glute Bridges",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null,
+          "note": "Single leg"
+        },
+        {
+          "exercise": "Lunges",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null,
+          "note": "Walking"
+        },
+        {
+          "exercise": "Machine Hamstring Curl",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Sissy Squat",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null,
+          "note": "Hack sissy squat"
+        }
+      ]
+    },
+    {
+      "name": "Week 6 \u00b7 Day 3 Back/Core",
+      "lifts": [
+        {
+          "exercise": "Single Arm Pulldown (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Row (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Bench",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Abs (Any)",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Shrugs",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null
+        }
+      ]
+    },
+    {
+      "name": "Week 6 \u00b7 Day 4 Deadlift",
+      "lifts": [
+        {
+          "exercise": "Conventional Deadlift",
+          "sets": 2,
+          "reps": 8,
+          "rpe": 6,
+          "rpeMax": 7
+        },
+        {
+          "exercise": "Sumo Deadlift",
+          "sets": 2,
+          "reps": 5,
+          "rpe": 6,
+          "rpeMax": 7,
+          "note": "Deficit, touch and go"
+        }
+      ]
+    },
+    {
+      "name": "Week 6 \u00b7 Day 5 Upper 2",
+      "lifts": [
+        {
+          "exercise": "Bench",
+          "sets": 2,
+          "reps": 5,
+          "rpe": 8
+        },
+        {
+          "exercise": "Decline Barbell",
+          "sets": 2,
+          "reps": 8,
+          "rpe": 8,
+          "note": "Camber bar"
+        },
+        {
+          "exercise": "Dips (Weighted or Assisted)",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null,
+          "note": "Weighted, hard sets"
+        },
+        {
+          "exercise": "Biceps (Any)",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null,
+          "note": "Hard sets"
+        },
+        {
+          "exercise": "Triceps (Any)",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null,
+          "note": "Hard sets"
+        }
+      ]
+    },
+    {
+      "name": "Week 6 \u00b7 Day 6 Legs 2",
+      "lifts": [
+        {
+          "exercise": "Hack Squat",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null,
+          "note": "Banded"
+        },
+        {
+          "exercise": "RDL",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null
+        },
+        {
+          "exercise": "Leg Extensions",
+          "sets": 2,
+          "reps": 0,
+          "rpe": null
         }
       ]
     }
