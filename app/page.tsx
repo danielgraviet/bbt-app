@@ -428,16 +428,49 @@ function ExerciseSelect({ value, onChange, autoFocus = false, label = "Exercise"
 }) {
   const listId = useId();
   const list = useRef<HTMLUListElement>(null);
+  const input = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState<string | null>(null);
   const [active, setActive] = useState(0);
   const groups = searchExercises(query ?? "");
   const options: string[] = groups.flatMap((group) => group.matches);
   const retired = Boolean(value) && !(exercises as readonly string[]).includes(value);
+  const shown = retired ? `${value} (retired)` : value;
+  const typing = useRef(false);
+  typing.current = query !== null;
 
   useEffect(() => {
     list.current?.querySelector<HTMLElement>(`[data-index="${active}"]`)?.scrollIntoView({ block: "nearest" });
   }, [active, open]);
+
+  // Until the person types, the chosen name acts as selected text: the first key replaces it, like a word processor.
+  // iOS ignores select() on focus and moves the caret on tap, so this does not rely on the selection alone.
+  useEffect(() => {
+    const element = input.current;
+    if (!element) return;
+    const replace = (event: InputEvent) => {
+      if (typing.current || !event.cancelable) return;
+      if (event.inputType.startsWith("insert") && event.data) {
+        event.preventDefault();
+        search(event.data);
+      } else if (event.inputType.startsWith("delete")) {
+        event.preventDefault();
+        search("");
+      }
+    };
+    element.addEventListener("beforeinput", replace);
+    return () => element.removeEventListener("beforeinput", replace);
+  });
+
+  function selectAll() {
+    if (typing.current) return;
+    setTimeout(() => { if (!typing.current && document.activeElement === input.current) input.current?.setSelectionRange(0, input.current.value.length); });
+  }
+  function search(text: string) {
+    typing.current = true;
+    setQuery(text); setOpen(true); setActive(0);
+    if (list.current) list.current.scrollTop = 0;
+  }
 
   function close() {
     setOpen(false);
@@ -453,16 +486,19 @@ function ExerciseSelect({ value, onChange, autoFocus = false, label = "Exercise"
   }
 
   return <div className="combo">
-    <input role="combobox" aria-label={label} autoFocus={autoFocus} aria-expanded={open} aria-controls={listId} aria-autocomplete="list"
+    <input ref={input} role="combobox" aria-label={label} autoFocus={autoFocus} aria-expanded={open} aria-controls={listId} aria-autocomplete="list"
       aria-activedescendant={open && options.length ? `${listId}-${active}` : undefined}
       autoComplete="off" spellCheck={false} placeholder="Search exercises"
-      value={query ?? (retired ? `${value} (retired)` : value)}
-      onFocus={(event) => { event.target.select(); show(); }}
-      onClick={() => { if (!open) show(); }}
+      value={query ?? shown}
+      onFocus={(event) => { event.target.select(); selectAll(); show(); }}
+      onClick={() => { selectAll(); if (!open) show(); }}
       onBlur={close}
       onChange={(event) => {
-        setQuery(event.target.value); setOpen(true); setActive(0);
-        if (list.current) list.current.scrollTop = 0;
+        const next = event.target.value;
+        // Keyboards whose input can't be intercepted (Android composition): keep only what was typed after the old name.
+        if (query === null && next.startsWith(shown)) search(next.slice(shown.length));
+        else if (query === null && shown.startsWith(next)) search("");
+        else search(next);
       }}
       onKeyDown={(event) => {
         if (event.key === "ArrowDown" || event.key === "ArrowUp") {
@@ -1174,7 +1210,8 @@ function SwipeToDelete({ actionLabel = "Delete", label, onAction, disabled = fal
   return <div ref={root} className={`${outerClassName} swipe`.trim()}>
     <div className={`${className} swipe-content`} style={{ transform: offset ? `translateX(${offset}px)` : undefined, transition: dragging ? "none" : undefined }}
       onPointerDown={(event) => {
-        if (event.pointerType === "mouse") return;
+        // Scrolling or typing in the exercise search is never a swipe.
+        if (event.pointerType === "mouse" || (event.target as Element).closest(".combo")) return;
         swiped.current = false;
         drag.current = { x: event.clientX, y: event.clientY, id: event.pointerId, base: offsetRef.current, horizontal: null };
       }}
