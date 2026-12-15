@@ -1992,7 +1992,7 @@ export default function Home() {
           <div className="section-heading"><h1>Clients</h1>
             <button onClick={() => void action.run(refresh)} disabled={action.pending}>Refresh clients</button>
           </div>
-          {state.clients.length > 0 ? <div className="section-heading">
+          {state.clients.length + (state.invites ?? []).length > 0 ? <div className="section-heading">
             <label className="client-picker">Client
               <select value={client} onChange={(event) => selectClient(event.target.value)}>
                 <option value="">Select a client</option>
@@ -2003,6 +2003,9 @@ export default function Home() {
                     {fresh ? "● " : ""}{person.name} ({person.email}){person.email === account?.email ? " · you" : ""}{fresh ? ` · ${fresh} new` : ""}
                   </option>;
                 })}
+                {(state.invites ?? []).map((invite) => <option key={`invite:${invite.email}`} value={`invite:${invite.email}`} disabled>
+                  {invite.name} ({invite.email}) · waiting to sign in
+                </option>)}
               </select>
             </label>
           </div> : null}
@@ -2018,6 +2021,9 @@ export default function Home() {
                 }}>Open</button></li>;
             })}
           </ul>}
+          {(state.invites ?? []).length > 0 && !selectedClient && <p className="muted">
+            {(state.invites ?? []).map((invite) => invite.name).join(", ")} {(state.invites ?? []).length === 1 ? "hasn’t" : "haven’t"} signed in yet. Clients show up here once they sign in with Google using the exact email you added. See Waiting to sign in below to resend the invite.
+          </p>}
           {state.clients.length === 0 && <p className="panel muted">No clients yet. Add one below. Clients who sign up on their own can also choose you under Connect with a coach.</p>}
           {selectedClient && <div className="stack client-detail" key={client}>
             <h2>{selectedClient.name}</h2>
