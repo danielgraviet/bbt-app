@@ -332,15 +332,20 @@ export function firestoreStore(): Store {
           .filter(({ copy }) => isOld(copy.days));
         const changed = (copy: Assignment) => days.flatMap((day, i) => copy.days[i] &&
           JSON.stringify(dayPrescription(day)) === JSON.stringify(dayPrescription(copy.days[i])) ? [] : [i]);
-        const safe = [];
+        const updates = [];
         for (const item of copies) {
           const indexes = changed(item.copy);
           const logs = indexes.length ? await transaction.getAll(...indexes.map((i) => workouts.doc(`${item.copy.id}-${i}`))) : [];
-          if (logs.every((log) => !log.exists)) safe.push(item);
+          const logged = new Set(indexes.filter((_, n) => logs[n].exists));
+          if (!logged.size) { updates.push({ ref: item.ref, days }); continue; }
+          // Days the client already logged keep the prescription they were logged against; the rest update.
+          // A change in the number of days could shift logged days, so such copies are left alone.
+          if (days.length !== item.copy.days.length) continue;
+          updates.push({ ref: item.ref, days: days.map((day, i) => logged.has(i) ? item.copy.days[i] : day) });
         }
         transaction.update(ref, { days });
-        for (const item of safe) transaction.update(item.ref, { days });
-        return safe.length;
+        for (const update of updates) transaction.update(update.ref, { days: update.days });
+        return updates.length;
       });
     },
     assign(coach, client, program, assignment) {

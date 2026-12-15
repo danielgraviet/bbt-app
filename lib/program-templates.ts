@@ -1327,7 +1327,7 @@ export const programTemplates: ProgramTemplate[] = [
           "rpe": null
         },
         {
-          "exercise": "Bench",
+          "exercise": "Narrow Grip Bench",
           "sets": 4,
           "reps": 0,
           "rpe": null
@@ -1415,7 +1415,7 @@ export const programTemplates: ProgramTemplate[] = [
           "rpe": null
         },
         {
-          "exercise": "Bench",
+          "exercise": "Narrow Grip Bench",
           "sets": 4,
           "reps": 0,
           "rpe": null
@@ -1503,7 +1503,7 @@ export const programTemplates: ProgramTemplate[] = [
           "rpe": null
         },
         {
-          "exercise": "Bench",
+          "exercise": "Narrow Grip Bench",
           "sets": 4,
           "reps": 0,
           "rpe": null
@@ -1591,7 +1591,7 @@ export const programTemplates: ProgramTemplate[] = [
           "rpe": null
         },
         {
-          "exercise": "Bench",
+          "exercise": "Narrow Grip Bench",
           "sets": 4,
           "reps": 0,
           "rpe": null
@@ -1679,7 +1679,7 @@ export const programTemplates: ProgramTemplate[] = [
           "rpe": null
         },
         {
-          "exercise": "Bench",
+          "exercise": "Narrow Grip Bench",
           "sets": 4,
           "reps": 0,
           "rpe": null
@@ -1767,7 +1767,7 @@ export const programTemplates: ProgramTemplate[] = [
           "rpe": null
         },
         {
-          "exercise": "Bench",
+          "exercise": "Narrow Grip Bench",
           "sets": 4,
           "reps": 0,
           "rpe": null
@@ -1849,7 +1849,7 @@ export const programTemplates: ProgramTemplate[] = [
   "autoAssign": {
     "client": "Travis"
   },
-  "replaces": ["20f7261b99210ad1e515e52c5e018bb7b7b4f700ddfea9243918a132d0f9b588"]
+  "replaces": ["20f7261b99210ad1e515e52c5e018bb7b7b4f700ddfea9243918a132d0f9b588", "fb25d469a9a16f06d7b9da32f0dedaeedeccaea293391c60ceb2fc3b4f2dcd94"]
 },
 {
   "name": "Barbell Therapy 2 Day Basic Strength",

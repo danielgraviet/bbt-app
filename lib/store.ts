@@ -64,7 +64,8 @@ export interface Store {
   applySupersetColors(coach: string, program: string, source: Day[]): Promise<number | false>;
   /**
    * Replaces the days of a program made from a template, if `isOld` says its days are an earlier template version,
-   * and of each client copy that is also an earlier version and has nothing logged on the days that change.
+   * and of each client copy that is also an earlier version. In a copy, days the client already logged keep their old
+   * prescription and the other days update (copies whose day count would change are left alone if anything is logged).
    * Returns the number of client copies updated, or false when the program was not updated.
    */
   upgradeTemplateProgram(coach: string, program: string, isOld: (days: Day[]) => boolean, days: Day[]): Promise<number | false>;
