@@ -52,6 +52,8 @@ export interface Store {
   ownsClient(coach: string, client: string): Promise<boolean>;
   programs(coach: string): Promise<Program[]>;
   createProgram(coach: string, program: Program): Promise<void>;
+  /** Records, once per coach and key, that a template was put in the coach's Programs. False when it was already recorded. */
+  claimTemplateAdd(coach: string, key: string): Promise<boolean>;
   updateProgram(coach: string, program: Program): Promise<boolean>;
   /**
    * Deletes one of the coach's saved programs. Copies already assigned to clients are separate documents,

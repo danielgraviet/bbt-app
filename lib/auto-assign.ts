@@ -24,8 +24,18 @@ function matchByName<T extends { name: string; email: string }>(people: T[], pre
 /** Adds templates marked autoAssign to the coach's programs and gives each to its client (or invite). Safe to repeat. */
 export async function autoAssignTemplates(db: Store, coach: string) {
   const templates = programTemplates.filter((template) => template.autoAssign);
-  if (!templates.length) return;
+  const added = programTemplates.filter((template) => template.autoAdd);
+  if (!templates.length && !added.length) return;
   const [programs, clients, invites] = await Promise.all([db.programs(coach), db.clients(coach), db.invites(coach)]);
+  for (const template of added) {
+    try {
+      const claimed = await db.claimTemplateAdd(coach, uuidFrom(`added:${coach}:${template.name}`));
+      if (!claimed || programs.some((item) => item.name === template.name)) continue;
+      await db.createProgram(coach, { id: uuidFrom(`template:${coach}:${template.name}`), name: template.name, days: template.days });
+    } catch (error) {
+      console.error("Template auto-add failed", error instanceof Error ? error.message : error);
+    }
+  }
   for (const template of templates) {
     try {
       const client = matchByName(clients, template.autoAssign!.client);

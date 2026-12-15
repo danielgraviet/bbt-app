@@ -98,6 +98,7 @@ export function firestoreStore(): Store {
   const workouts = db.collection("workouts");
   const messages = db.collection("messages");
   const invites = db.collection("clientInvites");
+  const templateAdds = db.collection("templateAdds");
 
   return {
     googleAccount(identity, newId) {
@@ -274,6 +275,16 @@ export function firestoreStore(): Store {
     },
     async createProgram(coach, program) {
       await programs.doc(program.id).create({ ...program, coach });
+    },
+    async claimTemplateAdd(coach, key) {
+      try {
+        await templateAdds.doc(key).create({ coach, created_at: FieldValue.serverTimestamp() });
+        return true;
+      } catch (error) {
+        // 6 = ALREADY_EXISTS: this template was added for this coach before.
+        if ((error as { code?: number }).code === 6) return false;
+        throw error;
+      }
     },
     updateProgram(coach, program) {
       const ref = programs.doc(program.id);

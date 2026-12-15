@@ -6,7 +6,9 @@ import type { Day } from "./training";
 // `replaces` lists fingerprints (lib/auto-assign.ts templateFingerprint) of earlier versions of the template's days.
 // A coach's program still exactly equal to one of them is updated to the current days on their next visit, along with
 // client copies that are also unchanged and have nothing logged on the days that differ.
-export type ProgramTemplate = { name: string; days: Day[]; autoAssign?: { client: string }; replaces?: string[] };
+// `autoAdd` puts the program in every coach's Programs once, without assigning it. If the coach deletes it, it stays deleted
+// (it can still be added again from the "Ready to add" card).
+export type ProgramTemplate = { name: string; days: Day[]; autoAssign?: { client: string }; autoAdd?: boolean; replaces?: string[] };
 
 export const programTemplates: ProgramTemplate[] = [
 {
@@ -547,6 +549,7 @@ export const programTemplates: ProgramTemplate[] = [
 },
 {
   "name": "Barbell Therapy 2 Day Basic Strength",
+  "autoAdd": true,
   "days": [
     {
       "name": "Week 1 \u00b7 Day 1",
