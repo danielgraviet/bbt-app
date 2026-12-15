@@ -5,7 +5,7 @@ import { exchangeGoogleCredential, googleWebConfig, verifiedGoogleIdentity } fro
 import { autoAssignTemplates } from "../../../../lib/auto-assign";
 import { programTemplates } from "../../../../lib/program-templates";
 import { getStore, type Account, type Store } from "../../../../lib/store";
-import { canonicalExercise, knownExercises, liftNoteMax, maxSetsPerLift, noteLimit, prescribedSetsLogged, supersetColors, units, type Day, type LiftNote, type LiftSwap, type LoggedSet } from "../../../../lib/training";
+import { canonicalExercise, knownExercises, liftNoteMax, maxSetsPerLift, noteLimit, performedExercise, prescribedSetsLogged, supersetColors, units, type Day, type LiftNote, type LiftSwap, type LoggedSet, type MessageRef } from "../../../../lib/training";
 
 const token = () => randomBytes(32).toString("hex");
 const digest = (value: string) => createHash("sha256").update(value).digest("hex");
@@ -60,6 +60,17 @@ function liftSwaps(swaps: LiftSwap[], day: Day): LiftSwap[] {
   const seen = new Set<number>();
   return swaps.filter((swap) => day.lifts[swap.lift] && swap.exercise !== canonicalExercise(day.lifts[swap.lift].exercise)
     && !seen.has(swap.lift) && seen.add(swap.lift)).sort((a, b) => a.lift - b.lift);
+}
+
+/** Resolves the workout (and exercise, as the client did it, swaps included) a message is about, with names copied in. */
+async function messageRef(db: Store, client: string, input: { assignment: string; day: number; lift?: number }): Promise<MessageRef> {
+  const assignment = requireValue(await db.assignment(client, input.assignment), "Workout not found.");
+  const day = requireValue(assignment.days[input.day], "Workout not found.");
+  const ref: MessageRef = { assignment_id: assignment.id, day: input.day, day_name: day.name, program: assignment.name };
+  if (input.lift == null) return ref;
+  requireValue(day.lifts[input.lift], "Exercise not found.");
+  const workout = (await db.workouts(client)).find((log) => log.assignment_id === assignment.id && log.day === input.day);
+  return { ...ref, lift: input.lift, exercise: performedExercise(day, input.lift, workout?.swaps) };
 }
 
 type Context = { params: Promise<{ action: string }> };
@@ -358,11 +369,15 @@ async function post(db: Store, request: NextRequest, action: string) {
       const coach = account.role === "coach" ? account.id
         : account.coach_id ? (await db.coachProfile(account.coach_id))?.id : undefined;
       if (!coach) throw new ApiError(409, "Connect with a coach before sending a check-in.");
-      const input = z.object({ client: id.optional(), body: z.string().trim().min(1).max(3000) }).parse(body);
+      const input = z.object({
+        client: id.optional(), body: z.string().trim().min(1).max(3000),
+        ref: z.object({ assignment: id, day: z.number().int().min(0).max(35), lift: z.number().int().min(0).max(19).optional() }).optional(),
+      }).parse(body);
       const scope = await clientScope(db, account, input.client ?? null);
       if (!scope) throw new ApiError(400, "Select a client first.");
       const recipient = account.role === "coach" ? scope : coach;
-      await db.send(scope, coach, recipient, { id: randomUUID(), sender_id: account.id, sender: account.name, body: input.body });
+      const ref = input.ref && await messageRef(db, scope, input.ref);
+      await db.send(scope, coach, recipient, { id: randomUUID(), sender_id: account.id, sender: account.name, body: input.body, ...(ref ? { ref } : {}) });
       break;
     }
     case "read-messages": {

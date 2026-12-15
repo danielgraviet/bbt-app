@@ -142,6 +142,12 @@ export const liftNoteMax = 200;
  */
 export type LiftSwap = { lift: number; exercise: string };
 
+/**
+ * What a check-in message is about: one assigned workout, and optionally one exercise in it (lift index).
+ * Names are copied when the message is sent, so the label still reads right if the program is later edited or deleted.
+ */
+export type MessageRef = { assignment_id: string; day: number; day_name: string; program: string; lift?: number; exercise?: string };
+
 /** The exercise actually done at `liftIndex`: the client's swap if they made one, else the prescribed one. */
 export const performedExercise = (day: Day, liftIndex: number, swaps?: LiftSwap[]) =>
   swaps?.find((swap) => swap.lift === liftIndex)?.exercise ?? day.lifts[liftIndex]?.exercise;

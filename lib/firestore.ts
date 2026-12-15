@@ -526,9 +526,9 @@ export function firestoreStore(): Store {
       const user = read<StoredAccount>(clientDoc);
       if (user?.coach_id !== coach) return [];
       return snapshot.docs.flatMap((doc) => {
-        const { id, sender_id, sender, body, created_at, coach: senderCoach } = read<StoredMessage>(doc)!;
+        const { id, sender_id, sender, body, created_at, ref, coach: senderCoach } = read<StoredMessage>(doc)!;
         const sameThread = senderCoach === coach || (!senderCoach && !user.coach_connected_at);
-        return sameThread ? [{ id, sender_id, sender, body, created_at }] : [];
+        return sameThread ? [{ id, sender_id, sender, body, created_at, ...(ref ? { ref } : {}) }] : [];
       }).sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id));
     },
     async send(client, coach, recipient, message) {

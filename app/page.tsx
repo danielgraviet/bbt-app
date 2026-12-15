@@ -5,7 +5,7 @@ import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type R
 import { googleSignIn, type GoogleConfig } from "../lib/google-browser";
 import { buildPrograms, checkImport, coachPrompt, importTemplate, sourceNumbers, unknownExercise, unknownKey, unsupportedNumbers, type ImportCheck, type ImportRow } from "../lib/import-csv";
 import { programTemplates } from "../lib/program-templates";
-import { chartReps, estimatedMax, exerciseGroupLabel, formatPrescription, exerciseGroups, exercises, liftNoteMax, maxSetsPerLift, noteLimit, performedExercise, personalRecords, prReps, prescribedSetsLogged, sameSupersetColors, supersetColorName, supersetColors, weightFor, withSupersetColors, workoutSetRows, type Day, type LiftNote, type LiftSwap, type LoggedSet, type Prescription, type SupersetColor, type Unit } from "../lib/training";
+import { chartReps, estimatedMax, exerciseGroupLabel, formatPrescription, exerciseGroups, exercises, liftNoteMax, maxSetsPerLift, noteLimit, performedExercise, personalRecords, prReps, prescribedSetsLogged, sameSupersetColors, supersetColorName, supersetColors, weightFor, withSupersetColors, workoutSetRows, type Day, type LiftNote, type LiftSwap, type LoggedSet, type MessageRef, type Prescription, type SupersetColor, type Unit } from "../lib/training";
 
 /** can_switch is true for coaches, who can use the app as their own client; view says which side is showing. */
 type Account = { id: string; name: string; email: string; role: "coach" | "client"; can_switch?: boolean; view?: "coach" | "client" };
@@ -21,7 +21,9 @@ type QueueItem = { kind: "workout"; client: string; client_name: string; at: str
 type ClientDetail = { assignments: Assignment[]; workouts: Workout[]; messages: Message[] };
 const noUnread: Unread = { messages: 0, workouts: 0, clients: {} };
 type Invite = { name: string; email: string; created_at: string; program?: string };
-type Message = { id: string; sender_id: string; sender: string; created_at: string; body: string };
+type Message = { id: string; sender_id: string; sender: string; created_at: string; body: string; ref?: MessageRef };
+/** A workout to open from a message: which assigned workout, and the exercise to scroll to. nonce makes a repeat tap open it again. */
+type WorkoutFocus = { assignment: string; day: number; lift?: number; nonce: number };
 type HistoryRow = { completed_at: string; day_name: string; logged_set: LoggedSet; client_note?: string; coach_note?: string };
 type State = {
   account: Account;
@@ -949,8 +951,56 @@ function Assign({ client, programs, refresh }: { client: string; programs: Progr
   </section>;
 }
 
-function CheckIns({ account, messages, client, unread = 0, refresh }: {
+/** "Squat · Week 1 Day 2 · Program": what a coach comment is about. With onOpen it is a button that opens the workout. */
+function RefTag({ value, onOpen }: { value: MessageRef; onOpen?: () => void }) {
+  const text = [value.exercise, value.day_name, value.program].filter(Boolean).join(" · ");
+  return onOpen
+    ? <button type="button" className="message-ref" onClick={onOpen}>On {text} <span aria-hidden="true">›</span></button>
+    : <p className="message-ref">On {text}</p>;
+}
+
+/** Coach comments on one workout (lift undefined: on the whole workout, not one exercise), oldest first. */
+const commentsOn = (messages: Message[] | undefined, assignment: string, day: number, lift?: number) => (messages ?? [])
+  .filter((message) => message.ref && message.ref.assignment_id === assignment && message.ref.day === day && message.ref.lift === lift);
+
+/** coachView: the coach is reading, so their own comments read "Your comment". */
+function CommentList({ comments, coachView = false }: { comments: Message[]; coachView?: boolean }) {
+  if (!comments.length) return null;
+  return <ul className="coach-comments">{comments.map((message) => <li key={message.id}>
+    <strong>{coachView ? "Your comment" : `Coach ${message.sender.split(" ")[0]}`}</strong>
+    <time dateTime={message.created_at}> · {dateTime(message.created_at)}</time>
+    <p>{message.body}</p>
+  </li>)}</ul>;
+}
+
+/** A coach's comment box for a workout or one exercise in it. Sends to the client's Check-ins, tied to that workout. */
+function CommentForm({ client, assignment, day, lift, exercise, onSent, onCancel }: {
+  client: string; assignment: string; day: number; lift?: number; exercise?: string; onSent: () => Promise<void> | void; onCancel?: () => void;
+}) {
+  const action = useAction();
+  const [body, setBody] = useState("");
+  return <form className="stack comment-form" onSubmit={(event) => {
+    event.preventDefault();
+    void action.run(async () => {
+      await api("message", { client, body, ref: { assignment, day, ...(lift == null ? {} : { lift }) } });
+      setBody("");
+      await onSent();
+    });
+  }}>
+    <label>{exercise ? `Comment on ${exercise}` : "Comment on this workout"}
+      <textarea autoFocus={lift != null} value={body} onChange={(event) => setBody(event.target.value)} maxLength={3000} rows={2} /></label>
+    <div className="actions">
+      <button className="primary" disabled={action.pending || !body.trim()}>Send comment</button>
+      {onCancel && <button type="button" onClick={onCancel}>Cancel</button>}
+    </div>
+    <ErrorText error={action.error} />
+  </form>;
+}
+
+function CheckIns({ account, messages, client, unread = 0, refresh, onOpenRef }: {
   account: Account; messages: Message[]; client?: string; unread?: number; refresh: () => Promise<void>;
+  /** Opens the workout a message is about; without it the label is plain text. */
+  onOpenRef?: (ref: MessageRef) => void;
 }) {
   const action = useAction();
   const [body, setBody] = useState("");
@@ -981,6 +1031,7 @@ function CheckIns({ account, messages, client, unread = 0, refresh }: {
       {messages.map((message) => <li className="panel" key={message.id}>
         <div className="message-meta"><strong>{account.id === message.sender_id ? "You" : message.sender}</strong>
           <time dateTime={message.created_at}>{date(message.created_at)}</time></div>
+        {message.ref && <RefTag value={message.ref} onOpen={onOpenRef && (() => onOpenRef(message.ref!))} />}
         <p>{message.body}</p>
       </li>)}
     </ol> : <p className="muted">No messages yet.</p>}
@@ -1252,8 +1303,10 @@ function SwipeToDelete({ actionLabel = "Delete", label, onAction, disabled = fal
   </div>;
 }
 
-function WorkoutForm({ assignment, dayIndex, workout, refresh, onLogged, onFinished }: {
+function WorkoutForm({ assignment, dayIndex, workout, refresh, onLogged, onFinished, messages }: {
   assignment: Program; dayIndex: number; workout?: Workout; refresh: () => Promise<void>;
+  /** The check-in thread: the coach's comments on this workout show at the top and under each exercise. */
+  messages?: Message[];
   onLogged: (sets: LoggedSet[], notes: LiftNote[], swaps: LiftSwap[]) => void; onFinished: () => void;
 }) {
   const day = assignment.days[dayIndex];
@@ -1375,6 +1428,7 @@ function WorkoutForm({ assignment, dayIndex, workout, refresh, onLogged, onFinis
     </div>
     <p className="muted">Log the sets you completed. Enter 0 for an unweighted set. RPE is optional (1–10), but sets without one get no e1RM and don’t count toward PR’s. On a phone, swipe a set left to delete a set you added or clear a logged one.</p>
     {hasSupersets(day) && <p className="superset-hint">{supersetHint}</p>}
+    <CommentList comments={commentsOn(messages, assignment.id, dayIndex)} />
     {day.lifts.map((prescribed, liftIndex) => {
       // The exercise the client is doing: their swap for this session, or the prescribed one. Same protocol either way.
       const lift = { ...prescribed, exercise: swaps[liftIndex] ?? prescribed.exercise };
@@ -1388,7 +1442,7 @@ function WorkoutForm({ assignment, dayIndex, workout, refresh, onLogged, onFinis
         if (openHistory === liftIndex) setOpenHistory(undefined);
         autosave.schedule();
       }
-      return <div className={`panel stack${lift.color ? ` superset-${lift.color}` : ""}`} key={liftIndex}>
+      return <div className={`panel stack${lift.color ? ` superset-${lift.color}` : ""}`} key={liftIndex} data-lift={liftIndex}>
       <div className="section-heading">
         <div><h3>{lift.exercise}</h3>
           {swapped && <p className="swap-note">Swapped from {prescribed.exercise} · <button type="button" className="link-button"
@@ -1401,6 +1455,7 @@ function WorkoutForm({ assignment, dayIndex, workout, refresh, onLogged, onFinis
             onClick={() => setOpenHistory(openHistory === liftIndex ? undefined : liftIndex)}>Recent history</button>
         </div>
       </div>
+      <CommentList comments={commentsOn(messages, assignment.id, dayIndex, liftIndex)} />
       {changing === liftIndex && <div className="swap-picker stack">
         <label>Do a different exercise today<ExerciseSelect autoFocus label={`Change ${lift.exercise} to`}
           value={lift.exercise} onChange={swap} /></label>
@@ -1461,7 +1516,14 @@ function WorkoutForm({ assignment, dayIndex, workout, refresh, onLogged, onFinis
 
 // Read-only copy of the client's tracking screen: one panel per exercise, superset colors, added sets tagged.
 // Prescribed rows the client left empty show a dash, so the coach sees exactly what was entered.
-function WorkoutLog({ workout, day, personal = false }: { workout?: Workout; day: Day; personal?: boolean }) {
+type CommentTarget = { client: string; assignment: string; day: number; messages: Message[]; onSent: () => Promise<void> | void };
+
+function WorkoutLog({ workout, day, personal = false, comments }: {
+  workout?: Workout; day: Day; personal?: boolean;
+  /** For a coach: show comments per exercise and a Comment button on each, tied to this workout. */
+  comments?: CommentTarget;
+}) {
+  const [commenting, setCommenting] = useState<number>();
   if (!workout || (!workout.sets.length && !workout.notes?.length && !workout.swaps?.length)) return <p className="muted">No sets logged yet.</p>;
   const noteFor = (index: number) => workout.notes?.find((note) => note.lift === index)?.text;
   const groups = workoutSetRows(day, workout.sets, workout.swaps);
@@ -1470,7 +1532,7 @@ function WorkoutLog({ workout, day, personal = false }: { workout?: Workout; day
     {!personal && hasSupersets(day) && <p className="superset-hint">{supersetHint}</p>}
     {groups.map(({ lift, exercise, swappedFrom, rows }, groupIndex) => {
       const color = personal ? undefined : lift?.color;
-      return <div className={`panel stack${color ? ` superset-${color}` : ""}`} key={groupIndex}>
+      return <div className={`panel stack${color ? ` superset-${color}` : ""}`} key={groupIndex} data-lift={groupIndex}>
         <div><h3>{exercise}{swappedFrom && <span className="swap-from"> (swapped from {swappedFrom})</span>}</h3>{!personal && lift && <p className="muted">{formatPrescription(lift)}</p>}<SupersetTag color={color} /></div>
         <div className="set-grid review-sets" role="table" aria-label={`${exercise} sets`}>
           <span role="columnheader">Set</span><span role="columnheader">Weight</span><span role="columnheader">Reps</span>
@@ -1487,6 +1549,13 @@ function WorkoutLog({ workout, day, personal = false }: { workout?: Workout; day
           })}
         </div>
         {lift && noteFor(groupIndex) && <p className="lift-note-text"><strong>Client note:</strong> {noteFor(groupIndex)}</p>}
+        {comments && lift && <>
+          <CommentList comments={commentsOn(comments.messages, comments.assignment, comments.day, groupIndex)} coachView />
+          {commenting === groupIndex
+            ? <CommentForm client={comments.client} assignment={comments.assignment} day={comments.day} lift={groupIndex} exercise={exercise}
+              onCancel={() => setCommenting(undefined)} onSent={async () => { setCommenting(undefined); await comments.onSent(); }} />
+            : <button type="button" className="comment-button" onClick={() => setCommenting(groupIndex)}>Comment on {exercise}</button>}
+        </>}
       </div>;
     })}
   </div>;
@@ -1555,18 +1624,21 @@ function QueueDetail({ item, onDone }: { item: QueueItem; onDone: () => void }) 
   const [detail, setDetail] = useState<ClientDetail>();
   const [loadError, setLoadError] = useState("");
   const [body, setBody] = useState("");
+  const [version, setVersion] = useState(0);
+  // version reloads the detail after a per-exercise comment, so it shows under that exercise.
   useEffect(() => {
     let active = true;
     api<ClientDetail>(`client-detail?client=${encodeURIComponent(item.client)}`)
       .then((next) => { if (active) setDetail(next); })
       .catch((error: Error) => { if (active) setLoadError(error.message); });
     return () => { active = false; };
-  }, [item.client]);
+  }, [item.client, version]);
   const markDone = () => item.kind === "workout"
     ? api("reviewed", { client: item.client, assignment: item.assignment_id, day: item.day })
     : api("read-messages", { client: item.client });
   const send = () => action.run(async () => {
-    await api("message", { client: item.client, body });
+    // Workout feedback is tied to the workout, so the client sees what it is about.
+    await api("message", { client: item.client, body, ...(item.kind === "workout" ? { ref: { assignment: item.assignment_id, day: item.day } } : {}) });
     await markDone();
     setBody("");
     onDone();
@@ -1583,7 +1655,9 @@ function QueueDetail({ item, onDone }: { item: QueueItem; onDone: () => void }) 
     content = assignment && day ? <>
       {!assignment.personal && <ul className="prescription-list">{day.lifts.map((lift, i) =>
         <li key={i}>{lift.exercise} · {formatPrescription(lift)} <SupersetTag color={lift.color} /></li>)}</ul>}
-      <WorkoutLog workout={workout} day={day} personal={assignment.personal} />
+      <WorkoutLog workout={workout} day={day} personal={assignment.personal} comments={{ client: item.client, assignment: assignment.id,
+        day: item.day, messages: detail.messages, onSent: () => setVersion((value) => value + 1) }} />
+      <CommentList comments={commentsOn(detail.messages, assignment.id, item.day)} coachView />
     </> : <p className="muted">This workout’s program was removed, so there is nothing left to show.</p>;
   } else {
     // The unread messages plus a little of what came before, for context.
@@ -1592,6 +1666,7 @@ function QueueDetail({ item, onDone }: { item: QueueItem; onDone: () => void }) 
       {recent.map((message) => <li className="panel" key={message.id}>
         <div className="message-meta"><strong>{message.sender_id === item.client ? message.sender : "You"}</strong>
           <time dateTime={message.created_at}>{dateTime(message.created_at)}</time></div>
+        {message.ref && <RefTag value={message.ref} />}
         <p>{message.body}</p>
       </li>)}
     </ol>;
@@ -1600,7 +1675,7 @@ function QueueDetail({ item, onDone }: { item: QueueItem; onDone: () => void }) 
   return <div className="stack queue-detail">
     {content}
     <form className="stack" onSubmit={(event) => { event.preventDefault(); void send(); }}>
-      <label>{item.kind === "workout" ? `Feedback to ${first} (optional)` : `Reply to ${first}`}
+      <label>{item.kind === "workout" ? `Feedback on the whole workout to ${first} (optional)` : `Reply to ${first}`}
         <textarea value={body} onChange={(event) => setBody(event.target.value)} maxLength={3000} rows={3} /></label>
       <div className="actions">
         <button className="primary" disabled={action.pending || !body.trim()}>
@@ -1773,12 +1848,17 @@ function PersonalWorkout({ assignment, workout, refresh, onClose, onSaved }: {
   </form>;
 }
 
-function Training({ assignments, workouts, refresh, onLogged, readOnly = false, client }: {
+function Training({ assignments, workouts, refresh, onLogged, readOnly = false, client, messages, focus, onFocused }: {
   assignments: Assignment[]; workouts: Workout[]; refresh: () => Promise<void>; readOnly?: boolean;
   onLogged?: (assignment: string, day: number, sets: LoggedSet[], notes: LiftNote[], swaps: LiftSwap[]) => void;
   /** Set for a coach's read-only view: opening a completed workout marks it reviewed. */
   client?: string;
+  /** The check-in thread, for coach comments tied to a workout or exercise. */
+  messages?: Message[];
+  /** A workout to open (from a comment in Check-ins), scrolled to its exercise. onFocused is called once it is opened. */
+  focus?: WorkoutFocus; onFocused?: () => void;
 }) {
+  const container = useRef<HTMLDivElement>(null);
   const [selection, setSelection] = useState<{ program: string; day: number }>();
   const [personal, setPersonal] = useState(false);
   const [notice, setNotice] = useState("");
@@ -1798,6 +1878,22 @@ function Training({ assignments, workouts, refresh, onLogged, readOnly = false, 
       api("reviewed", { client, assignment: program, day }).then(() => refresh()).catch(() => undefined);
     }
   };
+  const openRef = useRef(open);
+  useEffect(() => { openRef.current = open; });
+  useEffect(() => {
+    if (!focus) return;
+    setPersonal(false);
+    openRef.current(focus.assignment, focus.day);
+    onFocused?.();
+    // Scroll to the exercise the comment is about once the workout has rendered, else to the top of the workout.
+    // No cleanup: onFocused clears focus right away, and that must not cancel the scroll.
+    setTimeout(() => {
+      const target = container.current?.querySelector(focus.lift == null ? "[data-workout-top]" : `[data-lift="${focus.lift}"]`);
+      target?.scrollIntoView({ behavior: "smooth", block: "start" });
+      target?.classList.add("comment-focus");
+      setTimeout(() => target?.classList.remove("comment-focus"), 2500);
+    }, 80);
+  }, [focus, onFocused]);
 
   if (personal || (assignment?.personal && !readOnly)) {
     return <PersonalWorkout key={assignment?.id ?? "new"} assignment={assignment} workout={workout} refresh={refresh} onClose={done}
@@ -1806,16 +1902,21 @@ function Training({ assignments, workouts, refresh, onLogged, readOnly = false, 
 
   if (assignment) {
     const day = assignment.days[dayIndex];
-    return <div className="stack">
-      <button onClick={done}>Back to workouts</button>
+    return <div className="stack" ref={container}>
+      <button onClick={done} data-workout-top>Back to workouts</button>
       {readOnly
         ? <div className="panel stack">
           <h3>{day.name}</h3>
           {!assignment.personal && <ul className="prescription-list">{day.lifts.map((lift, i) =>
             <li key={i}>{lift.exercise} · {formatPrescription(lift)} <SupersetTag color={lift.color} /></li>)}</ul>}
-          <WorkoutLog workout={workout} day={day} personal={assignment.personal} />
+          <WorkoutLog workout={workout} day={day} personal={assignment.personal} comments={client
+            ? { client, assignment: assignment.id, day: dayIndex, messages: messages ?? [], onSent: refresh } : undefined} />
+          {client && <>
+            <CommentList comments={commentsOn(messages, assignment.id, dayIndex)} coachView />
+            <CommentForm client={client} assignment={assignment.id} day={dayIndex} onSent={refresh} />
+          </>}
         </div>
-        : <WorkoutForm key={`${assignment.id}:${dayIndex}`} assignment={assignment} dayIndex={dayIndex}
+        : <WorkoutForm key={`${assignment.id}:${dayIndex}`} assignment={assignment} dayIndex={dayIndex} messages={messages}
           workout={workout} refresh={refresh} onLogged={(sets, notes, swaps) => onLogged?.(assignment.id, dayIndex, sets, notes, swaps)}
           onFinished={() => { setNotice(workout?.finished_at ? "Changes saved." : `${day.name} complete. Nice work.`); done(); }} />}
     </div>;
@@ -1936,6 +2037,11 @@ export default function Home() {
   const tabs = coach ? ["Queue", "Clients", "Programs", "Import", "History", "Calculator"] : ["Training", "Check-ins", "History", "Calculator"];
   const activeTab = tabs.includes(tab) ? tab : tabs[0];
 
+  // A workout to open from a comment in Check-ins; Training clears it once opened.
+  const [focus, setFocus] = useState<WorkoutFocus>();
+  const clearFocus = useCallback(() => setFocus(undefined), []);
+  const focusOn = (ref: MessageRef) => setFocus({ assignment: ref.assignment_id, day: ref.day, lift: ref.lift, nonce: Date.now() });
+
   const selectedClient = state?.account ? state.clients.find((person) => person.id === client) : undefined;
 
   // Shows sets saved from an open workout in the workout list right away, without waiting for a refresh.
@@ -2017,12 +2123,14 @@ export default function Home() {
             <button disabled={action.pending} onClick={() => void action.run(refresh)}>Refresh training</button>
           </div>
           <CoachConnection coach={state.coach} coaches={state.coaches} refresh={refresh} />
-          <Training assignments={state.assignments} workouts={state.workouts} refresh={refresh} onLogged={logged} />
+          <Training assignments={state.assignments} workouts={state.workouts} refresh={refresh} onLogged={logged}
+            messages={state.messages} focus={focus} onFocused={clearFocus} />
         </section>}
         {activeTab === "Calculator" && <Calculator />}
         {activeTab === "History" && <Library showHistory={!coach || Boolean(client)} client={client || undefined} />}
         {activeTab === "Check-ins" && (state.coach
-          ? <CheckIns account={state.account} messages={state.messages} unread={unread.messages} refresh={refresh} />
+          ? <CheckIns account={state.account} messages={state.messages} unread={unread.messages} refresh={refresh}
+            onOpenRef={(ref) => { focusOn(ref); setTab("Training"); }} />
           : <section className="stack"><h1>Check-ins</h1>
             <CoachConnection coach={state.coach} coaches={state.coaches} refresh={refresh} />
           </section>)}
@@ -2074,8 +2182,10 @@ export default function Home() {
             {clientPane === "Training" ? <>
               <Assign client={client} programs={state.programs} refresh={refresh} />
               <button disabled={action.pending} onClick={() => void action.run(refresh)}>Refresh training</button>
-              <Training assignments={state.assignments} workouts={state.workouts} refresh={refresh} readOnly client={client} />
-            </> : <CheckIns account={state.account} messages={state.messages} client={client} unread={clientCounts.messages} refresh={refresh} />}
+              <Training assignments={state.assignments} workouts={state.workouts} refresh={refresh} readOnly client={client}
+                messages={state.messages} focus={focus} onFocused={clearFocus} />
+            </> : <CheckIns account={state.account} messages={state.messages} client={client} unread={clientCounts.messages} refresh={refresh}
+              onOpenRef={(ref) => { focusOn(ref); setClientPane("Training"); }} />}
           </div>}
           {selectedClient && selectedClient.email !== account?.email && <RemoveClient person={selectedClient}
             onRemoved={async () => { selectClient(""); }} />}

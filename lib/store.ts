@@ -1,5 +1,5 @@
 import "server-only";
-import type { Day, LiftNote, LiftSwap, LoggedSet } from "./training";
+import type { Day, LiftNote, LiftSwap, LoggedSet, MessageRef } from "./training";
 
 export type Account = {
   id: string;
@@ -18,7 +18,8 @@ export type Workout = { assignment_id: string; day: number; sets: LoggedSet[]; n
 export type History = { completed_at: string; day_name: string; logged_set: LoggedSet; client_note?: string; coach_note?: string };
 export type Invite = { name: string; email: string; created_at: string; program?: string };
 export type AddClientResult = "linked" | "invited" | "has-coach" | "is-coach";
-export type Message = { id: string; sender_id: string; sender: string; body: string; created_at: string };
+/** ref: the workout (and exercise) a coach comment was made on, if any. */
+export type Message = { id: string; sender_id: string; sender: string; body: string; created_at: string; ref?: MessageRef };
 /** Unread counts for badges. Coaches get one entry per client on their roster; clients get their own thread only. */
 export type Unread = { messages: number; workouts: number; clients: Record<string, { messages: number; workouts: number }> };
 /**

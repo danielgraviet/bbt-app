@@ -323,3 +323,22 @@ tbody tr:last-child td { border-bottom: 0; }
 .queue-kind.workout { background: var(--brand); color: #fff; }
 .queue-kind.messages { background: var(--brand-tint); color: var(--brand-dark); border: 1px solid var(--brand); }
 .queue-detail { border-top: 1px solid var(--line); padding-top: .75rem; }
+
+/* Coach comments tied to a workout or exercise. */
+.message-ref {
+  display: inline-flex; align-items: center; gap: 4px; margin: 0 0 4px; padding: 2px 10px; min-height: 0;
+  border: 1px solid var(--brand); border-radius: 999px; background: var(--brand-tint);
+  color: var(--brand); font-size: .85rem; font-weight: 600; text-align: left; overflow-wrap: anywhere;
+}
+button.message-ref { cursor: pointer; }
+.coach-comments { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.coach-comments li {
+  border-left: 3px solid var(--brand); background: var(--brand-tint);
+  padding: 8px 10px; border-radius: 0 6px 6px 0;
+}
+.coach-comments strong { color: var(--brand); font-size: .9rem; }
+.coach-comments time { color: var(--muted); font-size: .8rem; }
+.coach-comments p { margin: 4px 0 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.comment-button { justify-self: start; }
+.comment-form { border-top: 1px solid var(--line); padding-top: 12px; }
+.comment-focus { outline: 3px solid var(--brand); outline-offset: 2px; transition: outline-color .4s; }
