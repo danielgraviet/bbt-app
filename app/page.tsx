@@ -1,7 +1,7 @@
 "use client";
 
 import Script from "next/script";
-import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { googleSignIn, type GoogleConfig } from "../lib/google-browser";
 import { buildPrograms, checkImport, coachPrompt, importTemplate, sourceNumbers, unknownExercise, unknownKey, unsupportedNumbers, type ImportCheck, type ImportRow } from "../lib/import-csv";
 import { programTemplates } from "../lib/program-templates";
@@ -1303,6 +1303,19 @@ function SwipeToDelete({ actionLabel = "Delete", label, onAction, disabled = fal
   </div>;
 }
 
+/**
+ * Enter (the Go / Next key on a phone keyboard) in a number box moves to the next box instead of submitting
+ * the form. Submitting a workout form finishes the workout, so a stray Enter while logging a set must not do it.
+ */
+function enterMovesToNextBox(event: KeyboardEvent<HTMLFormElement>) {
+  const target = event.target as HTMLElement;
+  if (event.key !== "Enter" || !(target instanceof HTMLInputElement) || target.type !== "number") return;
+  event.preventDefault();
+  const boxes = Array.from(event.currentTarget.querySelectorAll<HTMLInputElement>('input[type="number"]:not([disabled])'));
+  const next = boxes[boxes.indexOf(target) + 1];
+  if (next) next.focus(); else target.blur();
+}
+
 function WorkoutForm({ assignment, dayIndex, workout, refresh, onLogged, onFinished, messages }: {
   assignment: Program; dayIndex: number; workout?: Workout; refresh: () => Promise<void>;
   /** The check-in thread: the coach's comments on this workout show at the top and under each exercise. */
@@ -1419,7 +1432,7 @@ function WorkoutForm({ assignment, dayIndex, workout, refresh, onLogged, onFinis
       onFinished();
     }));
   }
-  return <form className="stack workout-form" onSubmit={submit}>
+  return <form className="stack workout-form" onSubmit={submit} onKeyDown={enterMovesToNextBox}>
     <div className="section-heading">
       <h2>{day.name}</h2>
       <label className="inline-label">Weight unit<select value={unit} onChange={(event) => setUnit(event.target.value as Unit)}>
@@ -1781,7 +1794,7 @@ function PersonalWorkout({ assignment, workout, refresh, onClose, onSaved }: {
     }));
   }
 
-  return <form className="stack workout-form" onSubmit={submit}>
+  return <form className="stack workout-form" onSubmit={submit} onKeyDown={enterMovesToNextBox}>
     <div className="panel stack">
       <div className="section-heading"><h2>{assignment ? "Edit your workout" : "Log your own workout"}</h2>
         <button type="button" onClick={onClose} disabled={action.pending}>Back to workouts</button>
