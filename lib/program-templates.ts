@@ -13,7 +13,7 @@ export type ProgramTemplate = { name: string; days: Day[]; autoAssign?: { client
 
 export const programTemplates: ProgramTemplate[] = [
 {
-  "name": "John Richard \u00b7 2 Day Basic Strength",
+  "name": "John Nielsen \u00b7 2 Day Basic Strength",
   "days": [
     {
       "name": "Week 1 \u00b7 Day 1",
@@ -545,7 +545,7 @@ export const programTemplates: ProgramTemplate[] = [
     }
   ],
   "autoAssign": {
-    "client": "John Richard"
+    "client": "John Nielsen"
   }
 },
 {
