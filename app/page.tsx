@@ -1,7 +1,7 @@
 "use client";
 
 import Script from "next/script";
-import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { googleSignIn, type GoogleConfig } from "../lib/google-browser";
 import { buildPrograms, checkImport, coachPrompt, importTemplate, sourceNumbers, unknownExercise, unknownKey, unsupportedNumbers, type ImportCheck, type ImportRow } from "../lib/import-csv";
 import { programTemplates } from "../lib/program-templates";
@@ -37,6 +37,9 @@ type State = {
   messages: Message[];
   unread: Unread;
 } | { account: null; google: GoogleConfig | null };
+
+/** Short commit id of this deploy (Vercel sets it at build time); empty when running locally. */
+const appVersion = (process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA ?? "").slice(0, 7);
 
 async function api<T>(path: string, body?: object, keepalive = false): Promise<T> {
   const response = await fetch(`/api/v1/${path}`, body ? {
@@ -1304,8 +1307,8 @@ function SwipeToDelete({ actionLabel = "Delete", label, onAction, disabled = fal
 }
 
 /**
- * Enter (the Go / Next key on a phone keyboard) in a number box moves to the next box instead of submitting
- * the form. Submitting a workout form finishes the workout, so a stray Enter while logging a set must not do it.
+ * Enter (the Go / Next key on a phone keyboard) in a number box moves to the next box.
+ * The workout forms also never submit on their own (see ignoreSubmit): only their Finish / Save button saves.
  */
 function enterMovesToNextBox(event: KeyboardEvent<HTMLFormElement>) {
   const target = event.target as HTMLElement;
@@ -1314,6 +1317,20 @@ function enterMovesToNextBox(event: KeyboardEvent<HTMLFormElement>) {
   const boxes = Array.from(event.currentTarget.querySelectorAll<HTMLInputElement>('input[type="number"]:not([disabled])'));
   const next = boxes[boxes.indexOf(target) + 1];
   if (next) next.focus(); else target.blur();
+}
+
+/**
+ * Workout forms save only from their button (finishByButton), never from a form submit. Some phone keyboards
+ * send Enter / Go in a way the keydown handler can't see, and an implicit submit finished the workout mid-entry.
+ */
+function ignoreSubmit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); }
+
+/** Runs the form's save after the browser's own checks (e.g. reps needed for a set with a weight) pass. */
+function finishByButton(save: () => void) {
+  return (event: MouseEvent<HTMLButtonElement>) => {
+    if (event.currentTarget.form?.reportValidity() === false) return;
+    save();
+  };
 }
 
 function WorkoutForm({ assignment, dayIndex, workout, refresh, onLogged, onFinished, messages }: {
@@ -1414,8 +1431,7 @@ function WorkoutForm({ assignment, dayIndex, workout, refresh, onLogged, onFinis
     autosave.schedule();
   }
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  function submit() {
     void action.run(() => autosave.exclusive(async () => {
       const sets = Object.entries(draft).filter(([, set]) => set.weight !== "").map(([key, set]) => {
         const [lift, position] = key.split(":").map(Number);
@@ -1432,7 +1448,7 @@ function WorkoutForm({ assignment, dayIndex, workout, refresh, onLogged, onFinis
       onFinished();
     }));
   }
-  return <form className="stack workout-form" onSubmit={submit} onKeyDown={enterMovesToNextBox}>
+  return <form className="stack workout-form" onSubmit={ignoreSubmit} onKeyDown={enterMovesToNextBox}>
     <div className="section-heading">
       <h2>{day.name}</h2>
       <label className="inline-label">Weight unit<select value={unit} onChange={(event) => setUnit(event.target.value as Unit)}>
@@ -1520,7 +1536,7 @@ function WorkoutForm({ assignment, dayIndex, workout, refresh, onLogged, onFinis
     </div>;
     })}
     <div className="actions">
-      <button className="primary" disabled={action.pending}>{alreadyFinished ? "Save changes" : "Finish workout"}</button>
+      <button type="button" className="primary" disabled={action.pending} onClick={finishByButton(submit)}>{alreadyFinished ? "Save changes" : "Finish workout"}</button>
       <AutosaveStatus status={autosave.status} />
     </div>
     <ErrorText error={action.error} />
@@ -1772,8 +1788,7 @@ function PersonalWorkout({ assignment, workout, refresh, onClose, onSaved }: {
     editLift(index, (current) => ({ ...current, sets: current.sets.filter((_, i) => i !== position) }));
   }
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  function submit() {
     void action.run(() => autosave.exclusive(async () => {
       const rows = new Map<string, SetValues>();
       await send({
@@ -1794,7 +1809,7 @@ function PersonalWorkout({ assignment, workout, refresh, onClose, onSaved }: {
     }));
   }
 
-  return <form className="stack workout-form" onSubmit={submit} onKeyDown={enterMovesToNextBox}>
+  return <form className="stack workout-form" onSubmit={ignoreSubmit} onKeyDown={enterMovesToNextBox}>
     <div className="panel stack">
       <div className="section-heading"><h2>{assignment ? "Edit your workout" : "Log your own workout"}</h2>
         <button type="button" onClick={onClose} disabled={action.pending}>Back to workouts</button>
@@ -1855,7 +1870,7 @@ function PersonalWorkout({ assignment, workout, refresh, onClose, onSaved }: {
           exercise: exercises.find((exercise) => !lifts.some((lift) => lift.exercise === exercise)) ?? exercises[0],
           sets: [emptySet()], note: "",
         }])}>Add exercise</button>
-      <button className="primary" disabled={action.pending}>Save workout</button>
+      <button type="button" className="primary" disabled={action.pending} onClick={finishByButton(submit)}>Save workout</button>
       <AutosaveStatus status={autosave.status} />
     </div>
   </form>;
@@ -2205,6 +2220,8 @@ export default function Home() {
           {!selectedClient && <AddClient invites={state.invites ?? []} programs={state.programs ?? []} refresh={refresh} />}
         </section>}
       </>}
+      {/* Which deploy this phone is running, so a stale tab or home-screen app can be spotted. */}
+      {appVersion && <p className="app-version">Version {appVersion}</p>}
     </main>
   </>;
 }

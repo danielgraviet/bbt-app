@@ -342,3 +342,5 @@ button.message-ref { cursor: pointer; }
 .comment-button { justify-self: start; }
 .comment-form { border-top: 1px solid var(--line); padding-top: 12px; }
 .comment-focus { outline: 3px solid var(--brand); outline-offset: 2px; transition: outline-color .4s; }
+
+.app-version { margin: 2rem 0 0; text-align: center; font-size: .75rem; color: var(--muted); }
