@@ -15,7 +15,7 @@ export const exerciseGroups = [
   { area: "Upper Back", group: "Traps", exercises: ["Shrugs"] },
   { area: "Lower Back", group: null, exercises: ["Back Extensions", "Plank"] },
   { area: "Chest", group: null, exercises: [
-    "Bench", "Dumbbell Bench", "Incline Barbell", "Incline Dumbbell", "Decline Barbell", "Incline Smith Machine",
+    "Bench", "Reverse Grip Bench", "Dumbbell Bench", "Incline Barbell", "Incline Dumbbell", "Decline Barbell", "Incline Smith Machine",
     "Pec Fly Machine", "Dumbbell Fly", "Dips (Weighted or Assisted)",
   ] },
   { area: "Biceps", group: null, exercises: ["Preacher Curl Machine", "Incline DB Curl", "DB Curl Arnold Press Combo", "Biceps (Any)"] },
