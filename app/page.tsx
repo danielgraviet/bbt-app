@@ -1593,14 +1593,19 @@ function WorkoutLog({ workout, day, personal = false, comments }: {
 /**
  * The coach's queue: every finished workout to review and every unread message thread, across all clients, oldest first.
  * Opening an item shows it here without marking anything; it leaves the queue when the coach marks it reviewed / read or replies.
+ * A workout can also be marked reviewed straight from its row, for sessions the coach was there for in person.
  */
 function Queue({ total, onChanged }: { total: number; onChanged: () => void }) {
   const [items, setItems] = useState<QueueItem[]>();
   const [loadError, setLoadError] = useState("");
   const [openKey, setOpenKey] = useState("");
+  // Counts finished items, so a list requested before one was finished can't bring it back.
+  const finished = useRef(0);
   const load = useCallback(async () => {
+    const before = finished.current;
     try {
-      setItems(await api<QueueItem[]>("queue"));
+      const next = await api<QueueItem[]>("queue");
+      if (before === finished.current) setItems(next);
       setLoadError("");
     } catch (error) {
       setLoadError(error instanceof Error ? error.message : "Unable to load the queue.");
@@ -1609,8 +1614,10 @@ function Queue({ total, onChanged }: { total: number; onChanged: () => void }) {
   // Reloads whenever the badge counts change, so new workouts and messages show up with the minute poll.
   useEffect(() => { void load(); }, [load, total]);
   const finish = (key: string) => {
+    finished.current += 1;
     setItems((current) => current?.filter((item) => queueKey(item) !== key));
-    setOpenKey("");
+    // Another item may be open with feedback half typed; leave it open.
+    setOpenKey((current) => current === key ? "" : current);
     onChanged();
   };
 
@@ -1627,25 +1634,40 @@ function Queue({ total, onChanged }: { total: number; onChanged: () => void }) {
         {items.map((item) => {
           const key = queueKey(item);
           const open = key === openKey;
-          return <li key={key} className={`panel stack${open ? " open" : ""}`}>
-            <div className="queue-row">
-              <span className={`queue-kind ${item.kind}`}>{item.kind === "workout" ? "Workout" : "Message"}</span>
-              <div className="queue-text">
-                <strong>{item.client_name}</strong>
-                {item.kind === "workout"
-                  ? <small>{item.day_name}{item.program ? ` · ${item.program}` : ""}</small>
-                  : <small className="queue-preview">{item.count > 1 ? `${item.count} new · ` : ""}{item.latest}</small>}
-                <small className="muted"><time dateTime={item.at}>{item.kind === "workout" ? "Finished" : "Sent"} {dateTime(item.at)}</time> · waiting {waited(item.at)}</small>
-              </div>
-              <button type="button" aria-expanded={open} className={open ? undefined : "primary"}
-                onClick={() => setOpenKey(open ? "" : key)}>{open ? "Close" : item.kind === "workout" ? "Review" : "Open"}</button>
-            </div>
-            {open && <QueueDetail item={item} onDone={() => finish(key)} />}
-          </li>;
+          return <QueueRow key={key} item={item} open={open} onToggle={() => setOpenKey(open ? "" : key)} onDone={() => finish(key)} />;
         })}
       </ol>
     </>}
   </section>;
+}
+
+const markWorkoutReviewed = (item: QueueItem & { kind: "workout" }) =>
+  api("reviewed", { client: item.client, assignment: item.assignment_id, day: item.day });
+
+function QueueRow({ item, open, onToggle, onDone }: { item: QueueItem; open: boolean; onToggle: () => void; onDone: () => void }) {
+  const action = useAction();
+  return <li className={`panel stack${open ? " open" : ""}`}>
+    <div className={`queue-row ${item.kind}`}>
+      <span className={`queue-kind ${item.kind}`}>{item.kind === "workout" ? "Workout" : "Message"}</span>
+      <div className="queue-text">
+        <strong>{item.client_name}</strong>
+        {item.kind === "workout"
+          ? <small>{item.day_name}{item.program ? ` · ${item.program}` : ""}</small>
+          : <small className="queue-preview">{item.count > 1 ? `${item.count} new · ` : ""}{item.latest}</small>}
+        <small className="muted"><time dateTime={item.at}>{item.kind === "workout" ? "Finished" : "Sent"} {dateTime(item.at)}</time> · waiting {waited(item.at)}</small>
+      </div>
+      <div className="queue-buttons">
+        {/* Once open, the review form below has its own Mark reviewed button. */}
+        {item.kind === "workout" && !open && <button type="button" disabled={action.pending}
+          aria-label={`Mark reviewed: ${item.client_name}, ${item.day_name}`}
+          onClick={() => void action.run(async () => { await markWorkoutReviewed(item); onDone(); })}>Mark reviewed</button>}
+        <button type="button" aria-expanded={open} className={open ? undefined : "primary"} disabled={action.pending}
+          onClick={onToggle}>{open ? "Close" : item.kind === "workout" ? "Review" : "Open"}</button>
+      </div>
+    </div>
+    <ErrorText error={action.error} />
+    {open && <QueueDetail item={item} onDone={onDone} />}
+  </li>;
 }
 
 function QueueDetail({ item, onDone }: { item: QueueItem; onDone: () => void }) {
@@ -1663,7 +1685,7 @@ function QueueDetail({ item, onDone }: { item: QueueItem; onDone: () => void }) 
     return () => { active = false; };
   }, [item.client, version]);
   const markDone = () => item.kind === "workout"
-    ? api("reviewed", { client: item.client, assignment: item.assignment_id, day: item.day })
+    ? markWorkoutReviewed(item)
     : api("read-messages", { client: item.client });
   const send = () => action.run(async () => {
     // Workout feedback is tied to the workout, so the client sees what it is about.
