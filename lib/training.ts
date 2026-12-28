@@ -152,6 +152,22 @@ export type MessageRef = { assignment_id: string; day: number; day_name: string;
 export const performedExercise = (day: Day, liftIndex: number, swaps?: LiftSwap[]) =>
   swaps?.find((swap) => swap.lift === liftIndex)?.exercise ?? day.lifts[liftIndex]?.exercise;
 
+/**
+ * Lift indexes grouped for display: back-to-back lifts of the same exercise (and superset color) are one exercise
+ * with several set schemes, e.g. Bench 2 × 5 then Bench 2 × 3. Lifts the client swapped to different exercises stay apart.
+ * Only the display is grouped. Sets, notes, swaps and comments are still saved per lift.
+ */
+export function liftGroups(day: Day, swaps?: LiftSwap[]): number[][] {
+  const groups: number[][] = [];
+  day.lifts.forEach((lift, index) => {
+    const before = day.lifts[index - 1];
+    if (before && before.exercise === lift.exercise && before.color === lift.color
+      && performedExercise(day, index - 1, swaps) === performedExercise(day, index, swaps)) groups[groups.length - 1].push(index);
+    else groups.push([index]);
+  });
+  return groups;
+}
+
 export type LoggedSet = {
   lift: number;
   set: number;

@@ -5,7 +5,7 @@ import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type K
 import { googleSignIn, type GoogleConfig } from "../lib/google-browser";
 import { buildPrograms, checkImport, coachPrompt, importTemplate, sourceNumbers, unknownExercise, unknownKey, unsupportedNumbers, type ImportCheck, type ImportRow } from "../lib/import-csv";
 import { programTemplates } from "../lib/program-templates";
-import { chartReps, estimatedMax, exerciseGroupLabel, formatPrescription, exerciseGroups, exercises, liftNoteMax, maxSetsPerLift, noteLimit, performedExercise, personalRecords, prReps, prescribedSetsLogged, sameSupersetColors, supersetColorName, supersetColors, weightFor, withSupersetColors, workoutSetRows, type Day, type LiftNote, type LiftSwap, type LoggedSet, type MessageRef, type Prescription, type SupersetColor, type Unit } from "../lib/training";
+import { chartReps, estimatedMax, exerciseGroupLabel, formatPrescription, exerciseGroups, exercises, liftGroups, liftNoteMax, maxSetsPerLift, noteLimit, performedExercise, personalRecords, prReps, prescribedSetsLogged, sameSupersetColors, supersetColorName, supersetColors, weightFor, withSupersetColors, workoutSetRows, type Day, type LiftNote, type LiftSwap, type LoggedSet, type MessageRef, type Prescription, type SupersetColor, type Unit } from "../lib/training";
 
 /** can_switch is true for coaches, who can use the app as their own client; view says which side is showing. */
 type Account = { id: string; name: string; email: string; role: "coach" | "client"; can_switch?: boolean; view?: "coach" | "client" };
@@ -409,6 +409,21 @@ function SupersetTag({ color }: { color?: SupersetColor }) {
 }
 
 const supersetHint = "Exercises with the same color are a superset: do one set of each back to back, then rest.";
+/** Every set scheme of one exercise, one line each, in the order the coach wrote them. */
+function SchemeLines({ lifts }: { lifts: Prescription[] }) {
+  return <>{lifts.map((lift, i) => <p className="muted" key={i}>{formatPrescription(lift)}</p>)}</>;
+}
+
+/** A day's exercises with their set schemes. An exercise with several schemes is listed once, with every scheme under it. */
+function PrescriptionList({ day, className }: { day: Day; className?: string }) {
+  return <ul className={className}>{liftGroups(day).map((group) => {
+    const { exercise, color } = day.lifts[group[0]];
+    return <li key={group[0]}>{group.length === 1
+      ? <>{exercise} · {formatPrescription(day.lifts[group[0]])} <SupersetTag color={color} /></>
+      : <>{exercise} <SupersetTag color={color} /><SchemeLines lifts={group.map((index) => day.lifts[index])} /></>}</li>;
+  })}</ul>;
+}
+
 const hasSupersets = (day: Day) => day.lifts.some((lift) => lift.color);
 
 const newLift = (): Prescription => ({ exercise: exercises[0], sets: 3, reps: 5, rpe: 7 });
@@ -625,7 +640,7 @@ function Programs({ programs, refresh }: { programs: Program[]; refresh: () => P
       <summary>{program.name} <span className="muted">· {program.days.length} {program.days.length === 1 ? "workout" : "workouts"}</span></summary>
       {program.days.map((day, index) => <div className="program-preview" key={`${index}:${day.name}`}>
         <h3>{day.name}</h3>
-        <ul>{day.lifts.map((lift, i) => <li key={i}>{lift.exercise} · {formatPrescription(lift)} <SupersetTag color={lift.color} /></li>)}</ul>
+        <PrescriptionList day={day} />
         {program.days.length > 1 && <ConfirmDelete label="Delete workout"
           question={<>Delete <strong>{day.name}</strong> from {program.name}? {keptNote}</>}
           onConfirm={async () => {
@@ -1358,6 +1373,7 @@ function WorkoutForm({ assignment, dayIndex, workout, refresh, onLogged, onFinis
     ...(workout?.sets ?? []).filter((set) => set.lift === liftIndex).map((set) => set.set + 1))));
   const [notes, setNotes] = useState<Record<number, string>>(() => Object.fromEntries(
     (workout?.notes ?? []).map((note) => [note.lift, note.text])));
+  const [savedNotes] = useState(() => new Set((workout?.notes ?? []).map((note) => note.lift)));
   const draftRef = useRef(draft);
   useEffect(() => { draftRef.current = draft; }, [draft]);
   const notesRef = useRef(notes);
@@ -1458,25 +1474,33 @@ function WorkoutForm({ assignment, dayIndex, workout, refresh, onLogged, onFinis
     <p className="muted">Log the sets you completed. Enter 0 for an unweighted set. RPE is optional (1–10), but sets without one get no e1RM and don’t count toward PR’s. On a phone, swipe a set left to delete a set you added or clear a logged one.</p>
     {hasSupersets(day) && <p className="superset-hint">{supersetHint}</p>}
     <CommentList comments={commentsOn(messages, assignment.id, dayIndex)} />
-    {day.lifts.map((prescribed, liftIndex) => {
+    {liftGroups(day, swapList(swaps, day)).map((group) => {
+      // One card per exercise. Every set scheme for it is listed at the top and its sets run on in one table.
+      // Panels (change exercise, history) are keyed by the first lift; added sets go on the last one, so they land at the end.
+      const liftIndex = group[0];
+      const lastLift = group[group.length - 1];
+      const prescribed = day.lifts[liftIndex];
+      const setRows = group.flatMap((of) => Array.from({ length: rowCounts[of] }, (_, index) => ({ of, index })));
+      // One notes box, plus any other lift in the group that already had its own saved note.
+      const noted = group.filter((of) => savedNotes.has(of));
       // The exercise the client is doing: their swap for this session, or the prescribed one. Same protocol either way.
       const lift = { ...prescribed, exercise: swaps[liftIndex] ?? prescribed.exercise };
       const swapped = lift.exercise !== prescribed.exercise;
       function swap(exercise: string) {
         setSwaps((previous) => {
-          const { [liftIndex]: _old, ...rest } = previous;
-          return exercise === prescribed.exercise ? rest : { ...rest, [liftIndex]: exercise };
+          const rest = Object.fromEntries(Object.entries(previous).filter(([of]) => !group.includes(+of)));
+          return exercise === prescribed.exercise ? rest : { ...rest, ...Object.fromEntries(group.map((of) => [of, exercise])) };
         });
         setChanging(undefined);
         if (openHistory === liftIndex) setOpenHistory(undefined);
         autosave.schedule();
       }
-      return <div className={`panel stack${lift.color ? ` superset-${lift.color}` : ""}`} key={liftIndex} data-lift={liftIndex}>
+      return <div className={`panel stack${lift.color ? ` superset-${lift.color}` : ""}`} key={liftIndex} data-lift={group.join(" ")}>
       <div className="section-heading">
         <div><h3>{lift.exercise}</h3>
           {swapped && <p className="swap-note">Swapped from {prescribed.exercise} · <button type="button" className="link-button"
             onClick={() => swap(prescribed.exercise)}>Undo</button></p>}
-          <p className="muted">{formatPrescription(lift)}</p><SupersetTag color={lift.color} /></div>
+          <SchemeLines lifts={group.map((of) => day.lifts[of])} /><SupersetTag color={lift.color} /></div>
         <div className="lift-actions">
           <button type="button" aria-expanded={changing === liftIndex}
             onClick={() => setChanging(changing === liftIndex ? undefined : liftIndex)}>Change exercise</button>
@@ -1484,7 +1508,7 @@ function WorkoutForm({ assignment, dayIndex, workout, refresh, onLogged, onFinis
             onClick={() => setOpenHistory(openHistory === liftIndex ? undefined : liftIndex)}>Recent history</button>
         </div>
       </div>
-      <CommentList comments={commentsOn(messages, assignment.id, dayIndex, liftIndex)} />
+      <CommentList comments={group.flatMap((of) => commentsOn(messages, assignment.id, dayIndex, of))} />
       {changing === liftIndex && <div className="swap-picker stack">
         <label>Do a different exercise today<ExerciseSelect autoFocus label={`Change ${lift.exercise} to`}
           value={lift.exercise} onChange={swap} /></label>
@@ -1494,12 +1518,13 @@ function WorkoutForm({ assignment, dayIndex, workout, refresh, onLogged, onFinis
       {openHistory === liftIndex && <ExerciseHistory key={`${liftIndex}:${lift.exercise}:${revision}`} exercise={lift.exercise} />}
       <div className="set-grid workout-sets">
         <span>Set</span><span>Weight</span><span>Reps</span><span>RPE</span><span className="live-e1rm-head">e1RM</span><span />
-        {Array.from({ length: rowCounts[liftIndex] }, (_, index) => {
-          const key = `${liftIndex}:${index}`;
-          const set = draft[key] ?? { weight: "", reps: lift.reps ? String(lift.reps) : "", rpe: "", unit };
+        {setRows.map(({ of, index }, position) => {
+          const key = `${of}:${index}`;
+          const scheme = day.lifts[of];
+          const set = draft[key] ?? { weight: "", reps: scheme.reps ? String(scheme.reps) : "", rpe: "", unit };
           const weightUnit = set.weight === "" ? unit : set.unit;
-          const added = index >= lift.sets;
-          const label = `${lift.exercise}, ${added ? "added " : ""}set ${index + 1}`;
+          const added = index >= scheme.sets;
+          const label = `${lift.exercise}, ${added ? "added " : ""}set ${position + 1}`;
           function edit(field: "weight" | "reps" | "rpe", value: string) {
             setDraft((previous) => {
               const current = previous[key] ?? set;
@@ -1510,8 +1535,8 @@ function WorkoutForm({ assignment, dayIndex, workout, refresh, onLogged, onFinis
           const hasValues = Boolean(draft[key] && (set.weight !== "" || set.rpe !== "" || set.saved));
           return <SwipeToDelete key={key} outerClassName="swipe-row" className={`set-row${added ? " added-set" : ""}`}
             label={label} actionLabel={added ? "Delete" : "Clear"} disabled={!added && !hasValues}
-            onAction={() => added ? removeSet(liftIndex, index) : clearSet(liftIndex, index)}>
-            <span className="set-number">{index + 1}{added && <small className="added-tag">Added</small>}</span>
+            onAction={() => added ? removeSet(of, index) : clearSet(of, index)}>
+            <span className="set-number">{position + 1}{added && <small className="added-tag">Added</small>}</span>
             <div className="weight-input">
               <input aria-label={`${label}, weight in ${weightUnit}`} type="number" inputMode="decimal"
                 min="0" max="2000" step="any" value={set.weight} placeholder="—" onChange={(event) => edit("weight", event.target.value)} />
@@ -1523,16 +1548,16 @@ function WorkoutForm({ assignment, dayIndex, workout, refresh, onLogged, onFinis
               value={set.rpe} placeholder="—" onChange={(event) => edit("rpe", event.target.value)} />
             <LiveEstimate weight={set.weight} reps={set.reps} rpe={set.rpe} unit={weightUnit} label={label} />
             {added ? <button className="remove-set" type="button" aria-label={`Remove ${label}`}
-              onClick={() => removeSet(liftIndex, index)}>×</button> : <span />}
+              onClick={() => removeSet(of, index)}>×</button> : <span />}
           </SwipeToDelete>;
         })}
       </div>
-      <button type="button" className="add-set" disabled={rowCounts[liftIndex] >= maxSetsPerLift}
-        onClick={() => addSet(liftIndex)}>+ Add set</button>
-      <NoteInput exercise={lift.exercise} value={notes[liftIndex] ?? ""} onChange={(value) => {
-        setNotes((previous) => ({ ...previous, [liftIndex]: value }));
+      <button type="button" className="add-set" disabled={rowCounts[lastLift] >= maxSetsPerLift}
+        onClick={() => addSet(lastLift)}>+ Add set</button>
+      {(noted.length ? noted : [liftIndex]).map((of) => <NoteInput key={of} exercise={lift.exercise} value={notes[of] ?? ""} onChange={(value) => {
+        setNotes((previous) => ({ ...previous, [of]: value }));
         autosave.schedule();
-      }} />
+      }} />)}
     </div>;
     })}
     <div className="actions">
@@ -1555,14 +1580,22 @@ function WorkoutLog({ workout, day, personal = false, comments }: {
   const [commenting, setCommenting] = useState<number>();
   if (!workout || (!workout.sets.length && !workout.notes?.length && !workout.swaps?.length)) return <p className="muted">No sets logged yet.</p>;
   const noteFor = (index: number) => workout.notes?.find((note) => note.lift === index)?.text;
-  const groups = workoutSetRows(day, workout.sets, workout.swaps);
+  // One panel per exercise, like the client's screen. Self-logged exercises, and logged sets whose exercise left the day, stay on their own.
+  const byLift = workoutSetRows(day, workout.sets, workout.swaps);
+  const groups = [...(personal ? day.lifts.map((_, index) => [index]) : liftGroups(day, workout.swaps)),
+    ...byLift.slice(day.lifts.length).map((_, index) => [day.lifts.length + index])];
   return <div className="stack workout-review">
     <p className="muted">{workout.finished_at ? `Finished ${date(workout.finished_at)}` : `In progress · last saved ${date(workout.completed_at)}`}</p>
     {!personal && hasSupersets(day) && <p className="superset-hint">{supersetHint}</p>}
-    {groups.map(({ lift, exercise, swappedFrom, rows }, groupIndex) => {
+    {groups.map((group) => {
+      const groupIndex = group[0];
+      const { lift, exercise, swappedFrom } = byLift[groupIndex];
+      const schemes = group.flatMap((index) => byLift[index].lift ?? []);
+      const rows = group.flatMap((index) => byLift[index].rows).map((row, position) => ({ ...row, index: position }));
+      const clientNotes = lift ? group.flatMap((index) => noteFor(index) ?? []) : [];
       const color = personal ? undefined : lift?.color;
-      return <div className={`panel stack${color ? ` superset-${color}` : ""}`} key={groupIndex} data-lift={groupIndex}>
-        <div><h3>{exercise}{swappedFrom && <span className="swap-from"> (swapped from {swappedFrom})</span>}</h3>{!personal && lift && <p className="muted">{formatPrescription(lift)}</p>}<SupersetTag color={color} /></div>
+      return <div className={`panel stack${color ? ` superset-${color}` : ""}`} key={groupIndex} data-lift={group.join(" ")}>
+        <div><h3>{exercise}{swappedFrom && <span className="swap-from"> (swapped from {swappedFrom})</span>}</h3>{!personal && <SchemeLines lifts={schemes} />}<SupersetTag color={color} /></div>
         <div className="set-grid review-sets" role="table" aria-label={`${exercise} sets`}>
           <span role="columnheader">Set</span><span role="columnheader">Weight</span><span role="columnheader">Reps</span>
           <span role="columnheader">RPE</span><span role="columnheader">Est. 1RM</span>
@@ -1577,9 +1610,9 @@ function WorkoutLog({ workout, day, personal = false, comments }: {
             </div>;
           })}
         </div>
-        {lift && noteFor(groupIndex) && <p className="lift-note-text"><strong>Client note:</strong> {noteFor(groupIndex)}</p>}
+        {clientNotes.map((note, index) => <p className="lift-note-text" key={index}><strong>Client note:</strong> {note}</p>)}
         {comments && lift && <>
-          <CommentList comments={commentsOn(comments.messages, comments.assignment, comments.day, groupIndex)} coachView />
+          <CommentList comments={group.flatMap((index) => commentsOn(comments.messages, comments.assignment, comments.day, index))} coachView />
           {commenting === groupIndex
             ? <CommentForm client={comments.client} assignment={comments.assignment} day={comments.day} lift={groupIndex} exercise={exercise}
               onCancel={() => setCommenting(undefined)} onSent={async () => { setCommenting(undefined); await comments.onSent(); }} />
@@ -1704,8 +1737,7 @@ function QueueDetail({ item, onDone }: { item: QueueItem; onDone: () => void }) 
     const day = assignment ? assignment.days[item.day] : undefined;
     const workout = detail.workouts.find((log) => log.assignment_id === item.assignment_id && log.day === item.day);
     content = assignment && day ? <>
-      {!assignment.personal && <ul className="prescription-list">{day.lifts.map((lift, i) =>
-        <li key={i}>{lift.exercise} · {formatPrescription(lift)} <SupersetTag color={lift.color} /></li>)}</ul>}
+      {!assignment.personal && <PrescriptionList className="prescription-list" day={day} />}
       <WorkoutLog workout={workout} day={day} personal={assignment.personal} comments={{ client: item.client, assignment: assignment.id,
         day: item.day, messages: detail.messages, onSent: () => setVersion((value) => value + 1) }} />
       <CommentList comments={commentsOn(detail.messages, assignment.id, item.day)} coachView />
@@ -1938,7 +1970,7 @@ function Training({ assignments, workouts, refresh, onLogged, readOnly = false, 
     // Scroll to the exercise the comment is about once the workout has rendered, else to the top of the workout.
     // No cleanup: onFocused clears focus right away, and that must not cancel the scroll.
     setTimeout(() => {
-      const target = container.current?.querySelector(focus.lift == null ? "[data-workout-top]" : `[data-lift="${focus.lift}"]`);
+      const target = container.current?.querySelector(focus.lift == null ? "[data-workout-top]" : `[data-lift~="${focus.lift}"]`);
       target?.scrollIntoView({ behavior: "smooth", block: "start" });
       target?.classList.add("comment-focus");
       setTimeout(() => target?.classList.remove("comment-focus"), 2500);
@@ -1957,8 +1989,7 @@ function Training({ assignments, workouts, refresh, onLogged, readOnly = false, 
       {readOnly
         ? <div className="panel stack">
           <h3>{day.name}</h3>
-          {!assignment.personal && <ul className="prescription-list">{day.lifts.map((lift, i) =>
-            <li key={i}>{lift.exercise} · {formatPrescription(lift)} <SupersetTag color={lift.color} /></li>)}</ul>}
+          {!assignment.personal && <PrescriptionList className="prescription-list" day={day} />}
           <WorkoutLog workout={workout} day={day} personal={assignment.personal} comments={client
             ? { client, assignment: assignment.id, day: dayIndex, messages: messages ?? [], onSent: refresh } : undefined} />
           {client && <>
@@ -1999,7 +2030,7 @@ function Training({ assignments, workouts, refresh, onLogged, readOnly = false, 
           {rows.map(({ day, index, log, target, logged, finished }) => {
             const next = index === upNext;
             const status = finished ? `Completed${log ? ` · ${date(log.finished_at ?? log.completed_at)}` : ""}`
-              : logged ? `In progress · ${logged} of ${target} sets logged` : `${day.lifts.length} exercises · ${target} sets`;
+              : logged ? `In progress · ${logged} of ${target} sets logged` : `${liftGroups(day).length} ${liftGroups(day).length === 1 ? "exercise" : "exercises"} · ${target} sets`;
             const verb = readOnly ? "Review" : finished ? "Review" : log ? "Resume" : "Start";
             return <li key={index} className={finished ? "done" : next ? "up-next" : undefined}>
               <span className="workout-mark" aria-hidden="true">{finished ? "✓" : ""}</span>
