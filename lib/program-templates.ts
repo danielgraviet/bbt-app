@@ -13,6 +13,578 @@ export type ProgramTemplate = { name: string; days: Day[]; autoAssign?: { client
 
 export const programTemplates: ProgramTemplate[] = [
 {
+  "name": "Alicia \u00b7 2 Day Strength",
+  "days": [
+    {
+      "name": "Week 1 \u00b7 Day 1",
+      "lifts": [
+        {
+          "exercise": "Reverse Hack Squat Good Morning",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Lat Pulldown",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Bench",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "color": "red"
+        },
+        {
+          "exercise": "Bulgarian Split Squats",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "color": "red"
+        },
+        {
+          "exercise": "Row (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "color": "green"
+        },
+        {
+          "exercise": "Machine Press",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "color": "green"
+        }
+      ]
+    },
+    {
+      "name": "Week 1 \u00b7 Day 2",
+      "lifts": [
+        {
+          "exercise": "Reverse Hack Squat Good Morning",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Lat Pulldown",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Bench",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "color": "red"
+        },
+        {
+          "exercise": "Bulgarian Split Squats",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "color": "red"
+        },
+        {
+          "exercise": "Row (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "color": "green"
+        },
+        {
+          "exercise": "Machine Press",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "color": "green"
+        }
+      ]
+    },
+    {
+      "name": "Week 2 \u00b7 Day 1",
+      "lifts": [
+        {
+          "exercise": "Reverse Hack Squat Good Morning",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Lat Pulldown",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Bench",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "color": "red"
+        },
+        {
+          "exercise": "Bulgarian Split Squats",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "color": "red"
+        },
+        {
+          "exercise": "Row (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "color": "green"
+        },
+        {
+          "exercise": "Machine Press",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "color": "green"
+        }
+      ]
+    },
+    {
+      "name": "Week 2 \u00b7 Day 2",
+      "lifts": [
+        {
+          "exercise": "Reverse Hack Squat Good Morning",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Lat Pulldown",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Bench",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "color": "red"
+        },
+        {
+          "exercise": "Bulgarian Split Squats",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "color": "red"
+        },
+        {
+          "exercise": "Row (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "color": "green"
+        },
+        {
+          "exercise": "Machine Press",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "color": "green"
+        }
+      ]
+    },
+    {
+      "name": "Week 3 \u00b7 Day 1",
+      "lifts": [
+        {
+          "exercise": "Reverse Hack Squat Good Morning",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Lat Pulldown",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Bench",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "color": "red"
+        },
+        {
+          "exercise": "Bulgarian Split Squats",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "color": "red"
+        },
+        {
+          "exercise": "Row (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "color": "green"
+        },
+        {
+          "exercise": "Machine Press",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "color": "green"
+        }
+      ]
+    },
+    {
+      "name": "Week 3 \u00b7 Day 2",
+      "lifts": [
+        {
+          "exercise": "Reverse Hack Squat Good Morning",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Lat Pulldown",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Bench",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "color": "red"
+        },
+        {
+          "exercise": "Bulgarian Split Squats",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "color": "red"
+        },
+        {
+          "exercise": "Row (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "color": "green"
+        },
+        {
+          "exercise": "Machine Press",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "color": "green"
+        }
+      ]
+    },
+    {
+      "name": "Week 4 \u00b7 Day 1",
+      "lifts": [
+        {
+          "exercise": "Reverse Hack Squat Good Morning",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Lat Pulldown",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Bench",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "color": "red"
+        },
+        {
+          "exercise": "Bulgarian Split Squats",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "color": "red"
+        },
+        {
+          "exercise": "Row (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "color": "green"
+        },
+        {
+          "exercise": "Machine Press",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "color": "green"
+        }
+      ]
+    },
+    {
+      "name": "Week 4 \u00b7 Day 2",
+      "lifts": [
+        {
+          "exercise": "Reverse Hack Squat Good Morning",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Lat Pulldown",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Bench",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "color": "red"
+        },
+        {
+          "exercise": "Bulgarian Split Squats",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "color": "red"
+        },
+        {
+          "exercise": "Row (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "color": "green"
+        },
+        {
+          "exercise": "Machine Press",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "color": "green"
+        }
+      ]
+    },
+    {
+      "name": "Week 5 \u00b7 Day 1",
+      "lifts": [
+        {
+          "exercise": "Reverse Hack Squat Good Morning",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Lat Pulldown",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Bench",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "color": "red"
+        },
+        {
+          "exercise": "Bulgarian Split Squats",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "color": "red"
+        },
+        {
+          "exercise": "Row (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "color": "green"
+        },
+        {
+          "exercise": "Machine Press",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "color": "green"
+        }
+      ]
+    },
+    {
+      "name": "Week 5 \u00b7 Day 2",
+      "lifts": [
+        {
+          "exercise": "Reverse Hack Squat Good Morning",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Lat Pulldown",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Bench",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "color": "red"
+        },
+        {
+          "exercise": "Bulgarian Split Squats",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "color": "red"
+        },
+        {
+          "exercise": "Row (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "color": "green"
+        },
+        {
+          "exercise": "Machine Press",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "color": "green"
+        }
+      ]
+    },
+    {
+      "name": "Week 6 \u00b7 Day 1",
+      "lifts": [
+        {
+          "exercise": "Reverse Hack Squat Good Morning",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Lat Pulldown",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Bench",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "color": "red"
+        },
+        {
+          "exercise": "Bulgarian Split Squats",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "color": "red"
+        },
+        {
+          "exercise": "Row (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "color": "green"
+        },
+        {
+          "exercise": "Machine Press",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "color": "green"
+        }
+      ]
+    },
+    {
+      "name": "Week 6 \u00b7 Day 2",
+      "lifts": [
+        {
+          "exercise": "Reverse Hack Squat Good Morning",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Lat Pulldown",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "color": "yellow"
+        },
+        {
+          "exercise": "Bench",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "color": "red"
+        },
+        {
+          "exercise": "Bulgarian Split Squats",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "color": "red"
+        },
+        {
+          "exercise": "Row (Any)",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "color": "green"
+        },
+        {
+          "exercise": "Machine Press",
+          "sets": 3,
+          "reps": 0,
+          "rpe": null,
+          "color": "green"
+        }
+      ]
+    }
+  ],
+  "autoAssign": {
+    "client": "Alicia"
+  }
+},
+{
   "name": "John Nielsen \u00b7 2 Day Basic Strength",
   "days": [
     {
