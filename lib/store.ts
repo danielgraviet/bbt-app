@@ -93,6 +93,10 @@ export interface Store {
   queue(coach: string): Promise<QueueItem[]>;
   /** Clears unread messages for reader in one client's thread. */
   markMessagesRead(reader: string, client: string): Promise<void>;
+  /** Saves a phone report (see useJumpReports in app/page.tsx) from a client, tagged with their coach. */
+  saveClientReport(client: string, clientName: string, coach: string | null, report: Record<string, unknown>): Promise<void>;
+  /** The newest phone reports from the coach's clients, newest first. */
+  clientReports(coach: string, limit: number): Promise<Record<string, unknown>[]>;
   /** Clears a completed workout from the coach's review count. */
   markWorkoutReviewed(coach: string, client: string, assignment: string, day: number): Promise<void>;
 }

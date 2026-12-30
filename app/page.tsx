@@ -1348,6 +1348,84 @@ function finishByButton(save: () => void) {
   };
 }
 
+/**
+ * Phone report: while a workout form is open, keeps the last few dozen things the page saw (taps, keys, focus,
+ * scrolling, keyboard size, background saves). When the page jumps by itself (a big scroll with no finger on the
+ * screen), focus leaves a set box on its own, or the form tries to submit, it sends that list to the server so the
+ * coach can read it at /api/v1/client-reports. Added to track down a page jump on one client's phone (Dec 2026).
+ */
+type ReportEvent = { t: number; e: string; [field: string]: string | number | boolean | null | undefined };
+function useJumpReports(status: SaveStatus) {
+  const events = useRef<ReportEvent[]>([]);
+  const record = useRef<(event: string, fields?: Omit<ReportEvent, "t" | "e">) => void>(() => undefined);
+  useEffect(() => { record.current("autosave", { status }); }, [status]);
+  useEffect(() => {
+    const started = performance.now();
+    let lastTouch = -Infinity, touching = false, sent = 0, lastSent = -Infinity, pending = false;
+    let lastY = window.scrollY, lastScrollEvent = started;
+    const describe = (target: EventTarget | null) => {
+      if (!(target instanceof Element)) return target === document ? "document" : target === window ? "window" : null;
+      return target.getAttribute("aria-label") ?? (target.textContent?.trim().slice(0, 30) || target.tagName.toLowerCase());
+    };
+    const viewport = () => ({ y: Math.round(window.scrollY), h: window.innerHeight, vh: Math.round(window.visualViewport?.height ?? 0),
+      vy: Math.round(window.visualViewport?.offsetTop ?? 0), doc: document.documentElement.scrollHeight, active: describe(document.activeElement) });
+    const add = (e: string, fields: Omit<ReportEvent, "t" | "e"> = {}) => {
+      events.current.push({ t: Math.round(performance.now() - started), e, ...fields });
+      if (events.current.length > 80) events.current.splice(0, events.current.length - 80);
+    };
+    record.current = add;
+    const report = (kind: string) => {
+      const now = performance.now();
+      if (pending || sent >= 3 || now - lastSent < 10_000) return;
+      pending = true;
+      add("incident", { kind, ...viewport() });
+      // Wait a moment so the report also shows what happened right after.
+      setTimeout(() => {
+        pending = false; sent++; lastSent = performance.now();
+        const standalone = window.matchMedia("(display-mode: standalone)").matches || Boolean((navigator as { standalone?: boolean }).standalone);
+        api("client-report", { kind, version: appVersion || "local", agent: navigator.userAgent, standalone,
+          screen: `${window.innerWidth}x${window.innerHeight}@${window.devicePixelRatio}`, events: events.current.slice() }).catch(() => undefined);
+      }, 2000);
+    };
+    const touchedRecently = () => touching || performance.now() - lastTouch < 1500;
+    const listeners: [EventTarget, string, (event: Event) => void][] = [
+      [document, "touchstart", (event) => { touching = true; add("touchstart", { on: describe(event.target) }); }],
+      [document, "touchend", () => { touching = false; lastTouch = performance.now(); add("touchend"); }],
+      [document, "touchcancel", () => { touching = false; lastTouch = performance.now(); add("touchcancel"); }],
+      [document, "focusin", (event) => add("focusin", { on: describe(event.target) })],
+      [document, "focusout", (event) => {
+        const to = (event as FocusEvent).relatedTarget;
+        add("focusout", { on: describe(event.target), to: describe(to) });
+        if (!to && event.target instanceof HTMLInputElement && event.target.type === "number" && !touchedRecently()) {
+          setTimeout(() => { if (document.activeElement === document.body && document.visibilityState === "visible") report("focus-lost"); }, 300);
+        }
+      }],
+      [document, "keydown", (event) => { const key = event as globalThis.KeyboardEvent;
+        add("keydown", { key: key.key, code: key.code, keyCode: key.keyCode, composing: key.isComposing }); }],
+      [document, "beforeinput", (event) => { const input = event as InputEvent; add("beforeinput", { type: input.inputType, data: input.data }); }],
+      [document, "input", (event) => add("input", { on: describe(event.target), value: (event.target as HTMLInputElement).value })],
+      [document, "submit", () => { add("submit"); report("submit"); }],
+      [document, "visibilitychange", () => add("visibility", { state: document.visibilityState })],
+      [window, "pagehide", () => add("pagehide")],
+      [window, "resize", () => add("resize", viewport())],
+      [window, "scroll", () => {
+        const now = performance.now(), y = window.scrollY;
+        if (Math.abs(y - lastY) >= 40 || now - lastScrollEvent > 500) add("scroll", { y: Math.round(y), touched: touchedRecently() });
+        // A big jump with no finger on the screen is the page moving by itself.
+        if (Math.abs(y - lastY) > 300 && !touchedRecently()) report("scroll-jump");
+        lastY = y; lastScrollEvent = now;
+      }],
+    ];
+    if (window.visualViewport) listeners.push([window.visualViewport, "resize", () => add("keyboard", viewport())]);
+    for (const [target, type, listener] of listeners) target.addEventListener(type, listener, { capture: true, passive: true });
+    add("open", { ...viewport(), version: appVersion || "local" });
+    return () => {
+      record.current = () => undefined;
+      for (const [target, type, listener] of listeners) target.removeEventListener(type, listener, { capture: true });
+    };
+  }, []);
+}
+
 function WorkoutForm({ assignment, dayIndex, workout, refresh, onLogged, onFinished, messages }: {
   assignment: Program; dayIndex: number; workout?: Workout; refresh: () => Promise<void>;
   /** The check-in thread: the coach's comments on this workout show at the top and under each exercise. */
@@ -1464,6 +1542,7 @@ function WorkoutForm({ assignment, dayIndex, workout, refresh, onLogged, onFinis
       onFinished();
     }));
   }
+  useJumpReports(autosave.status);
   return <form className="stack workout-form" onSubmit={ignoreSubmit} onKeyDown={enterMovesToNextBox}>
     <div className="section-heading">
       <h2>{day.name}</h2>
@@ -1863,6 +1942,7 @@ function PersonalWorkout({ assignment, workout, refresh, onClose, onSaved }: {
     }));
   }
 
+  useJumpReports(autosave.status);
   return <form className="stack workout-form" onSubmit={ignoreSubmit} onKeyDown={enterMovesToNextBox}>
     <div className="panel stack">
       <div className="section-heading"><h2>{assignment ? "Edit your workout" : "Log your own workout"}</h2>

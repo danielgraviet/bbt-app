@@ -113,6 +113,7 @@ export function firestoreStore(): Store {
   const messages = db.collection("messages");
   const invites = db.collection("clientInvites");
   const templateAdds = db.collection("templateAdds");
+  const clientReports = db.collection("clientReports");
 
   /**
    * Finishes the partly logged workouts among docs whose last save is AUTO_FINISH_AFTER old (or all of them with now),
@@ -611,6 +612,15 @@ export function firestoreStore(): Store {
         for (const doc of docs.slice(start, start + 400)) batch.update(doc.ref, { unread_by: FieldValue.delete() });
         await batch.commit();
       }
+    },
+    async saveClientReport(client, clientName, coach, report) {
+      await clientReports.add({ ...report, client, client_name: clientName, coach, created_at: isoNow() });
+    },
+    async clientReports(coach, limit) {
+      // Few reports exist, so sort here instead of needing a Firestore index.
+      const snapshot = await clientReports.where("coach", "==", coach).get();
+      return snapshot.docs.map((doc) => doc.data())
+        .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))).slice(0, limit);
     },
     async markWorkoutReviewed(coach, client, assignment, day) {
       const ref = workouts.doc(`${assignment}-${day}`);

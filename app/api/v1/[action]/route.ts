@@ -181,6 +181,11 @@ async function get(db: Store, request: NextRequest, action: string) {
     coachOnly(account);
     return NextResponse.json(await db.queue(account.id));
   }
+  if (action === "client-reports") {
+    // Phone reports from this coach's clients (page jumps while logging), for debugging. Open this URL while signed in.
+    coachOnly(account);
+    return NextResponse.json(await db.clientReports(account.id, 20));
+  }
   if (action === "client-detail") {
     // One client's programs, logs and thread, for opening a queue item without leaving the Queue tab. Reads nothing as seen.
     coachOnly(account);
@@ -363,6 +368,15 @@ async function post(db: Store, request: NextRequest, action: string) {
       await db.log(account.id, account.coach_id, input.assignment, input.day, prescription.name, sets,
         input.notes && liftNotes(input.notes, prescription.lifts.length),
         input.swaps && liftSwaps(input.swaps, prescription), input.finish === true, isComplete);
+      break;
+    }
+    case "client-report": {
+      const value = z.union([z.string().max(300), z.number(), z.boolean(), z.null()]);
+      const input = z.object({
+        kind: z.string().max(40), version: z.string().max(40), agent: z.string().max(400), standalone: z.boolean(),
+        screen: z.string().max(40), events: z.array(z.record(z.string().max(20), value)).max(100),
+      }).parse(body);
+      await db.saveClientReport(account.id, account.name, account.role === "client" ? account.coach_id : account.id, input);
       break;
     }
     case "message": {
